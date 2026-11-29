@@ -1935,7 +1935,11 @@ queues cancels any rebuild already waiting. To keep the newest docs in search
 whichever rebuild runs last, `scripts/search/select-build.sh` picks the newest
 commit on `main` whose `Build` passed and whose `dist` artifact remains, which
 can be newer than the commit whose run is rebuilding, and the job indexes that
-commit's build with that commit's scripts.
+commit's build with that commit's scripts. A run skips the rebuild, with a
+notice, when a newer commit passed its `Build` but its one-day artifact has
+expired, so re-running CI on an old commit never takes search back to that
+commit's docs. A rebuild cancelled while waiting leaves its commit's CI run
+marked cancelled even though every check passed.
 
 Production deploys through Cloudflare Workers Builds, outside this workflow, so
 the rebuild doesn't wait for it. For the few minutes a deploy takes, search can

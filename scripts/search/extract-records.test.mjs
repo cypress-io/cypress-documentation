@@ -226,6 +226,18 @@ describe('extractRecords', () => {
     expect(new Set(records.map((r) => r.objectID)).size).toBe(records.length)
   })
 
+  it('indexes the only cell in a row as content, not as a heading', () => {
+    const records = extract(`
+      <h1>x</h1>
+      ${heading('h2', 'chainers', 'Chainers')}
+      <table><tbody><tr><td>Use should to chain assertions.</td></tr></tbody></table>
+    `)
+    const cell = records.at(-1)
+    expect(cell.type).toBe('content')
+    expect(cell.content).toBe('Use should to chain assertions')
+    expect(cell.hierarchy).toMatchObject({ lvl2: 'Chainers', lvl4: null })
+  })
+
   it('caps a very long heading, since every record under it repeats it', () => {
     const [title, content] = extract(
       `<h1>${'word '.repeat(200)}</h1><p>Body.</p>`

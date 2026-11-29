@@ -436,7 +436,10 @@ jobs:
     # other's half-uploaded index live. One group across all commits runs them
     # one at a time. A rebuild that queues cancels any rebuild already waiting,
     # so the one that runs is not always the newest commit's: the "Choose the
-    # build to index" step makes up for that.
+    # build to index" step makes up for that. A cancelled rebuild marks its
+    # commit's CI run as cancelled, though every check on that commit passed,
+    # and the newer rebuild that cancelled it indexes that commit's docs or
+    # newer ones.
     concurrency:
       group: algolia-index
       cancel-in-progress: false
@@ -463,19 +466,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Checkout the chosen commit
-        if: steps.pick.outputs.sha != github.sha
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.sha != github.sha
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.pick.outputs.sha }}
           persist-credentials: false
 
       - name: Setup Node.js
+        if: steps.pick.outputs.skip != 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install dependencies
+        if: steps.pick.outputs.skip != 'true'
         run: npm ci
         env:
           HUSKY: 0
@@ -484,6 +489,7 @@ jobs:
       # exactly the chosen commit's pages whether or not its deploy has
       # finished.
       - name: Download the chosen production build
+        if: steps.pick.outputs.skip != 'true'
         uses: actions/download-artifact@v8
         with:
           name: dist
@@ -492,6 +498,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Rebuild the Algolia index
+        if: steps.pick.outputs.skip != 'true'
         run: node ./scripts/search/build-algolia-index.mjs
         env:
           ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}

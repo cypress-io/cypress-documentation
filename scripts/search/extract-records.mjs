@@ -182,6 +182,14 @@ export const extractRecords = (html, { url, config }) => {
     )
   }
 
+  // A row's only cell matches both `td:first-child` and `td:last-child`. It is
+  // the row's content, not a label for content after it.
+  for (const [el, level] of matched) {
+    if (el.name === 'td' && level !== 'text' && $(el).siblings().length === 0) {
+      matched.set(el, 'text')
+    }
+  }
+
   const hierarchy = Object.fromEntries(ALL_LEVELS.map((lvl) => [lvl, null]))
   hierarchy.lvl0 = lvl0
   // While the walk is inside a table whose cells set heading levels: that

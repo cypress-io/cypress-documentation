@@ -43,16 +43,19 @@ export const MAX_RECORD_BYTES = 10_000
  * @param {string} text
  */
 export const decodeXmlEntities = (text) =>
-  text.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
-    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
-    const key = entity.toLowerCase()
-    if (key in named) return named[key]
-    return String.fromCodePoint(
-      key.startsWith('#x')
+  text.replace(
+    /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi,
+    (match, entity) => {
+      const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+      const key = entity.toLowerCase()
+      if (key in named) return named[key]
+      const codePoint = key.startsWith('#x')
         ? parseInt(key.slice(2), 16)
         : parseInt(key.slice(1), 10)
-    )
-  })
+      // Past the last Unicode code point, a reference names no character.
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match
+    }
+  )
 
 // A page that matches the selectors yields dozens of records, so more than a
 // few empty pages means the site's markup changed under the selectors.

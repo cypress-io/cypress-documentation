@@ -233,6 +233,13 @@ describe('sitemap entities and escapes', () => {
     expect(decodeXmlEntities('a&amp;b&lt;&#39;&#x41;')).toBe("a&b<'A")
   })
 
+  test('leaves a reference past the last code point as written', () => {
+    expect(decodeXmlEntities('a&#x110000;b&#1114112;')).toBe(
+      'a&#x110000;b&#1114112;'
+    )
+    expect(decodeXmlEntities('&#x10FFFF;')).toBe(String.fromCodePoint(0x10ffff))
+  })
+
   test('selectPageUrls returns decoded URLs', () => {
     const sitemap =
       '<urlset><url><loc>https://docs.cypress.io/app/a&amp;b</loc></url></urlset>'

@@ -401,3 +401,42 @@ describe('AlgoliaClient.moveIndex after a lost response', () => {
     ).rejects.toThrowError(/failed with 404/)
   })
 })
+
+describe('AlgoliaClient with an unreadable success body', () => {
+  const truncated = () => ({
+    ok: true,
+    status: 200,
+    json: async () => {
+      throw new SyntaxError('Unexpected end of JSON input')
+    },
+  })
+
+  test('retries a 200 whose body is not JSON', async () => {
+    const fetchImpl = scriptedFetch(
+      truncated(),
+      respond(200, { items: [{ name: 'cypress_docs', entries: 38782 }] })
+    )
+    await expect(
+      makeClient(fetchImpl).findEntriesForIndex('cypress_docs')
+    ).resolves.toBe(38782)
+  })
+
+  test('throws, rather than reporting no index, when every body is unreadable', async () => {
+    const fetchImpl = scriptedFetch(
+      truncated(),
+      truncated(),
+      truncated(),
+      truncated()
+    )
+    await expect(
+      makeClient(fetchImpl).findEntriesForIndex('cypress_docs')
+    ).rejects.toThrowError(/body that isn't JSON/)
+  })
+
+  test('throws when the index list is missing from the response', async () => {
+    const fetchImpl = scriptedFetch(respond(200, { message: 'unexpected' }))
+    await expect(
+      makeClient(fetchImpl).findEntriesForIndex('cypress_docs')
+    ).rejects.toThrowError(/no index list/)
+  })
+})

@@ -109,8 +109,8 @@ export class AlgoliaClient {
   }
 
   /**
-   * Sends one REST call. A network error, a timeout, or a retryable status
-   * moves on to the next host after a backoff that doubles each time; any
+   * Sends one REST call. A network error, a timeout, a success whose body
+   * isn't JSON, or a retryable status moves on to the next host after a backoff that doubles each time; any
    * other 4xx throws at once.
    *
    * A write retried after a lost response may already have been applied, so
@@ -145,13 +145,22 @@ export class AlgoliaClient {
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: AbortSignal.timeout(this._requestTimeoutMs),
         })
-        data = await response.json().catch(() => ({}))
+        data = await response.json().catch(() => undefined)
       } catch (error) {
         lastError = error
         continue
       }
 
-      if (response.ok) return data
+      if (response.ok) {
+        if (data !== undefined) return data
+        // A success whose body was cut off or isn't JSON says nothing about
+        // the result, so it counts as a failed attempt rather than as `{}`.
+        lastError = new AlgoliaError(
+          `Algolia ${method} ${path} returned ${response.status} with a body that isn't JSON`,
+          response.status
+        )
+        continue
+      }
       if (goneAfterRetry && attempt > 0 && response.status === 404) {
         return { goneAfterRetry: true }
       }
@@ -188,7 +197,12 @@ export class AlgoliaClient {
    */
   findEntriesForIndex = async (indexName) => {
     const data = await this._request('GET', '/1/indexes', { kind: 'read' })
-    const index = (data.items ?? []).find((entry) => entry.name === indexName)
+    // A null result turns off the rebuild's drop check, so it has to mean the
+    // index is really absent, not that the list couldn't be read.
+    if (!Array.isArray(data?.items)) {
+      throw new AlgoliaError('Algolia GET /1/indexes returned no index list')
+    }
+    const index = data.items.find((entry) => entry.name === indexName)
     return index ? index.entries : null
   }
 

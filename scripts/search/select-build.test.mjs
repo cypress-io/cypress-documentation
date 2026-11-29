@@ -19,6 +19,11 @@ fs.writeFileSync(
   path.join(tmp, 'gh'),
   `#!/usr/bin/env bash
 set -euo pipefail
+if [ "$2" = "\${FAIL_ONCE:-}" ] && [ ! -e "$FIXTURES.failed" ]; then
+  touch "$FIXTURES.failed"
+  echo "gh: HTTP 502" >&2
+  exit 1
+fi
 response=$(jq -ce --arg p "$2" '.[$p]' "$FIXTURES") || { echo "gh: HTTP 404 $2" >&2; exit 1; }
 echo "$response" | jq -r "$4"
 `,
@@ -60,7 +65,7 @@ const fixtures = (commits) => {
   return map
 }
 
-const run = (thisSha, map) => {
+const run = (thisSha, map, env = {}) => {
   const fixturesFile = path.join(tmp, `fixtures-${Math.random()}.json`)
   const outputFile = path.join(tmp, `output-${Math.random()}`)
   fs.writeFileSync(fixturesFile, JSON.stringify(map))
@@ -74,6 +79,8 @@ const run = (thisSha, map) => {
       GITHUB_REPOSITORY: REPO,
       GITHUB_SHA: thisSha,
       GITHUB_OUTPUT: outputFile,
+      GH_RETRY_DELAY: '0',
+      ...env,
     },
   })
   const output = Object.fromEntries(
@@ -126,25 +133,52 @@ describe('select-build.sh', () => {
     expect(log).toMatch(/ccc: no CI run yet/)
   })
 
-  test('passes over a newer commit whose dist artifact expired', () => {
-    const { output } = run(
+  test('skips rather than index an older build once a newer one passed and expired', () => {
+    // A re-run of CI on an old commit, after the newer commit's artifact
+    // expired, must not take search back to the old commit's docs.
+    const { status, output, log } = run(
       'aaa',
       fixtures([
         { sha: 'bbb', build: 'success', artifact: false },
         { sha: 'aaa', build: 'success' },
       ])
     )
-    expect(output).toEqual({ sha: 'aaa', run_id: '' })
+    expect(status).toBe(0)
+    expect(output).toEqual({ skip: 'true' })
+    expect(log).toMatch(/::notice::bbb, newer than this commit/)
   })
 
-  test('falls back to this commit when it is more than 30 commits behind', () => {
+  test('skips when this commit is more than 30 commits behind', () => {
     const { status, output, log } = run(
       'old',
       fixtures([{ sha: 'bbb', build: 'failure' }])
     )
     expect(status).toBe(0)
-    expect(output).toEqual({ sha: 'old', run_id: '' })
-    expect(log).toMatch(/::warning::/)
+    expect(output).toEqual({ skip: 'true' })
+    expect(log).toMatch(/::notice::old is not among the 30 newest/)
+  })
+
+  test('retries a lookup that fails once', () => {
+    const { status, output } = run(
+      'aaa',
+      fixtures([
+        { sha: 'bbb', build: 'success' },
+        { sha: 'aaa', build: 'success' },
+      ]),
+      { FAIL_ONCE: jobsPath(100) }
+    )
+    expect(status).toBe(0)
+    expect(output).toEqual({ sha: 'bbb', run_id: '100' })
+  })
+
+  test('retries listing the commits on main', () => {
+    const { status, output } = run(
+      'aaa',
+      fixtures([{ sha: 'aaa', build: 'success' }]),
+      { FAIL_ONCE: commitsPath }
+    )
+    expect(status).toBe(0)
+    expect(output).toEqual({ sha: 'aaa', run_id: '' })
   })
 
   test('fails when the GitHub API fails, rather than skipping quietly', () => {
