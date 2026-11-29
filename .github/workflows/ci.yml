@@ -440,6 +440,12 @@ jobs:
     concurrency:
       group: algolia-index
       cancel-in-progress: false
+    # `checks: read` lets the freshness step read the newer commit's Build
+    # result. Setting any permission here replaces the workflow's defaults, so
+    # `contents: read` is repeated for the checkout.
+    permissions:
+      contents: read
+      checks: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -447,15 +453,31 @@ jobs:
           persist-credentials: false
 
       # Builds finish out of order, so an older commit's rebuild can start
-      # after a newer one has already published. Skipping it keeps search from
-      # going back to older docs; the newer commit's own run rebuilds the index.
-      - name: Skip if main has moved past this commit
+      # after a newer one has already published, and rebuilding then would
+      # take search back to older docs. The skip applies only once the newer
+      # commit's Build has passed: until then its rebuild might never run, and
+      # if it does, it queues behind this one and replaces it.
+      - name: Skip if a newer commit will rebuild the index
         id: freshness
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          head=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "main is at $head, past $GITHUB_SHA. Its own run rebuilds the index."
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ -z "$head" ]; then
+            echo "::error::Could not read the head of main."
+            exit 1
+          fi
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            exit 0
+          fi
+          build=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=Build&filter=latest" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion // "pending"')
+          if [ "$build" = "success" ]; then
+            echo "main is at $head, whose Build passed. Its own run rebuilds the index."
             echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main is at $head, whose Build is $build. Rebuilding from $GITHUB_SHA."
           fi
 
       - name: Setup Node.js

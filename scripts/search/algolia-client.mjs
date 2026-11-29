@@ -36,6 +36,15 @@ export const chunk = (items, size) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/**
+ * Whether another attempt can succeed: a request timeout, rate limiting, or a
+ * server error. Any other 4xx means the request itself is wrong.
+ *
+ * @param {number} status
+ */
+export const isRetryableStatus = (status) =>
+  status === 408 || status === 429 || status >= 500
+
 export class AlgoliaError extends Error {
   constructor(message, status) {
     super(message)
@@ -51,7 +60,7 @@ export class AlgoliaClient {
    * @param {string} applicationId
    * @param {typeof fetch} [fetchImpl] - injectable fetch, overridden in tests
    *   to avoid real network calls.
-   * @param {{ retryDelayMs?: number, pollIntervalMs?: number, taskTimeoutMs?: number }} [options]
+   * @param {{ retryDelayMs?: number, pollIntervalMs?: number, taskTimeoutMs?: number, requestTimeoutMs?: number }} [options]
    */
   constructor(
     algoliaIndex,
@@ -76,6 +85,9 @@ export class AlgoliaClient {
     this._retryDelayMs = options.retryDelayMs ?? 1000
     this._pollIntervalMs = options.pollIntervalMs ?? 1000
     this._taskTimeoutMs = options.taskTimeoutMs ?? 10 * 60 * 1000
+    // Long enough for a 1,000-record batch upload; a host that takes longer
+    // is treated as down and the next one is tried.
+    this._requestTimeoutMs = options.requestTimeoutMs ?? 60 * 1000
   }
 
   /**
@@ -97,19 +109,33 @@ export class AlgoliaClient {
   }
 
   /**
-   * Sends one REST call, moving to the next host on a network error or a 5xx,
-   * and throwing at once on a 4xx, which no retry fixes.
+   * Sends one REST call. A network error, a timeout, or a retryable status
+   * moves on to the next host after a backoff that doubles each time; any
+   * other 4xx throws at once.
+   *
+   * A write retried after a lost response may already have been applied, so
+   * with `goneAfterRetry` a 404 on a retry resolves to `{ goneAfterRetry:
+   * true }` instead of throwing: the first attempt removed what the retry
+   * looked for.
    *
    * @param {string} method
    * @param {string} path - starts with `/1/`
-   * @param {{ body?: unknown, kind?: 'read' | 'write' }} [options]
+   * @param {{ body?: unknown, kind?: 'read' | 'write', goneAfterRetry?: boolean }} [options]
    */
-  _request = async (method, path, { body, kind = 'write' } = {}) => {
+  _request = async (
+    method,
+    path,
+    { body, kind = 'write', goneAfterRetry = false } = {}
+  ) => {
+    const hosts = this._hosts(kind)
     let lastError
-    for (const host of this._hosts(kind)) {
+    for (let attempt = 0; attempt < hosts.length; attempt++) {
+      if (attempt > 0) await sleep(this._retryDelayMs * 2 ** (attempt - 1))
+
       let response
+      let data
       try {
-        response = await this._fetch(`https://${host}${path}`, {
+        response = await this._fetch(`https://${hosts[attempt]}${path}`, {
           method,
           headers: {
             'Content-Type': 'application/json',
@@ -117,23 +143,25 @@ export class AlgoliaClient {
             'X-Algolia-Application-Id': this._APPLICATION_ID,
           },
           body: body === undefined ? undefined : JSON.stringify(body),
+          signal: AbortSignal.timeout(this._requestTimeoutMs),
         })
+        data = await response.json().catch(() => ({}))
       } catch (error) {
         lastError = error
-        await sleep(this._retryDelayMs)
         continue
       }
 
-      const data = await response.json().catch(() => ({}))
       if (response.ok) return data
-
-      const message = `Algolia ${method} ${path} failed with ${response.status}: ${data?.message ?? 'no message'}`
-      if (response.status >= 500) {
-        lastError = new AlgoliaError(message, response.status)
-        await sleep(this._retryDelayMs)
-        continue
+      if (goneAfterRetry && attempt > 0 && response.status === 404) {
+        return { goneAfterRetry: true }
       }
-      throw new AlgoliaError(message, response.status)
+
+      const error = new AlgoliaError(
+        `Algolia ${method} ${path} failed with ${response.status}: ${data?.message ?? 'no message'}`,
+        response.status
+      )
+      if (!isRetryableStatus(response.status)) throw error
+      lastError = error
     }
     throw lastError
   }
@@ -284,11 +312,14 @@ export class AlgoliaClient {
    * @param {string} destination
    */
   moveIndex = async (source, destination) => {
-    const { taskID } = await this._request(
+    const result = await this._request(
       'POST',
       `${this._indexPath(source)}/operation`,
-      { body: { operation: 'move', destination } }
+      { body: { operation: 'move', destination }, goneAfterRetry: true }
     )
-    await this.waitForTask(source, taskID)
+    // A retry that finds no source means the first attempt already moved it.
+    // There is no task left to wait on; the caller checks the destination.
+    if (result.goneAfterRetry) return
+    await this.waitForTask(source, result.taskID)
   }
 }

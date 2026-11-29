@@ -73,8 +73,8 @@ const BLOCK_TAGS = new Set([
 ])
 
 /**
- * Collapses whitespace, drops zero-width characters, and trims `stripChars`
- * from both ends the way the docsearch scraper's `strip_chars` did.
+ * Collapses whitespace, drops zero-width characters, and trims any of the
+ * characters in `stripChars` from both ends, leaving them alone in between.
  *
  * @param {string} text
  * @param {string} [stripChars]
@@ -82,7 +82,7 @@ const BLOCK_TAGS = new Set([
  */
 export const cleanText = (text, stripChars = ' ') => {
   let result = String(text ?? '')
-    .replace(/[​‌‍﻿]/g, '')
+    .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
   const chars = new Set(stripChars)
@@ -136,7 +136,8 @@ const ownText = (node, matched) => {
  * levels), and a `text` match becomes a `content` record filed under the
  * headings above it. A level set by something other than a heading, such as
  * the first cell of a reference-table row, lasts only until the walk leaves
- * that table, so prose after the table isn't filed under its last row.
+ * that table. The headings the table's rows displaced then come back, so prose
+ * after the table is filed under the same headings as prose before it.
  *
  * @param {string} html
  * @param {{ url: string, config: { selectors: Record<string, any>, selectors_exclude?: string[], strip_chars?: string } }} options
@@ -179,8 +180,9 @@ export const extractRecords = (html, { url, config }) => {
 
   const hierarchy = Object.fromEntries(ALL_LEVELS.map((lvl) => [lvl, null]))
   hierarchy.lvl0 = lvl0
-  // For a level set by a table cell, the table it came from.
-  const scopes = {}
+  // While the walk is inside a table whose cells set heading levels: that
+  // table, and the levels as they were before its first such cell.
+  let tableScope = null
   let anchor = null
   let position = 0
   const records = []
@@ -227,11 +229,9 @@ export const extractRecords = (html, { url, config }) => {
     const level = matched.get(node)
     if (!level) return
 
-    for (const [lvl, scope] of Object.entries(scopes)) {
-      if (!isInside(node, scope)) {
-        hierarchy[lvl] = null
-        delete scopes[lvl]
-      }
+    if (tableScope && !isInside(node, tableScope.table)) {
+      Object.assign(hierarchy, tableScope.saved)
+      tableScope = null
     }
 
     if (level === 'text') {
@@ -245,19 +245,26 @@ export const extractRecords = (html, { url, config }) => {
     if (!text) return
 
     const depth = HEADING_LEVELS.indexOf(level)
-    hierarchy[level] = text
-    for (const deeper of HEADING_LEVELS.slice(depth + 1)) {
-      hierarchy[deeper] = null
-      delete scopes[deeper]
-    }
+    const displaced = HEADING_LEVELS.slice(depth)
 
     if (HEADING_TAGS.has(node.name)) {
-      delete scopes[level]
       // The page title has no id of its own: it links to the page itself.
       anchor = node.attribs?.id ?? (level === 'lvl1' ? null : anchor)
-    } else {
+    } else if (!tableScope) {
       const table = $(node).closest('table').get(0)
-      if (table) scopes[level] = table
+      if (table) {
+        tableScope = {
+          table,
+          saved: Object.fromEntries(
+            displaced.map((lvl) => [lvl, hierarchy[lvl]])
+          ),
+        }
+      }
+    }
+
+    hierarchy[level] = text
+    for (const deeper of displaced.slice(1)) {
+      hierarchy[deeper] = null
     }
 
     emit(level, null)

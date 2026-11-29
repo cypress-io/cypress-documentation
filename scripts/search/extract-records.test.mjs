@@ -137,6 +137,45 @@ describe('extractRecords', () => {
     expect(after.hierarchy.lvl4).toBeNull()
   })
 
+  it('puts back the headings a table displaced once the table ends', () => {
+    const records = extract(`
+      <h1>intercept</h1>
+      ${heading('h3', 'opts', 'Options')}
+      ${heading('h4', 'sub', 'Sub')}
+      ${heading('h5', 'deeper', 'Deeper')}
+      <p>Before the table.</p>
+      <table><tbody>
+        <tr><td>key</td><td>First row.</td></tr>
+        <tr><td>other</td><td>Second row.</td></tr>
+      </tbody></table>
+      <p>After the table.</p>
+    `)
+
+    const second = records.find((r) => r.content === 'Second row')
+    expect(second.hierarchy).toMatchObject({ lvl4: 'other', lvl5: null })
+
+    const before = records.find((r) => r.content === 'Before the table')
+    const after = records.find((r) => r.content === 'After the table')
+    expect(after.hierarchy).toEqual(before.hierarchy)
+    expect(after.hierarchy).toMatchObject({
+      lvl3: 'Options',
+      lvl4: 'Sub',
+      lvl5: 'Deeper',
+    })
+    expect(after.url).toBe(`${URL}#deeper`)
+  })
+
+  it('lets a heading after a table replace the restored ones', () => {
+    const records = extract(`
+      <h1>x</h1>
+      ${heading('h4', 'sub', 'Sub')}
+      <table><tbody><tr><td>key</td><td>Row.</td></tr></tbody></table>
+      ${heading('h3', 'next', 'Next')}
+      <p>Under next.</p>
+    `)
+    expect(records.at(-1).hierarchy).toMatchObject({ lvl3: 'Next', lvl4: null })
+  })
+
   it('joins inline elements to their neighbors and spaces block elements', () => {
     const records = extract(`
       <h1>x</h1>

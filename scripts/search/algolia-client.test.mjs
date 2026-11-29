@@ -3,6 +3,7 @@ import {
   AlgoliaClient,
   AlgoliaError,
   chunk,
+  isRetryableStatus,
   selectIndexEntries,
 } from './algolia-client.mjs'
 
@@ -299,5 +300,104 @@ describe('AlgoliaClient index operations', () => {
     await expect(
       makeClient(fetchImpl).findEntriesForIndex('cypress_docs_tmp')
     ).resolves.toBeNull()
+  })
+})
+
+describe('isRetryableStatus', () => {
+  test.each([408, 429, 500, 503])('retries %i', (status) => {
+    expect(isRetryableStatus(status)).toBe(true)
+  })
+
+  test.each([400, 403, 404])('does not retry %i', (status) => {
+    expect(isRetryableStatus(status)).toBe(false)
+  })
+})
+
+describe('AlgoliaClient retries and timeouts', () => {
+  test('retries a 429 rate limit on the next host', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(429, { message: 'Too many requests' }),
+      respond(200, { taskID: 1 })
+    )
+    await expect(
+      makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    ).resolves.toBeUndefined()
+    expect(writeCalls(fetchImpl)).toHaveLength(2)
+  })
+
+  test('doubles the wait between attempts', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(503),
+      respond(503),
+      respond(503),
+      respond(200, { taskID: 1 })
+    )
+    const client = new AlgoliaClient('idx', 'key', 'APP', fetchImpl, {
+      retryDelayMs: 20,
+      pollIntervalMs: 0,
+    })
+    const started = Date.now()
+    await client.setSettings('idx', {})
+    // 20 + 40 + 80 ms of backoff before the fourth attempt.
+    expect(Date.now() - started).toBeGreaterThanOrEqual(135)
+  })
+
+  test('moves on from a host that never answers', async () => {
+    let calls = 0
+    const fetchImpl = vi.fn((url, { signal }) => {
+      if (/\/task\/\d+$/.test(url)) {
+        return Promise.resolve(respond(200, { status: 'published' }))
+      }
+      calls++
+      if (calls > 1) return Promise.resolve(respond(200, { taskID: 1 }))
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason))
+      })
+    })
+    const client = new AlgoliaClient('idx', 'key', 'APP', fetchImpl, {
+      retryDelayMs: 0,
+      pollIntervalMs: 0,
+      requestTimeoutMs: 20,
+    })
+    await expect(client.setSettings('idx', {})).resolves.toBeUndefined()
+    expect(calls).toBe(2)
+  })
+
+  test('passes every request an abort signal', async () => {
+    const fetchImpl = scriptedFetch(respond(200, { items: [] }))
+    await makeClient(fetchImpl).findEntriesForIndex('idx')
+    expect(fetchImpl.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+  })
+})
+
+describe('AlgoliaClient.moveIndex after a lost response', () => {
+  test('treats a 404 on the retry as the move having landed', async () => {
+    const fetchImpl = scriptedFetch(
+      new Error('socket hang up'),
+      respond(404, { message: 'Index does not exist' })
+    )
+    await expect(
+      makeClient(fetchImpl).moveIndex('cypress_docs_tmp', 'cypress_docs')
+    ).resolves.toBeUndefined()
+    // No task to wait on: the caller checks the destination's count instead.
+    expect(fetchImpl.mock.calls.some(([url]) => /\/task\//.test(url))).toBe(
+      false
+    )
+  })
+
+  test('still fails a 404 on the first attempt, when nothing was moved', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(404, { message: 'Index does not exist' })
+    )
+    await expect(
+      makeClient(fetchImpl).moveIndex('cypress_docs_tmp', 'cypress_docs')
+    ).rejects.toThrowError(/failed with 404/)
+  })
+
+  test('does not treat a 404 on retry as success for other writes', async () => {
+    const fetchImpl = scriptedFetch(new Error('reset'), respond(404))
+    await expect(
+      makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    ).rejects.toThrowError(/failed with 404/)
   })
 })

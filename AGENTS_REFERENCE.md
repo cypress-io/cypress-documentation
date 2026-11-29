@@ -1920,8 +1920,11 @@ falls more than 5% (or 1,000 records) below the live one, so set
 `ALGOLIA_ALLOW_INDEX_DROP=1` on the job for a run after deleting a large
 section. To preview the records for a change to the selectors, build the site
 and run `node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
-Rebuilds share one concurrency group so they never overlap, and a rebuild skips
-itself when `main` has already moved past its commit.
+Rebuilds share one concurrency group so they never overlap. A rebuild skips
+itself when `main` has moved past its commit and that newer commit's `Build`
+has passed, since the newer commit's own rebuild follows. While the newer
+`Build` is running or after it fails, the older rebuild goes ahead, so a broken
+build never leaves search on older docs than the last good commit.
 
 One branch this workflow never sees is `automation/update-plugins-data`. GitHub
 raises no workflow run for an event caused by `GITHUB_TOKEN`, so the nightly
