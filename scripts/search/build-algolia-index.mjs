@@ -9,6 +9,9 @@
  * index, and a build that would shrink the index past the allowed delta stops
  * before anything is uploaded.
  *
+ * These files are the index's only source of configuration: the move replaces
+ * any rule or setting changed in the Algolia dashboard alone.
+ *
  * Usage:
  *   node scripts/search/build-algolia-index.mjs --dry-run [--out records.json]
  *   ALGOLIA_APPLICATION_ID=… ALGOLIA_API_KEY=… node scripts/search/build-algolia-index.mjs
@@ -29,6 +32,27 @@ const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 )
+
+// Algolia rejects a whole batch over one record past this size, so a record
+// that big is left out (and logged) rather than failing the rebuild.
+export const MAX_RECORD_BYTES = 10_000
+
+/**
+ * Decodes the XML entities a sitemap escapes inside `<loc>`.
+ *
+ * @param {string} text
+ */
+export const decodeXmlEntities = (text) =>
+  text.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
+    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+    const key = entity.toLowerCase()
+    if (key in named) return named[key]
+    return String.fromCodePoint(
+      key.startsWith('#x')
+        ? parseInt(key.slice(2), 16)
+        : parseInt(key.slice(1), 10)
+    )
+  })
 
 // A page that matches the selectors yields dozens of records, so more than a
 // few empty pages means the site's markup changed under the selectors.
@@ -112,7 +136,7 @@ export const buildSynonyms = (cfg) =>
  */
 export const selectPageUrls = (sitemapXml, cfg) =>
   [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
-    .map((match) => match[1].trim())
+    .map((match) => decodeXmlEntities(match[1].trim()))
     .filter((url) => cfg.start_urls.some((start) => url.startsWith(start)))
     .filter(
       (url) => !(cfg.stop_urls ?? []).some((stop) => url.startsWith(stop))
@@ -126,7 +150,13 @@ export const selectPageUrls = (sitemapXml, cfg) =>
  * @returns {string | null}
  */
 export const pageFileForUrl = (dist, url) => {
-  const pathname = decodeURIComponent(new URL(url).pathname)
+  const { pathname: encoded } = new URL(url)
+  let pathname = encoded
+  try {
+    pathname = decodeURIComponent(encoded)
+  } catch {
+    // A malformed escape: look for the file under the path as written.
+  }
   const candidates = [
     path.join(dist, pathname, 'index.html'),
     path.join(dist, `${pathname.replace(/\/$/, '')}.html`),
@@ -146,6 +176,7 @@ export const extractSite = (dist, cfg) => {
 
   const missing = []
   const emptyPages = []
+  const oversized = []
   const records = []
   for (const url of urls) {
     const file = pageFileForUrl(dist, url)
@@ -158,10 +189,16 @@ export const extractSite = (dist, cfg) => {
       config: cfg,
     })
     if (pageRecords.length === 0) emptyPages.push(url)
-    records.push(...pageRecords)
+    for (const record of pageRecords) {
+      if (Buffer.byteLength(JSON.stringify(record)) > MAX_RECORD_BYTES) {
+        oversized.push(record.url)
+      } else {
+        records.push(record)
+      }
+    }
   }
 
-  return { pageCount: urls.length, missing, emptyPages, records }
+  return { pageCount: urls.length, missing, emptyPages, oversized, records }
 }
 
 /**
@@ -250,23 +287,57 @@ export const evaluateRebuild = ({
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Waits for the index list to report the expected count. The list's entry
- * counts lag a published task by a few seconds.
+ * Waits for the index list to report the expected count, and returns the last
+ * count it read (null when the index isn't listed). The list's entry counts
+ * catch up with published tasks asynchronously, so a short wait is normal.
+ *
+ * @param {{ findEntriesForIndex: (name: string) => Promise<number | null> }} client
+ * @param {string} indexName
+ * @param {number} expected
+ * @param {{ timeoutMs?: number, intervalMs?: number }} [options]
  */
-const waitForCount = async (
+export const waitForCount = async (
   client,
   indexName,
   expected,
-  timeoutMs = 120_000
+  { timeoutMs = 5 * 60_000, intervalMs = 5000 } = {}
 ) => {
   const deadline = Date.now() + timeoutMs
-  let count = null
-  while (Date.now() < deadline) {
-    count = await client.findEntriesForIndex(indexName)
-    if (count === expected) return count
-    await sleep(5000)
+  for (;;) {
+    const count = await client.findEntriesForIndex(indexName)
+    if (count === expected || Date.now() >= deadline) return count
+    await sleep(intervalMs)
   }
-  return count
+}
+
+// How far the index list's count may sit from the records uploaded once every
+// upload task has published. Past this, records went missing.
+export const COUNT_TOLERANCE_RATIO = 0.005
+
+/**
+ * Whether a reported index count is close enough to the records uploaded.
+ *
+ * @param {number | null} count
+ * @param {number} expected
+ */
+export const countIsClose = (count, expected) =>
+  count !== null &&
+  Math.abs(count - expected) <= Math.floor(expected * COUNT_TOLERANCE_RATIO)
+
+/**
+ * Reads a numeric environment variable, keeping an explicit 0 and failing on
+ * anything that isn't a number.
+ *
+ * @param {string | undefined} value
+ * @param {number} fallback
+ */
+export const numberFromEnv = (value, fallback) => {
+  if (value === undefined || value.trim() === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number)) {
+    throw new Error(`Expected a number, got "${value}".`)
+  }
+  return number
 }
 
 const main = async () => {
@@ -289,13 +360,22 @@ const main = async () => {
   }
 
   console.time('extract')
-  const { pageCount, missing, emptyPages, records } = extractSite(dist, config)
+  const { pageCount, missing, emptyPages, oversized, records } = extractSite(
+    dist,
+    config
+  )
   console.timeEnd('extract')
   console.log(`Pages in sitemap: ${pageCount}`)
   console.log(`Records extracted: ${records.length}`)
   if (emptyPages.length) {
     console.log(`Pages with no records (${emptyPages.length}):`)
     emptyPages.forEach((url) => console.log(`  ${url}`))
+  }
+  if (oversized.length) {
+    console.warn(
+      `Left out ${oversized.length} record(s) over ${MAX_RECORD_BYTES} bytes:`
+    )
+    oversized.forEach((url) => console.warn(`  ${url}`))
   }
   if (missing.length) {
     console.error(`Sitemap pages with no built file (${missing.length}):`)
@@ -313,9 +393,14 @@ const main = async () => {
       pageCount,
       emptyPageCount: emptyPages.length,
       missingPageCount: missing.length,
-      acceptableDelta: parseInt(process.env.ALGOLIA_ACCEPTABLE_DELTA) || 1000,
-      acceptableDeltaRatio:
-        parseFloat(process.env.ALGOLIA_ACCEPTABLE_DELTA_RATIO) || 0.05,
+      acceptableDelta: numberFromEnv(
+        process.env.ALGOLIA_ACCEPTABLE_DELTA,
+        1000
+      ),
+      acceptableDeltaRatio: numberFromEnv(
+        process.env.ALGOLIA_ACCEPTABLE_DELTA_RATIO,
+        0.05
+      ),
       allowDrop: process.env.ALGOLIA_ALLOW_INDEX_DROP === '1',
     })
 
@@ -353,25 +438,43 @@ const main = async () => {
   )
   await client.addObjects(tmpIndexName, records)
 
+  // Every upload task has published by now, so the records are in. The
+  // count check catches records Algolia dropped, within the list's lag.
   const tmpCount = await waitForCount(client, tmpIndexName, records.length)
-  if (tmpCount !== records.length) {
+  if (!countIsClose(tmpCount, records.length)) {
     console.error(
-      `${tmpIndexName} holds ${tmpCount} records, expected ${records.length}. The live index was left unchanged.`
+      `${tmpIndexName} holds ${tmpCount ?? 'no'} records, expected ${records.length}. The live index was left unchanged.`
     )
     return 1
   }
-  console.log(`${tmpIndexName} holds all ${tmpCount} records.`)
+  if (tmpCount === records.length) {
+    console.log(`${tmpIndexName} holds all ${tmpCount} records.`)
+  } else {
+    console.warn(
+      `${tmpIndexName} reports ${tmpCount} of ${records.length} records. Every upload task published, so the index list is still catching up.`
+    )
+  }
 
   await client.moveIndex(tmpIndexName, indexName)
-  const finalCount = await waitForCount(client, indexName, records.length)
-  if (finalCount !== records.length) {
+
+  // The move has landed: from here on, a failure can't mean the live index
+  // was left unchanged, so only a missing index fails the job.
+  const finalCount = await waitForCount(client, indexName, records.length, {
+    timeoutMs: 2 * 60_000,
+  })
+  if (finalCount === null) {
     console.error(
-      `${indexName} reports ${finalCount} records after the move, expected ${records.length}.`
+      `The move reported success, but ${indexName} is missing from the index list.`
     )
     return 1
   }
+  if (finalCount !== records.length) {
+    console.warn(
+      `The new index is live. ${indexName} reports ${finalCount} of ${records.length} records, which the index list can lag.`
+    )
+  }
   console.log(
-    `Replaced ${indexName}: ${liveCount ?? 0} -> ${finalCount} records.`
+    `Replaced ${indexName}: ${liveCount ?? 0} -> ${records.length} records.`
   )
   return 0
 }

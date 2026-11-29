@@ -1,16 +1,21 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test, vi } from 'vitest'
 import config from './config.json' with { type: 'json' }
 import {
   DEFAULT_SETTINGS,
+  MAX_RECORD_BYTES,
   buildSettings,
   buildSynonyms,
+  countIsClose,
+  decodeXmlEntities,
   evaluateRebuild,
   extractSite,
+  numberFromEnv,
   pageFileForUrl,
   selectPageUrls,
+  waitForCount,
 } from './build-algolia-index.mjs'
 
 const healthy = {
@@ -169,5 +174,113 @@ describe('pageFileForUrl and extractSite', () => {
     expect(site.records.map((r) => r.type)).toEqual(['lvl1', 'content'])
     expect(site.emptyPages).toEqual(['https://docs.cypress.io/'])
     expect(site.missing).toEqual(['https://docs.cypress.io/api/commands/gone'])
+  })
+})
+
+describe('waitForCount', () => {
+  const clientReading = (...counts) => ({
+    findEntriesForIndex: vi.fn(async () =>
+      counts.length > 1 ? counts.shift() : counts[0]
+    ),
+  })
+
+  test('returns as soon as the count matches', async () => {
+    const client = clientReading(10, 90, 100)
+    await expect(
+      waitForCount(client, 'idx', 100, { intervalMs: 0 })
+    ).resolves.toBe(100)
+    expect(client.findEntriesForIndex).toHaveBeenCalledTimes(3)
+  })
+
+  test('returns the last count read when time runs out', async () => {
+    const client = clientReading(95)
+    await expect(
+      waitForCount(client, 'idx', 100, { timeoutMs: 0, intervalMs: 0 })
+    ).resolves.toBe(95)
+  })
+})
+
+describe('countIsClose', () => {
+  test('accepts a count within 0.5% of the records uploaded', () => {
+    expect(countIsClose(38782, 38782)).toBe(true)
+    expect(countIsClose(38782 - 193, 38782)).toBe(true)
+  })
+
+  test('rejects a count further off, or a missing index', () => {
+    expect(countIsClose(38782 - 194, 38782)).toBe(false)
+    expect(countIsClose(null, 38782)).toBe(false)
+  })
+})
+
+describe('numberFromEnv', () => {
+  test('keeps an explicit 0', () => {
+    expect(numberFromEnv('0', 1000)).toBe(0)
+    expect(numberFromEnv('0.0', 0.05)).toBe(0)
+  })
+
+  test('falls back when unset or blank', () => {
+    expect(numberFromEnv(undefined, 1000)).toBe(1000)
+    expect(numberFromEnv('  ', 1000)).toBe(1000)
+  })
+
+  test('fails on a value that is not a number', () => {
+    expect(() => numberFromEnv('ten', 1000)).toThrowError(/Expected a number/)
+  })
+})
+
+describe('sitemap entities and escapes', () => {
+  test('decodes the XML entities a sitemap escapes', () => {
+    expect(decodeXmlEntities('a&amp;b&lt;&#39;&#x41;')).toBe("a&b<'A")
+  })
+
+  test('selectPageUrls returns decoded URLs', () => {
+    const sitemap =
+      '<urlset><url><loc>https://docs.cypress.io/app/a&amp;b</loc></url></urlset>'
+    expect(selectPageUrls(sitemap, config)).toEqual([
+      'https://docs.cypress.io/app/a&b',
+    ])
+  })
+
+  test('pageFileForUrl survives a malformed percent-escape', () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'search-escape-'))
+    try {
+      fs.mkdirSync(path.join(dist, 'app/100%'), { recursive: true })
+      fs.writeFileSync(path.join(dist, 'app/100%/index.html'), '')
+      expect(pageFileForUrl(dist, 'https://docs.cypress.io/app/100%')).toBe(
+        path.join(dist, 'app/100%/index.html')
+      )
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('extractSite oversized records', () => {
+  test('leaves out a record past the byte limit and reports its URL', () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'search-big-'))
+    try {
+      // Three bytes a character: under the character caps, over 10 KB.
+      const wide = '漢'.repeat(3000)
+      fs.mkdirSync(path.join(dist, 'app/wide'), { recursive: true })
+      fs.writeFileSync(
+        path.join(dist, 'app/wide/index.html'),
+        `<article><h1>${'題'.repeat(300)}</h1><p>${wide}</p><p>Short.</p></article>`
+      )
+      fs.writeFileSync(
+        path.join(dist, 'sitemap.xml'),
+        '<urlset><url><loc>https://docs.cypress.io/app/wide</loc></url></urlset>'
+      )
+
+      const site = extractSite(dist, config)
+      expect(site.oversized).toEqual(['https://docs.cypress.io/app/wide'])
+      expect(site.records.map((r) => r.content)).toEqual([null, 'Short'])
+      for (const record of site.records) {
+        expect(Buffer.byteLength(JSON.stringify(record))).toBeLessThanOrEqual(
+          MAX_RECORD_BYTES
+        )
+      }
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true })
+    }
   })
 })

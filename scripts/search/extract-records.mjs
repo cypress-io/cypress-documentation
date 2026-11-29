@@ -21,6 +21,10 @@ export const LEVEL_WEIGHT = {
 // item or table cell, where the opening is what a reader recognizes anyway.
 export const MAX_CONTENT_LENGTH = 3000
 
+// A heading is copied into every record under it, so a long one, such as a
+// reference-table cell holding a paragraph, would repeat in each.
+export const MAX_HEADING_LENGTH = 300
+
 // Removed before extraction, on top of `selectors_exclude` in config.json.
 // `.hash-link` is the zero-width "#" Docusaurus appends to every heading, and
 // code blocks are left out of the body text that list items and table cells
@@ -241,7 +245,7 @@ export const extractRecords = (html, { url, config }) => {
       return
     }
 
-    const text = clean($(node).text())
+    const text = truncate(clean($(node).text()), MAX_HEADING_LENGTH)
     if (!text) return
 
     const depth = HEADING_LEVELS.indexOf(level)

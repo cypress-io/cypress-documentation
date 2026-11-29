@@ -1911,20 +1911,35 @@ Worker Preview named `pr-<number>` and posts a `cloudflare/preview` status whose
 and its status, out of the branch protection set for the same reason.
 
 The `Rebuild the Algolia index` job replaces the `cypress_docs` search index
-from the `dist` artifact on every push to `main`. It reads each page in
+on every push to `main`. It reads each page in a production build's
 `dist/sitemap.xml` with the selectors in `scripts/search/config.json`, stages
-the records in `cypress_docs_tmp` with the settings, synonyms, and query rules
-from that directory, and moves the staged index over the live one in one step.
-It refuses to run, leaving the live index alone, when the new record count
-falls more than 5% (or 1,000 records) below the live one, so set
+the records in `cypress_docs_tmp`, and moves the staged index over the live one
+in one step.
+
+The repository is the source of truth for the index's configuration. Every
+rebuild applies the settings and synonyms in `scripts/search/config.json` and
+the query rules in `scripts/search/query-rules.json`, and the move replaces
+whatever the live index had. A rule or setting changed only in the Algolia
+dashboard is gone after the next merge, so make the change in those files.
+
+The job refuses to swap, leaving the live index alone, when the new record count
+falls below the live one by more than the larger of 5% and 1,000 records. Set
 `ALGOLIA_ALLOW_INDEX_DROP=1` on the job for a run after deleting a large
-section. To preview the records for a change to the selectors, build the site
-and run `node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
-Rebuilds share one concurrency group so they never overlap. A rebuild skips
-itself when `main` has moved past its commit and that newer commit's `Build`
-has passed, since the newer commit's own rebuild follows. While the newer
-`Build` is running or after it fails, the older rebuild goes ahead, so a broken
-build never leaves search on older docs than the last good commit.
+section, or tune the tolerance with `ALGOLIA_ACCEPTABLE_DELTA` and
+`ALGOLIA_ACCEPTABLE_DELTA_RATIO`. To preview the records for a change to the
+selectors, build the site and run
+`node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
+
+Rebuilds share one concurrency group so they never overlap, and a rebuild that
+queues cancels any rebuild already waiting. To keep the newest docs in search
+whichever rebuild runs last, `scripts/search/select-build.sh` picks the newest
+commit on `main` whose `Build` passed and whose `dist` artifact remains, which
+can be newer than the commit whose run is rebuilding, and the job indexes that
+commit's build with that commit's scripts.
+
+Production deploys through Cloudflare Workers Builds, outside this workflow, so
+the rebuild doesn't wait for it. For the few minutes a deploy takes, search can
+list a new page that doesn't load yet.
 
 One branch this workflow never sees is `automation/update-plugins-data`. GitHub
 raises no workflow run for an event caused by `GITHUB_TOKEN`, so the nightly

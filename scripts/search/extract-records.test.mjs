@@ -226,6 +226,14 @@ describe('extractRecords', () => {
     expect(new Set(records.map((r) => r.objectID)).size).toBe(records.length)
   })
 
+  it('caps a very long heading, since every record under it repeats it', () => {
+    const [title, content] = extract(
+      `<h1>${'word '.repeat(200)}</h1><p>Body.</p>`
+    )
+    expect(title.hierarchy.lvl1.length).toBeLessThanOrEqual(301)
+    expect(content.hierarchy.lvl1).toBe(title.hierarchy.lvl1)
+  })
+
   it('caps very long content', () => {
     const [, content] = extract(`<h1>x</h1><p>${'word '.repeat(2000)}</p>`)
     expect(content.content.length).toBeLessThanOrEqual(3001)

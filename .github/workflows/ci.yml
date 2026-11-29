@@ -434,76 +434,64 @@ jobs:
     # Every rebuild stages its records in `cypress_docs_tmp` and then moves
     # that index over the live one, so two rebuilds at once can move each
     # other's half-uploaded index live. One group across all commits runs them
-    # one at a time. A rebuild that queues behind another displaces any rebuild
-    # already waiting, which is what a burst of merges needs: only the newest
-    # commit's index matters.
+    # one at a time. A rebuild that queues cancels any rebuild already waiting,
+    # so the one that runs is not always the newest commit's: the "Choose the
+    # build to index" step makes up for that.
     concurrency:
       group: algolia-index
       cancel-in-progress: false
-    # `checks: read` lets the freshness step read the newer commit's Build
-    # result. Setting any permission here replaces the workflow's defaults, so
-    # `contents: read` is repeated for the checkout.
+    # `actions: read` lets the job read other runs' Build results and download
+    # their `dist` artifacts. Setting any permission here replaces the
+    # workflow's defaults, so `contents: read` is repeated for the checkout.
     permissions:
       contents: read
-      checks: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      # Builds finish out of order, so an older commit's rebuild can start
-      # after a newer one has already published, and rebuilding then would
-      # take search back to older docs. The skip applies only once the newer
-      # commit's Build has passed: until then its rebuild might never run, and
-      # if it does, it queues behind this one and replaces it.
-      - name: Skip if a newer commit will rebuild the index
-        id: freshness
+      # Indexes the newest commit on main whose Build passed, which may be
+      # newer than this one, so whichever rebuild runs last publishes the
+      # newest docs. See the script for how it chooses.
+      - name: Choose the build to index
+        id: pick
         shell: bash
+        run: ./scripts/search/select-build.sh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ -z "$head" ]; then
-            echo "::error::Could not read the head of main."
-            exit 1
-          fi
-          if [ "$head" = "$GITHUB_SHA" ]; then
-            exit 0
-          fi
-          build=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=Build&filter=latest" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion // "pending"')
-          if [ "$build" = "success" ]; then
-            echo "main is at $head, whose Build passed. Its own run rebuilds the index."
-            echo "stale=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "main is at $head, whose Build is $build. Rebuilding from $GITHUB_SHA."
-          fi
+
+      - name: Checkout the chosen commit
+        if: steps.pick.outputs.sha != github.sha
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pick.outputs.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
-        if: steps.freshness.outputs.stale != 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install dependencies
-        if: steps.freshness.outputs.stale != 'true'
         run: npm ci
         env:
           HUSKY: 0
 
       # Indexing the build, rather than crawling the live site, indexes
-      # exactly this commit's pages whether or not the deploy has finished.
-      - name: Download the production build
-        if: steps.freshness.outputs.stale != 'true'
+      # exactly the chosen commit's pages whether or not its deploy has
+      # finished.
+      - name: Download the chosen production build
         uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
+          run-id: ${{ steps.pick.outputs.run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Rebuild the Algolia index
-        if: steps.freshness.outputs.stale != 'true'
         run: node ./scripts/search/build-algolia-index.mjs
         env:
           ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}
