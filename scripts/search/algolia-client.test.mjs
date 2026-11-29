@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from 'vitest'
-import { AlgoliaClient, selectIndexEntries } from './algolia-client.mjs'
+import {
+  AlgoliaClient,
+  AlgoliaError,
+  chunk,
+  selectIndexEntries,
+} from './algolia-client.mjs'
 
 describe('selectIndexEntries', () => {
   const indices = [
@@ -52,7 +57,11 @@ describe('AlgoliaClient constructor', () => {
 
 describe('getEntriesForIndex', () => {
   const makeFetch = (items) =>
-    vi.fn(async () => ({ json: async () => ({ items }) }))
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ items }),
+    }))
 
   test('requires an index name', async () => {
     const client = new AlgoliaClient('idx', 'key', 'app', vi.fn())
@@ -103,5 +112,192 @@ describe('getEntriesForIndex', () => {
     await expect(
       client.getEntriesForIndex('cypress_docs')
     ).rejects.toThrowError('Algolia index not found with name: cypress_docs')
+  })
+})
+
+const respond = (status, body = {}) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+})
+
+/**
+ * A fetch stub that answers each call from a list of handlers in order, and
+ * reports every task as published.
+ */
+const scriptedFetch = (...responses) => {
+  const queue = [...responses]
+  return vi.fn(async (url) => {
+    if (/\/task\/\d+$/.test(url)) return respond(200, { status: 'published' })
+    const next = queue.shift()
+    if (next instanceof Error) throw next
+    return next
+  })
+}
+
+const makeClient = (fetchImpl) =>
+  new AlgoliaClient('cypress_docs', 'write-key', 'APP123', fetchImpl, {
+    retryDelayMs: 0,
+    pollIntervalMs: 0,
+  })
+
+const writeCalls = (fetchImpl) =>
+  fetchImpl.mock.calls.filter(([url]) => !/\/task\/\d+$/.test(url))
+
+describe('chunk', () => {
+  test('splits into batches of the given size', () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])
+  })
+})
+
+describe('AlgoliaClient requests', () => {
+  test('moves to a fallback host after a 5xx and succeeds there', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(503, { message: 'unavailable' }),
+      respond(200, { taskID: 1 })
+    )
+    await makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+
+    const [first, second] = writeCalls(fetchImpl).map(([url]) => url)
+    expect(first).toBe(
+      'https://APP123.algolia.net/1/indexes/cypress_docs_tmp/settings'
+    )
+    expect(second).toBe(
+      'https://APP123-1.algolianet.com/1/indexes/cypress_docs_tmp/settings'
+    )
+  })
+
+  test('moves to a fallback host after a network error', async () => {
+    const fetchImpl = scriptedFetch(
+      new Error('ECONNRESET'),
+      respond(200, { taskID: 1 })
+    )
+    await expect(
+      makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    ).resolves.toBeUndefined()
+  })
+
+  test('throws on a 4xx without retrying, naming the status and message', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(403, { message: 'Method not allowed with this API key' })
+    )
+    await expect(
+      makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    ).rejects.toThrowError(
+      /failed with 403: Method not allowed with this API key/
+    )
+    expect(writeCalls(fetchImpl)).toHaveLength(1)
+  })
+
+  test('gives up after every host fails', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(500),
+      respond(500),
+      respond(500),
+      respond(500)
+    )
+    await expect(
+      makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    ).rejects.toBeInstanceOf(AlgoliaError)
+    expect(writeCalls(fetchImpl)).toHaveLength(4)
+  })
+})
+
+describe('AlgoliaClient.waitForTask', () => {
+  test('polls until the task is published', async () => {
+    const statuses = ['notPublished', 'notPublished', 'published']
+    const fetchImpl = vi.fn(async () =>
+      respond(200, { status: statuses.shift() })
+    )
+    await makeClient(fetchImpl).waitForTask('cypress_docs_tmp', 7)
+
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    expect(fetchImpl.mock.calls[0][0]).toBe(
+      'https://APP123-dsn.algolia.net/1/indexes/cypress_docs_tmp/task/7'
+    )
+  })
+
+  test('times out when the task never publishes', async () => {
+    const fetchImpl = vi.fn(async () =>
+      respond(200, { status: 'notPublished' })
+    )
+    const client = new AlgoliaClient('idx', 'key', 'app', fetchImpl, {
+      pollIntervalMs: 0,
+      taskTimeoutMs: 0,
+    })
+    await expect(client.waitForTask('idx', 1)).rejects.toThrowError(
+      /Timed out waiting for Algolia task 1/
+    )
+  })
+})
+
+describe('AlgoliaClient index operations', () => {
+  test('deleteIndex treats a missing index as deleted', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(404, { message: 'Index does not exist' })
+    )
+    await expect(
+      makeClient(fetchImpl).deleteIndex('cypress_docs_tmp')
+    ).resolves.toBeUndefined()
+  })
+
+  test('addObjects sends batches of addObject requests', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(200, { taskID: 1 }),
+      respond(200, { taskID: 2 })
+    )
+    const objects = [{ objectID: 'a' }, { objectID: 'b' }, { objectID: 'c' }]
+    await makeClient(fetchImpl).addObjects('cypress_docs_tmp', objects, 2)
+
+    const bodies = writeCalls(fetchImpl).map(([, options]) =>
+      JSON.parse(options.body)
+    )
+    expect(bodies).toEqual([
+      {
+        requests: [
+          { action: 'addObject', body: { objectID: 'a' } },
+          { action: 'addObject', body: { objectID: 'b' } },
+        ],
+      },
+      { requests: [{ action: 'addObject', body: { objectID: 'c' } }] },
+    ])
+  })
+
+  test('replaceSynonyms and replaceRules clear what was there before', async () => {
+    const fetchImpl = scriptedFetch(
+      respond(200, { taskID: 1 }),
+      respond(200, { taskID: 2 })
+    )
+    const client = makeClient(fetchImpl)
+    await client.replaceSynonyms('cypress_docs_tmp', [])
+    await client.replaceRules('cypress_docs_tmp', [])
+
+    const urls = writeCalls(fetchImpl).map(([url]) => url)
+    expect(urls[0]).toMatch(/\/synonyms\/batch\?replaceExistingSynonyms=true$/)
+    expect(urls[1]).toMatch(/\/rules\/batch\?clearExistingRules=true$/)
+  })
+
+  test('moveIndex moves the source over the destination and waits on the source', async () => {
+    const fetchImpl = scriptedFetch(respond(200, { taskID: 9 }))
+    await makeClient(fetchImpl).moveIndex('cypress_docs_tmp', 'cypress_docs')
+
+    const [[url, options]] = writeCalls(fetchImpl)
+    expect(url).toBe(
+      'https://APP123.algolia.net/1/indexes/cypress_docs_tmp/operation'
+    )
+    expect(JSON.parse(options.body)).toEqual({
+      operation: 'move',
+      destination: 'cypress_docs',
+    })
+    expect(fetchImpl.mock.calls.at(-1)[0]).toMatch(
+      /\/indexes\/cypress_docs_tmp\/task\/9$/
+    )
+  })
+
+  test('findEntriesForIndex returns null for an index that does not exist', async () => {
+    const fetchImpl = scriptedFetch(respond(200, { items: [] }))
+    await expect(
+      makeClient(fetchImpl).findEntriesForIndex('cypress_docs_tmp')
+    ).resolves.toBeNull()
   })
 })

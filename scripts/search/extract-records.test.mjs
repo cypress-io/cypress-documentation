@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest'
+import config from './config.json' with { type: 'json' }
+import { cleanText, extractRecords, truncate } from './extract-records.mjs'
+
+const URL = 'https://docs.cypress.io/api/commands/intercept'
+
+const page = (article) => `<!doctype html>
+<html><head>
+<meta name="docsearch:language" content="en">
+<meta name="docsearch:version" content="current">
+<meta name="docsearch:docusaurus_tag" content="docs-default-current">
+</head><body>
+<nav><a class="navbar__item navbar__link navbar__link--active" href="/api/table-of-contents">API</a></nav>
+<article>
+<nav class="theme-doc-breadcrumbs"><ul><li>API</li><li>intercept</li></ul></nav>
+${article}
+</article>
+<div class="theme-doc-toc-desktop"><ul><li>Not indexed</li></ul></div>
+</body></html>`
+
+const heading = (tag, id, html) =>
+  `<${tag} class="anchor" id="${id}">${html}<a href="#${id}" class="hash-link">​</a></${tag}>`
+
+const extract = (article) => extractRecords(page(article), { url: URL, config })
+
+describe('cleanText', () => {
+  it('collapses whitespace and strips zero-width characters', () => {
+    expect(cleanText('  Notes ​\n  more ')).toBe('Notes more')
+  })
+
+  it('trims strip_chars from both ends only', () => {
+    expect(cleanText('# cy.visit() ;', ' .,;:#')).toBe('cy.visit()')
+  })
+})
+
+describe('truncate', () => {
+  it('leaves short text alone', () => {
+    expect(truncate('short', 10)).toBe('short')
+  })
+
+  it('cuts long text at a word boundary', () => {
+    expect(truncate('alpha beta gamma delta', 18)).toBe('alpha beta gamma…')
+  })
+})
+
+describe('extractRecords', () => {
+  it('files content under the headings above it, with the heading anchor', () => {
+    const records = extract(`
+      <header><h1>intercept</h1></header>
+      <p>Spy and stub network requests.</p>
+      ${heading('h2', 'cyintercept-and-service-worker-responses', '<code>cy.intercept()</code> and service worker responses')}
+      <p>A service worker answers some requests itself.</p>
+    `)
+
+    expect(records.map((r) => r.type)).toEqual([
+      'lvl1',
+      'content',
+      'lvl2',
+      'content',
+    ])
+
+    const last = records[3]
+    expect(last.hierarchy).toMatchObject({
+      lvl0: 'API',
+      lvl1: 'intercept',
+      lvl2: 'cy.intercept() and service worker responses',
+      lvl3: null,
+    })
+    expect(last.content).toBe('A service worker answers some requests itself')
+    expect(last.url).toBe(`${URL}#cyintercept-and-service-worker-responses`)
+    expect(last.url_without_anchor).toBe(URL)
+    expect(last).toMatchObject({
+      language: 'en',
+      version: 'current',
+      docusaurus_tag: 'docs-default-current',
+    })
+  })
+
+  it('links the page title and its intro to the page itself', () => {
+    const [title, intro] = extract('<h1>intercept</h1><p>Intro.</p>')
+    expect(title.url).toBe(URL)
+    expect(title.anchor).toBeNull()
+    expect(intro.url).toBe(URL)
+  })
+
+  it('sets hierarchy_radio to the record’s own level only', () => {
+    const [, h2] = extract(
+      `<h1>intercept</h1>${heading('h2', 'Usage', 'Usage')}`
+    )
+    expect(h2.hierarchy_radio).toEqual({
+      lvl0: null,
+      lvl1: null,
+      lvl2: 'Usage',
+      lvl3: null,
+      lvl4: null,
+      lvl5: null,
+      lvl6: null,
+    })
+    expect(h2.weight.level).toBe(80)
+  })
+
+  it('clears deeper levels when a shallower heading opens', () => {
+    const records = extract(`
+      <h1>intercept</h1>
+      ${heading('h2', 'A', 'A')}
+      ${heading('h3', 'A-1', 'A 1')}
+      ${heading('h2', 'B', 'B')}
+      <p>Under B.</p>
+    `)
+    expect(records.at(-1).hierarchy).toMatchObject({ lvl2: 'B', lvl3: null })
+    expect(records.at(-1).anchor).toBe('B')
+  })
+
+  it('removes the zero-width hash-link from heading text', () => {
+    const [, h2] = extract(`<h1>x</h1>${heading('h2', 'Notes', 'Notes')}`)
+    expect(h2.hierarchy.lvl2).toBe('Notes')
+  })
+
+  it('scopes a table-row level to its table', () => {
+    const records = extract(`
+      <h1>intercept</h1>
+      ${heading('h3', 'options', 'options')}
+      <table><tbody>
+        <tr><td>log</td><td>Displays the command in the Command log.</td></tr>
+      </tbody></table>
+      <p>After the table.</p>
+    `)
+    const row = records.find((r) => r.type === 'lvl4')
+    expect(row.hierarchy.lvl4).toBe('log')
+    expect(row.anchor).toBe('options')
+
+    const cell = records.find((r) => r.content?.startsWith('Displays'))
+    expect(cell.hierarchy.lvl4).toBe('log')
+
+    const after = records.at(-1)
+    expect(after.content).toBe('After the table')
+    expect(after.hierarchy.lvl4).toBeNull()
+  })
+
+  it('joins inline elements to their neighbors and spaces block elements', () => {
+    const records = extract(`
+      <h1>x</h1>
+      <p>Run <code>cypress run</code>, then <a href="/a">open</a> it.</p>
+      <table><tbody><tr><td>a</td><td><span>First</span><div>Second</div></td></tr></tbody></table>
+    `)
+    const contents = records.map((r) => r.content).filter(Boolean)
+    expect(contents).toContain('Run cypress run, then open it')
+    expect(contents).toContain('First Second')
+  })
+
+  it('does not repeat nested list items in the parent item', () => {
+    const records = extract(`
+      <h1>x</h1>
+      <ul><li>Parent item<ul><li>Child item</li></ul></li></ul>
+    `)
+    expect(
+      records.filter((r) => r.type === 'content').map((r) => r.content)
+    ).toEqual(['Parent item', 'Child item'])
+  })
+
+  it('leaves out code blocks, tab labels, breadcrumbs, and the table of contents', () => {
+    const records = extract(`
+      <h1>x</h1>
+      <ul role="tablist"><li role="tab">npm</li></ul>
+      <ul><li>Run it:<div class="theme-code-block"><pre><code>npm i</code></pre><button>Copy</button></div></li></ul>
+    `)
+    const contents = records.map((r) => r.content).filter(Boolean)
+    expect(contents).toEqual(['Run it'])
+  })
+
+  it('skips content with no letters or digits, such as a lone checkmark', () => {
+    const records = extract(`
+      <h1>x</h1>
+      <table><tbody><tr><td>Retries</td><td>✅</td></tr></tbody></table>
+    `)
+    expect(records.map((r) => r.type)).toEqual(['lvl1', 'lvl4'])
+  })
+
+  it('falls back to the default lvl0 when no navbar item is active', () => {
+    const html = page('<h1>x</h1>').replace('navbar__link--active', '')
+    const [record] = extractRecords(html, { url: URL, config })
+    expect(record.hierarchy.lvl0).toBe('Docs')
+  })
+
+  it('gives every record a unique objectID', () => {
+    const records = extract('<h1>x</h1><p>a</p><p>a</p>')
+    expect(new Set(records.map((r) => r.objectID)).size).toBe(records.length)
+  })
+
+  it('caps very long content', () => {
+    const [, content] = extract(`<h1>x</h1><p>${'word '.repeat(2000)}</p>`)
+    expect(content.content.length).toBeLessThanOrEqual(3001)
+    expect(content.content.endsWith('…')).toBe(true)
+  })
+})

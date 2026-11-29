@@ -420,40 +420,69 @@ jobs:
           -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
   algolia:
-    name: Run Algolia scraper
+    name: Rebuild the Algolia index
     needs: build
-    # Reindexes the live docs.cypress.io, so it belongs to a commit that has
-    # landed rather than to a pull request, and the Algolia write key is a
-    # repository secret a fork does not have. `needs: build` keeps a broken
-    # build from triggering a reindex.
+    # Replaces the live docs.cypress.io search index, so it belongs to a commit
+    # that has landed rather than to a pull request, and the Algolia write key
+    # is a repository secret a fork does not have. `needs: build` keeps a
+    # broken build from reaching search.
     if: github.event_name == 'push' &&
       (github.ref == 'refs/heads/main') &&
       (github.repository == 'cypress-io/cypress-documentation')
     runs-on: ubuntu-latest
-    # The scraper pulls a Docker image, crawls the whole site, and then waits
-    # two minutes for Algolia to finish accepting the upload.
-    timeout-minutes: 45
+    timeout-minutes: 30
+    # Every rebuild stages its records in `cypress_docs_tmp` and then moves
+    # that index over the live one, so two rebuilds at once can move each
+    # other's half-uploaded index live. One group across all commits runs them
+    # one at a time. A rebuild that queues behind another displaces any rebuild
+    # already waiting, which is what a burst of merges needs: only the newest
+    # commit's index matters.
+    concurrency:
+      group: algolia-index
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      # Builds finish out of order, so an older commit's rebuild can start
+      # after a newer one has already published. Skipping it keeps search from
+      # going back to older docs; the newer commit's own run rebuilds the index.
+      - name: Skip if main has moved past this commit
+        id: freshness
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main is at $head, past $GITHUB_SHA. Its own run rebuilds the index."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Node.js
+        if: steps.freshness.outputs.stale != 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install dependencies
+        if: steps.freshness.outputs.stale != 'true'
         run: npm ci
         env:
           HUSKY: 0
 
-      # Docker is preinstalled on GitHub-hosted runners, so the scraper's
-      # `docker run` needs no setup step of its own.
-      - name: Scrape and compare the Algolia index
-        run: node ./scripts/search/scrape-and-compare-algolia-index.mjs
+      # Indexing the build, rather than crawling the live site, indexes
+      # exactly this commit's pages whether or not the deploy has finished.
+      - name: Download the production build
+        if: steps.freshness.outputs.stale != 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Rebuild the Algolia index
+        if: steps.freshness.outputs.stale != 'true'
+        run: node ./scripts/search/build-algolia-index.mjs
         env:
           ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}
           ALGOLIA_APPLICATION_ID: ${{ secrets.ALGOLIA_APPLICATION_ID }}

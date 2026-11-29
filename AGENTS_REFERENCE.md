@@ -1879,7 +1879,7 @@ every push to `main`:
 | Unit Tests (Search/Algolia, plugins) | `npm run test:search`, `test:plugins`                    |
 | E2E                                  | `cypress run` in Chrome for Testing, across 8 containers |
 | Cloudflare preview (same-repo PRs)   | `wrangler preview`, then a `cloudflare/preview` status   |
-| Run Algolia scraper (`main` only)    | `scrape-and-compare-algolia-index`                       |
+| Rebuild the Algolia index (`main`)   | `node scripts/search/build-algolia-index.mjs`            |
 
 Lint, typecheck, and unit tests install their own dependencies (restored from
 the `actions/setup-node` npm cache) and start immediately, without waiting on
@@ -1909,6 +1909,19 @@ Worker Preview named `pr-<number>` and posts a `cloudflare/preview` status whose
 **Details** link opens it. It needs the `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` secrets, so pull requests from forks skip it. Keep it,
 and its status, out of the branch protection set for the same reason.
+
+The `Rebuild the Algolia index` job replaces the `cypress_docs` search index
+from the `dist` artifact on every push to `main`. It reads each page in
+`dist/sitemap.xml` with the selectors in `scripts/search/config.json`, stages
+the records in `cypress_docs_tmp` with the settings, synonyms, and query rules
+from that directory, and moves the staged index over the live one in one step.
+It refuses to run, leaving the live index alone, when the new record count
+falls more than 5% (or 1,000 records) below the live one, so set
+`ALGOLIA_ALLOW_INDEX_DROP=1` on the job for a run after deleting a large
+section. To preview the records for a change to the selectors, build the site
+and run `node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
+Rebuilds share one concurrency group so they never overlap, and a rebuild skips
+itself when `main` has already moved past its commit.
 
 One branch this workflow never sees is `automation/update-plugins-data`. GitHub
 raises no workflow run for an event caused by `GITHUB_TOKEN`, so the nightly

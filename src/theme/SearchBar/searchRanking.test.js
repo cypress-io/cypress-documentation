@@ -58,7 +58,7 @@ const hit = (id, lvl0) => ({ id, hierarchy: { lvl0 } })
 
 describe('isDisplayableHit', () => {
   test('rejects a section-label-only lvl0 record (nothing to render)', () => {
-    // This is exactly the shape the scraper emits for the blank "API" rows.
+    // The shape of the blank "API" rows a lvl0 record renders as.
     expect(
       isDisplayableHit({
         type: 'lvl0',

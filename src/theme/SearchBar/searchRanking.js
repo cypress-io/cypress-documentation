@@ -37,14 +37,14 @@ export function getCurrentSectionLvl0(pathname) {
 /**
  * Decides whether a hit has anything worth displaying to the user.
  *
- * The docsearch scraper emits one `type: "lvl0"` record per page whose only
- * populated field is `hierarchy.lvl0` — the section label ("API", "App",
- * "Cloud", …) — with every deeper level and `content` left null. DocSearch
- * renders a result's title from the deepest hierarchy level (or the content
- * snippet), so these section-label-only records render as blank rows. They are
- * also an exact match for queries like "api", so they flood the top of the
- * list (see the `type:-lvl0` query filter in docusaurus.config.js, which drops
- * them at query time; this is the client-side backstop).
+ * A `type: "lvl0"` record's only populated field is `hierarchy.lvl0`, the
+ * section label ("API", "App", "Cloud", …), with every deeper level and
+ * `content` left null. DocSearch renders a result's title from the deepest
+ * hierarchy level (or the content snippet), so such a record renders as a
+ * blank row, and it exactly matches queries like "api", so it floods the top of
+ * the list. scripts/search/build-algolia-index.mjs emits none; the `type:-lvl0`
+ * query filter in docusaurus.config.js and this check keep any that reach the
+ * index out of the results.
  *
  * A hit is displayable only if it has a hierarchy level below lvl0, or body
  * content, to render as its title.
