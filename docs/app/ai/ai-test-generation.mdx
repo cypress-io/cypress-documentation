@@ -104,7 +104,7 @@ When you call `cy.prompt`, Cypress performs a multi-step process:
 
 3. **Generate Cypress code:** Cypress generates and executes commands in sequence. The Command Log shows both your natural language step and the commands Cypress ran. You can view the complete generated code at any time using the **Code** button in the Command Log.
 
-4. **Cache for speed:** Cypress caches generated code and shares it across machines and environments, including CI. Re-running the same test does not re-call the AI model unless the prompt or DOM changes in a way that invalidates the cached code. Once a prompt is cached, the cached code benefits all team members and CI runs without an additional performance hit.
+4. **Cache for speed:** Cypress caches generated code and shares it across machines and environments, including CI. Re-running the same test does not re-call the AI model unless the steps or the DOM change in a way that invalidates the cached code. Adding steps to the end of a prompt keeps the cached selectors for the steps that were already there. Once a prompt is cached, the cached code benefits all team members and CI runs without an additional performance hit. See [how the cache handles step changes](#How-the-cyprompt-cache-handles-step-changes).
 
 5. **Self-heal if needed:** If cached selectors fail (an element was renamed, attributes changed, and so on), Cypress regenerates code for that step automatically on the next run. See [Self-healing](#Self-healing).
 
@@ -321,11 +321,19 @@ This level of detail makes it easy to tell whether a self-heal reflects an inten
 
 Placeholders feed dynamic and sensitive values into a prompt without invalidating the cache or sending those values to the AI.
 
-### The caching problem
+### How the cy.prompt cache handles step changes
 
-`cy.prompt` caches the code it generates for your steps so it doesn't call the AI on every run. Cypress shares that cache across machines and environments, including CI, so once a prompt is cached the whole team and every CI run reuse it for free.
+`cy.prompt` caches the code it generates for your steps so it doesn't call the AI on every run. Cypress shares that cache across machines and environments, including CI, so once a prompt is cached the whole team and every CI run reuse it.
 
-The catch: **any change to your step strings invalidates the cache** and forces a new AI call. Cache invalidation is a problem when a step contains a **dynamic value** that changes each run, such as a timestamp, user ID, or randomly generated data. Hardcoded directly in the step, those values would bust the cache every time.
+How much of the cache a run reuses depends on what changed in the `steps` array since an earlier run of the same test, meaning the same spec file and test title:
+
+- **No step changed:** Cypress reuses the cached code for the whole prompt.
+- **Steps added to the end:** Cypress reuses the cached selectors for the leading steps that the earlier run already had, so only the new steps need their elements found from scratch.
+- **A step changed or inserted earlier in the array:** Cypress regenerates the prompt.
+
+To see which case applied, open the [Console logs](#Console-logs) for the `cy.prompt` command. `Prompt Text Seen Before` reads `true` when the whole prompt came from the cache, `partial` when Cypress reused the cached selectors for the leading steps, and `false` when the prompt was new.
+
+When you grow a prompt, add the new steps to the end of the array where the flow allows. A **dynamic value** inside a step, such as a timestamp, user ID, or randomly generated data, is different on every run. Hardcoded directly in the step, a dynamic value changes that step each time the test runs, so Cypress can't reuse the cache for that step or any step after it.
 
 ### The placeholder solution
 
