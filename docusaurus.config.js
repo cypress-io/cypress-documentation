@@ -292,7 +292,7 @@ const config = {
         // or Cloud needs the attributes from
         // conversionLinkAttributes(href, SURFACES.announcement) written into
         // the <a>.
-        content: `<code>cypress open --headless</code>: your agent tests while you work. <a href="https://docs.cypress.io/app/references/command-line?utm_source=docs.cypress.io&utm_medium=announcement-bar#cypress-open-headless">Read the Docs</a>`,
+        content: `<code>cypress open --headless</code>: your agent tests while you work. <a href="https://docs.cypress.io/app/tooling/cypress-tap?utm_source=docs.cypress.io&utm_medium=announcement-bar#Start-a-headless-Cypress-session-for-cypress-tap">Read the docs</a>`,
         isCloseable: true,
       },
       footer: {
