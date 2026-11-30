@@ -38,7 +38,7 @@ interface PromptCommand {
 
 <Icon name="angle-right" /> **steps _(String[])_**
 
-An array of steps to execute.
+An array of steps to execute. Cypress caches the code generated for the steps and reuses it on later runs of the same test. Adding steps to the end of the array keeps the cached selectors for the existing steps, while changing an earlier step regenerates the prompt. See [how the cy.prompt cache handles step changes](/app/guides/ai-test-generation#How-the-cyprompt-cache-handles-step-changes).
 
 <Icon name="angle-right" /> **options _(Object)_**
 
