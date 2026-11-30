@@ -95,6 +95,18 @@ describe('AlgoliaClient requests', () => {
     ).resolves.toBeUndefined()
   })
 
+  test('never calls fetch with the client as `this`', async () => {
+    const thisValues = []
+    const fetchImpl = vi.fn(async function () {
+      thisValues.push(this)
+      return respond(200, { taskID: 1, status: 'published' })
+    })
+    await makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+
+    expect(thisValues.length).toBeGreaterThan(0)
+    expect(thisValues.every((value) => value === undefined)).toBe(true)
+  })
+
   test('throws on a 4xx without retrying, naming the status and message', async () => {
     const fetchImpl = scriptedFetch(
       respond(403, { message: 'Method not allowed with this API key' })

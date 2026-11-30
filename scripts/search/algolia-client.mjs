@@ -81,7 +81,10 @@ export class AlgoliaClient {
     this._ALGOLIA_INDEX = algoliaIndex
     this._API_KEY = apiKey
     this._APPLICATION_ID = applicationId
-    this._fetch = fetchImpl
+    // Called through a wrapper so the client is never `this` for the fetch:
+    // the native one requires the global object and browsers throw "Illegal
+    // invocation" otherwise.
+    this._fetch = (url, init) => fetchImpl(url, init)
     this._retryDelayMs = options.retryDelayMs ?? 1000
     this._pollIntervalMs = options.pollIntervalMs ?? 1000
     this._taskTimeoutMs = options.taskTimeoutMs ?? 10 * 60 * 1000
