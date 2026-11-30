@@ -258,7 +258,7 @@ export const evaluateRebuild = ({
     if (!allowDrop) {
       return fail(
         'index-drop',
-        `The rebuilt index would have ${newCount} records, ${-indexDelta} fewer than the live ${liveCount}, past the acceptable delta of ${acceptableIndexDelta}. Set ALGOLIA_ALLOW_INDEX_DROP=1 if the drop is intended.`
+        `The rebuilt index would have ${newCount} records, ${-indexDelta} fewer than the live ${liveCount}, past the acceptable delta of ${acceptableIndexDelta}. If the drop is intended, run this script once by hand with ALGOLIA_ALLOW_INDEX_DROP=1 (see AGENTS_REFERENCE.md); the next rebuild after that compares against the smaller index.`
       )
     }
     return {

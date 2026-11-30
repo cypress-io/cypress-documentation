@@ -1,24 +1,4 @@
 /**
- * Finds the entry count for a named index within the list Algolia returns from
- * its `/1/indexes` endpoint. Kept as a standalone pure function so the
- * selection/validation logic can be unit tested without a network call.
- *
- * @param {Array<{ name: string, entries: number }>} indices
- * @param {string} indexName
- * @returns {number} number of entries for the given index name
- */
-export const selectIndexEntries = (indices, indexName) => {
-  if (!Array.isArray(indices)) {
-    throw new Error('Expected an array of indices from Algolia')
-  }
-  const index = indices.find((entry) => entry.name === indexName)
-  if (!index) {
-    throw new Error(`Algolia index not found with name: ${indexName}`)
-  }
-  return index.entries
-}
-
-/**
  * Splits an array into chunks of at most `size` items.
  *
  * @template T
@@ -44,6 +24,26 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  */
 export const isRetryableStatus = (status) =>
   status === 408 || status === 429 || status >= 500
+
+// Six attempts over the four hosts. With the doubling backoff, the last one
+// starts about 31 seconds after the first, enough to ride out a rate limit
+// that a host switch alone can't, since a 429 covers the whole application.
+export const MAX_ATTEMPTS = 6
+
+// The longest `Retry-After` honored, so a misbehaving header can't stall the
+// job.
+export const MAX_RETRY_AFTER_MS = 60_000
+
+/**
+ * The wait a `Retry-After` header asks for, in milliseconds, or 0.
+ *
+ * @param {{ headers?: { get?: (name: string) => string | null } }} response
+ */
+export const retryAfterMs = (response) => {
+  const seconds = Number(response?.headers?.get?.('retry-after'))
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0
+  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
+}
 
 export class AlgoliaError extends Error {
   constructor(message, status) {
@@ -110,8 +110,10 @@ export class AlgoliaClient {
 
   /**
    * Sends one REST call. A network error, a timeout, a success whose body
-   * isn't JSON, or a retryable status moves on to the next host after a backoff that doubles each time; any
-   * other 4xx throws at once.
+   * isn't JSON, or a retryable status moves on to the next host, cycling
+   * through them, after a backoff that doubles each time, or after the wait a
+   * `Retry-After` header asks for when that is longer. Any other 4xx throws at
+   * once.
    *
    * A write retried after a lost response may already have been applied, so
    * with `goneAfterRetry` a 404 on a retry resolves to `{ goneAfterRetry:
@@ -129,22 +131,31 @@ export class AlgoliaClient {
   ) => {
     const hosts = this._hosts(kind)
     let lastError
-    for (let attempt = 0; attempt < hosts.length; attempt++) {
-      if (attempt > 0) await sleep(this._retryDelayMs * 2 ** (attempt - 1))
+    let minimumWaitMs = 0
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      if (attempt > 0) {
+        await sleep(
+          Math.max(this._retryDelayMs * 2 ** (attempt - 1), minimumWaitMs)
+        )
+      }
+      minimumWaitMs = 0
 
       let response
       let data
       try {
-        response = await this._fetch(`https://${hosts[attempt]}${path}`, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Algolia-API-Key': this._API_KEY,
-            'X-Algolia-Application-Id': this._APPLICATION_ID,
-          },
-          body: body === undefined ? undefined : JSON.stringify(body),
-          signal: AbortSignal.timeout(this._requestTimeoutMs),
-        })
+        response = await this._fetch(
+          `https://${hosts[attempt % hosts.length]}${path}`,
+          {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Algolia-API-Key': this._API_KEY,
+              'X-Algolia-Application-Id': this._APPLICATION_ID,
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+            signal: AbortSignal.timeout(this._requestTimeoutMs),
+          }
+        )
         data = await response.json().catch(() => undefined)
       } catch (error) {
         lastError = error
@@ -171,6 +182,7 @@ export class AlgoliaClient {
       )
       if (!isRetryableStatus(response.status)) throw error
       lastError = error
+      minimumWaitMs = retryAfterMs(response)
     }
     throw lastError
   }
@@ -178,19 +190,7 @@ export class AlgoliaClient {
   _indexPath = (indexName) => `/1/indexes/${encodeURIComponent(indexName)}`
 
   /**
-   * @param {string} indexName - Name of index to query for entries count
-   * @returns number of entries for given index name
-   */
-  getEntriesForIndex = async (indexName) => {
-    if (!indexName) {
-      throw new Error('indexName is required when calling getEntriesForIndex')
-    }
-    const data = await this._request('GET', '/1/indexes', { kind: 'read' })
-    return selectIndexEntries(data.items, indexName)
-  }
-
-  /**
-   * Like getEntriesForIndex, but null when the index doesn't exist yet.
+   * The number of records in an index, or null when the index doesn't exist.
    *
    * @param {string} indexName
    * @returns {Promise<number | null>}

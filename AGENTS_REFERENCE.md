@@ -1923,11 +1923,20 @@ whatever the live index had. A rule or setting changed only in the Algolia
 dashboard is gone after the next merge, so make the change in those files.
 
 The job refuses to swap, leaving the live index alone, when the new record count
-falls below the live one by more than the larger of 5% and 1,000 records. Set
-`ALGOLIA_ALLOW_INDEX_DROP=1` on the job for a run after deleting a large
-section, or tune the tolerance with `ALGOLIA_ACCEPTABLE_DELTA` and
-`ALGOLIA_ACCEPTABLE_DELTA_RATIO`. To preview the records for a change to the
-selectors, build the site and run
+falls below the live one by more than the larger of 5% and 1,000 records. After
+deleting a large section on purpose, run the rebuild once by hand with the drop
+allowed, when no `Rebuild the Algolia index` job is running. Every later run
+then compares against the smaller index, so the guard needs no lasting change:
+
+```bash
+npm run build
+ALGOLIA_APPLICATION_ID=R9KDA5FMJB ALGOLIA_API_KEY=<write key> \
+  ALGOLIA_ALLOW_INDEX_DROP=1 node scripts/search/build-algolia-index.mjs
+```
+
+`ALGOLIA_ACCEPTABLE_DELTA` and `ALGOLIA_ACCEPTABLE_DELTA_RATIO` tune the
+tolerance the same way. To preview the records for a change to the selectors,
+build the site and run
 `node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
 
 Rebuilds share one concurrency group so they never overlap, and a rebuild that

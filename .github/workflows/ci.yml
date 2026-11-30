@@ -485,9 +485,8 @@ jobs:
         env:
           HUSKY: 0
 
-      # Indexing the build, rather than crawling the live site, indexes
-      # exactly the chosen commit's pages whether or not its deploy has
-      # finished.
+      # The index is built from these files, so it holds exactly the chosen
+      # commit's pages whether or not that commit's deploy has finished.
       - name: Download the chosen production build
         if: steps.pick.outputs.skip != 'true'
         uses: actions/download-artifact@v8

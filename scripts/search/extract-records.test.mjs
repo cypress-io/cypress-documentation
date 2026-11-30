@@ -111,6 +111,29 @@ describe('extractRecords', () => {
     expect(records.at(-1).anchor).toBe('B')
   })
 
+  it('links a heading without an id to the nearest heading above that has one', () => {
+    const records = extract(`
+      <h1>x</h1>
+      ${heading('h2', 'frameworks', 'Frameworks')}
+      ${heading('h3', 'first', 'First')}
+      <h3>Card without an id</h3>
+      <p>About the card.</p>
+    `)
+    const card = records.find((r) => r.hierarchy.lvl3 === 'Card without an id')
+    expect(card.url).toBe(`${URL}#frameworks`)
+    expect(records.at(-1).url).toBe(`${URL}#frameworks`)
+  })
+
+  it('leaves screen-reader-only text out of headings and content', () => {
+    const records = extract(`
+      <h1>x</h1>
+      <h3><a href="https://github.com">Nx<span class="srOnly_DV_h"> (opens in a new tab)</span></a></h3>
+      <p>See <a href="https://npmjs.com">the package<span class="card srOnly_x1"> (opens in a new tab)</span></a>.</p>
+    `)
+    expect(records[1].hierarchy.lvl3).toBe('Nx')
+    expect(records[2].content).toBe('See the package')
+  })
+
   it('removes the zero-width hash-link from heading text', () => {
     const [, h2] = extract(`<h1>x</h1>${heading('h2', 'Notes', 'Notes')}`)
     expect(h2.hierarchy.lvl2).toBe('Notes')

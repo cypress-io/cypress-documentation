@@ -30,8 +30,13 @@ export const MAX_HEADING_LENGTH = 300
 // code blocks are left out of the body text that list items and table cells
 // would otherwise swallow whole. Tab labels and breadcrumbs are `li` elements
 // inside the article that read as one-word junk results ("npm", "API").
+// Screen-reader-only text, such as "(opens in a new tab)" on every external
+// link, isn't on screen, so it would show up in results as noise; the site's
+// components hide it with a CSS-module class named `srOnly`.
 const ALWAYS_EXCLUDE = [
   '.hash-link',
+  '[class^="srOnly_"]',
+  '[class*=" srOnly_"]',
   '[role="tablist"]',
   '.theme-doc-breadcrumbs',
   'script',
@@ -196,6 +201,9 @@ export const extractRecords = (html, { url, config }) => {
   // table, and the levels as they were before its first such cell.
   let tableScope = null
   let anchor = null
+  // The id of the heading currently open at each level, or null when that
+  // heading has none.
+  const anchors = {}
   let position = 0
   const records = []
 
@@ -260,8 +268,16 @@ export const extractRecords = (html, { url, config }) => {
     const displaced = HEADING_LEVELS.slice(depth)
 
     if (HEADING_TAGS.has(node.name)) {
-      // The page title has no id of its own: it links to the page itself.
-      anchor = node.attribs?.id ?? (level === 'lvl1' ? null : anchor)
+      anchors[level] = node.attribs?.id ?? null
+      for (const deeper of displaced.slice(1)) delete anchors[deeper]
+      // A heading without an id, such as a plugin card's, links to the nearest
+      // heading above it that has one. The page title has none, so the intro
+      // links to the page itself.
+      anchor =
+        HEADING_LEVELS.slice(0, depth + 1)
+          .reverse()
+          .map((lvl) => anchors[lvl])
+          .find(Boolean) ?? null
     } else if (!tableScope) {
       const table = $(node).closest('table').get(0)
       if (table) {

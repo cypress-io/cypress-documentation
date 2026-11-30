@@ -2,35 +2,12 @@ import { describe, expect, test, vi } from 'vitest'
 import {
   AlgoliaClient,
   AlgoliaError,
+  MAX_ATTEMPTS,
+  MAX_RETRY_AFTER_MS,
   chunk,
   isRetryableStatus,
-  selectIndexEntries,
+  retryAfterMs,
 } from './algolia-client.mjs'
-
-describe('selectIndexEntries', () => {
-  const indices = [
-    { name: 'cypress_docs', entries: 4200 },
-    { name: 'cypress_docs_tmp', entries: 10 },
-  ]
-
-  test('returns the entry count for the matching index', () => {
-    expect(selectIndexEntries(indices, 'cypress_docs')).toBe(4200)
-  })
-
-  test('throws a helpful error naming the missing index', () => {
-    // Regression guard: the message must interpolate the requested name, not
-    // the (undefined) not-found result.
-    expect(() => selectIndexEntries(indices, 'nope')).toThrowError(
-      'Algolia index not found with name: nope'
-    )
-  })
-
-  test('throws when the indices payload is not an array', () => {
-    expect(() => selectIndexEntries(undefined, 'cypress_docs')).toThrowError(
-      /Expected an array of indices/
-    )
-  })
-})
 
 describe('AlgoliaClient constructor', () => {
   test('throws when the index name is missing', () => {
@@ -53,66 +30,6 @@ describe('AlgoliaClient constructor', () => {
 
   test('constructs successfully with all credentials', () => {
     expect(() => new AlgoliaClient('idx', 'key', 'app')).not.toThrow()
-  })
-})
-
-describe('getEntriesForIndex', () => {
-  const makeFetch = (items) =>
-    vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ items }),
-    }))
-
-  test('requires an index name', async () => {
-    const client = new AlgoliaClient('idx', 'key', 'app', vi.fn())
-    await expect(client.getEntriesForIndex()).rejects.toThrowError(
-      /indexName is required/
-    )
-  })
-
-  test('fetches indices and returns the entry count for the named index', async () => {
-    const fetchImpl = makeFetch([
-      { name: 'cypress_docs', entries: 4321 },
-      { name: 'other', entries: 1 },
-    ])
-    const client = new AlgoliaClient(
-      'cypress_docs',
-      'search-key',
-      'APP123',
-      fetchImpl
-    )
-
-    await expect(client.getEntriesForIndex('cypress_docs')).resolves.toBe(4321)
-  })
-
-  test('calls the correct DSN URL with the auth headers', async () => {
-    const fetchImpl = makeFetch([{ name: 'cypress_docs', entries: 1 }])
-    const client = new AlgoliaClient(
-      'cypress_docs',
-      'search-key',
-      'APP123',
-      fetchImpl
-    )
-
-    await client.getEntriesForIndex('cypress_docs')
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
-    const [url, options] = fetchImpl.mock.calls[0]
-    expect(url).toBe('https://APP123-dsn.algolia.net/1/indexes')
-    expect(options.headers).toMatchObject({
-      'X-Algolia-API-Key': 'search-key',
-      'X-Algolia-Application-Id': 'APP123',
-    })
-  })
-
-  test('propagates the not-found error from selectIndexEntries', async () => {
-    const fetchImpl = makeFetch([{ name: 'something_else', entries: 1 }])
-    const client = new AlgoliaClient('cypress_docs', 'key', 'app', fetchImpl)
-
-    await expect(
-      client.getEntriesForIndex('cypress_docs')
-    ).rejects.toThrowError('Algolia index not found with name: cypress_docs')
   })
 })
 
@@ -190,17 +107,24 @@ describe('AlgoliaClient requests', () => {
     expect(writeCalls(fetchImpl)).toHaveLength(1)
   })
 
-  test('gives up after every host fails', async () => {
+  test('gives up after every attempt fails, cycling through the hosts', async () => {
     const fetchImpl = scriptedFetch(
-      respond(500),
-      respond(500),
-      respond(500),
-      respond(500)
+      ...Array.from({ length: MAX_ATTEMPTS }, () => respond(500))
     )
     await expect(
       makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
     ).rejects.toBeInstanceOf(AlgoliaError)
-    expect(writeCalls(fetchImpl)).toHaveLength(4)
+    const hosts = writeCalls(fetchImpl).map(
+      ([url]) => url.match(/^https:\/\/([^/]+)/)[1]
+    )
+    expect(hosts).toEqual([
+      'APP123.algolia.net',
+      'APP123-1.algolianet.com',
+      'APP123-2.algolianet.com',
+      'APP123-3.algolianet.com',
+      'APP123.algolia.net',
+      'APP123-1.algolianet.com',
+    ])
   })
 })
 
@@ -423,10 +347,7 @@ describe('AlgoliaClient with an unreadable success body', () => {
 
   test('throws, rather than reporting no index, when every body is unreadable', async () => {
     const fetchImpl = scriptedFetch(
-      truncated(),
-      truncated(),
-      truncated(),
-      truncated()
+      ...Array.from({ length: MAX_ATTEMPTS }, truncated)
     )
     await expect(
       makeClient(fetchImpl).findEntriesForIndex('cypress_docs')
@@ -438,5 +359,33 @@ describe('AlgoliaClient with an unreadable success body', () => {
     await expect(
       makeClient(fetchImpl).findEntriesForIndex('cypress_docs')
     ).rejects.toThrowError(/no index list/)
+  })
+})
+
+describe('Retry-After', () => {
+  const withRetryAfter = (value) => ({
+    ...respond(429, { message: 'Too many requests' }),
+    headers: { get: (name) => (name === 'retry-after' ? value : null) },
+  })
+
+  test('reads the wait in seconds, capped', () => {
+    expect(retryAfterMs(withRetryAfter('3'))).toBe(3000)
+    expect(retryAfterMs(withRetryAfter('3600'))).toBe(MAX_RETRY_AFTER_MS)
+  })
+
+  test('ignores a missing or unreadable header', () => {
+    expect(retryAfterMs(respond(429))).toBe(0)
+    expect(retryAfterMs(withRetryAfter('soon'))).toBe(0)
+    expect(retryAfterMs(withRetryAfter(null))).toBe(0)
+  })
+
+  test('waits at least as long as the header asks before retrying', async () => {
+    const fetchImpl = scriptedFetch(
+      withRetryAfter('0.15'),
+      respond(200, { taskID: 1 })
+    )
+    const started = Date.now()
+    await makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    expect(Date.now() - started).toBeGreaterThanOrEqual(140)
   })
 })
