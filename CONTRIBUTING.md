@@ -190,6 +190,50 @@ From time to time, we find we need to patch a library using
 [patch-package](https://www.npmjs.com/package/patch-package) for various
 reasons. Each of the patches should be explained below for future understanding.
 
+The patches live in `patches/` and are applied by the `postinstall` script. Each
+file is named `<package>+<version>.patch` (a scope's `/` becomes `+`), for
+example `@docusaurus+core+3.10.2.patch`.
+
+#### Update patches after a dependency change
+
+The version in a patch filename must match the version `package-lock.json`
+installs. A patch for an older version still applies, but every install, local
+and in CI, prints `patch-package detected a patch file version mismatch`.
+
+Whenever you change `package.json` or `package-lock.json` (an install, an
+upgrade, `npm audit fix`, a regenerated lockfile), check the patches before you
+commit:
+
+1. Run `npm ci` and read the `patch-package` output. Each patch should show `✔`
+   and the run should end with no warnings. `npm ci` installs exactly what the
+   lockfile lists, without rewriting it, the same way CI does.
+2. For each version mismatch, regenerate the patch from the patched
+   `node_modules`:
+
+   ```bash
+   npx patch-package @docusaurus/core
+   ```
+
+   This creates a file for the new version but leaves the old one in place.
+   Delete `<package>+<old-version>.patch`, or the mismatch warning keeps
+   printing.
+
+3. Run `npm ci` again and confirm a clean `patch-package` run.
+4. Commit the renamed patches in the same commit as the lockfile change.
+
+If a patch fails to apply to the new version, the patched code has changed
+upstream. Update the patch by hand against the new version, or ask in the pull
+request. Don't drop the patch or pin the package back to get the install to
+pass, since both patches change behavior across the whole site.
+
+#### @docusaurus/core patch
+
+When a page loads with a hash in the URL, or the hash changes on the same page,
+the browser or Docusaurus scrolls to the matching heading once. Content that
+renders after that, such as images and tabs, can push the heading out of view.
+This patch checks again after 250 ms and scrolls to the heading if it is not in
+the viewport.
+
 #### @docusaurus/mdx-loader patch
 
 Docusaurus lower cases header anchor ids, and to maintain consistency with past
