@@ -415,6 +415,16 @@ describe('Retry-After', () => {
     expect(retryAfterMs(withRetryAfter('3600'))).toBe(MAX_RETRY_AFTER_MS)
   })
 
+  test('caps a number of seconds too long to fit in a number', () => {
+    expect(retryAfterMs(withRetryAfter('9'.repeat(400)))).toBe(
+      MAX_RETRY_AFTER_MS
+    )
+  })
+
+  test('reads a header value that is not a string', () => {
+    expect(retryAfterMs(withRetryAfter(3))).toBe(3000)
+  })
+
   test('ignores seconds that are not a whole number', () => {
     for (const value of ['0x3c', '1e1', '1.5', '-3', '+3']) {
       expect(retryAfterMs(withRetryAfter(value)), value).toBe(0)
@@ -449,14 +459,49 @@ describe('Retry-After', () => {
       ).toBe(0)
     })
 
-    test('ignores text that is not an IMF-fixdate, even with a year in it', () => {
+    test('reads the RFC 850 and asctime forms as UTC', () => {
+      expect(
+        retryAfterMs(withRetryAfter('Monday, 30-Nov-26 02:50:05 GMT'))
+      ).toBe(5000)
+      expect(retryAfterMs(withRetryAfter('Mon Nov 30 02:50:05 2026'))).toBe(
+        5000
+      )
+      expect(retryAfterMs(withRetryAfter('Thu Dec  3 02:50:05 2026'))).toBe(
+        MAX_RETRY_AFTER_MS
+      )
+    })
+
+    test('reads a two-digit year more than 50 years ahead as last century', () => {
+      expect(
+        retryAfterMs(withRetryAfter('Monday, 30-Nov-76 02:50:05 GMT'))
+      ).toBe(MAX_RETRY_AFTER_MS)
+      expect(
+        retryAfterMs(withRetryAfter('Wednesday, 30-Nov-77 02:50:05 GMT'))
+      ).toBe(0)
+    })
+
+    test('ignores text that is not an HTTP-date, even with a year in it', () => {
       for (const value of [
         'later 2030',
         'soon 2030',
         '2026-12-01 00:00:00',
         '2026-11-30T02:50:05Z',
-        'Monday, 30-Nov-26 02:50:05 GMT',
-        'Mon Nov 30 02:50:05 2026',
+        'Mon, 30 Nov 2026 02:50:05 UTC',
+        'Mon, 30-Nov-26 02:50:05 GMT',
+      ]) {
+        expect(retryAfterMs(withRetryAfter(value)), value).toBe(0)
+      }
+    })
+
+    test('ignores an impossible date or the wrong weekday', () => {
+      for (const value of [
+        // Weekdays of the dates these roll over to, so only the field check
+        // can reject them.
+        'Wed, 31 Feb 2027 00:00:00 GMT',
+        'Tue, 30 Nov 2026 25:00:00 GMT',
+        'Tue, 30 Nov 2026 02:50:05 GMT',
+        'Tuesday, 30-Nov-26 02:50:05 GMT',
+        'Tue Nov 30 02:50:05 2026',
       ]) {
         expect(retryAfterMs(withRetryAfter(value)), value).toBe(0)
       }

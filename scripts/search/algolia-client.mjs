@@ -36,19 +36,86 @@ export const MAX_RETRY_AFTER_MS = 60_000
 
 const DELAY_SECONDS = /^\d+$/
 
-// The IMF-fixdate form of an HTTP-date, which RFC 9110 requires senders to
-// use. Matching it exactly keeps `Date.parse`, which reads a date out of
-// almost any text with a year in it, from turning junk into a long wait.
-const IMF_FIXDATE =
-  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+const WEEKDAY = WEEKDAYS.join('|')
+const LONG_WEEKDAY = 'Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday'
+const MONTH = MONTHS.join('|')
+const TIME = '(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})'
+
+// The three HTTP-date forms RFC 9110 requires a recipient to accept. Each is
+// matched exactly rather than handed to `Date.parse`, which reads a date out
+// of almost any text with a year in it and reads a date with no zone, like
+// asctime's, in this machine's local time. All three are UTC.
+const HTTP_DATE_FORMS = [
+  // IMF-fixdate, the form senders must use: Sun, 06 Nov 1994 08:49:37 GMT
+  new RegExp(
+    `^(?<weekday>${WEEKDAY}), (?<day>\\d{2}) (?<month>${MONTH}) (?<year>\\d{4}) ${TIME} GMT$`
+  ),
+  // RFC 850: Sunday, 06-Nov-94 08:49:37 GMT
+  new RegExp(
+    `^(?<weekday>${LONG_WEEKDAY}), (?<day>\\d{2})-(?<month>${MONTH})-(?<year>\\d{2}) ${TIME} GMT$`
+  ),
+  // asctime: Sun Nov  6 08:49:37 1994
+  new RegExp(
+    `^(?<weekday>${WEEKDAY}) (?<month>${MONTH}) (?<day>\\d{2}| \\d) ${TIME} (?<year>\\d{4})$`
+  ),
+]
 
 /**
  * An HTTP-date in milliseconds since the epoch, or NaN.
  *
- * @param {string | null | undefined} value
+ * @param {unknown} value
  */
-const parseHttpDate = (value) =>
-  IMF_FIXDATE.test(value?.trim() ?? '') ? Date.parse(value) : NaN
+const parseHttpDate = (value) => {
+  const text = String(value ?? '').trim()
+  const fields = HTTP_DATE_FORMS.map((form) => form.exec(text)?.groups).find(
+    Boolean
+  )
+  if (!fields) return NaN
+
+  let year = Number(fields.year)
+  if (fields.year.length === 2) {
+    // RFC 9110 reads a two-digit year more than 50 years ahead as the most
+    // recent past year with those digits.
+    const thisYear = new Date().getUTCFullYear()
+    year += Math.floor(thisYear / 100) * 100
+    if (year > thisYear + 50) year -= 100
+  }
+  const month = MONTHS.indexOf(fields.month)
+  const [day, hour, minute, second] = [
+    fields.day,
+    fields.hour,
+    fields.minute,
+    fields.second,
+  ].map(Number)
+
+  const date = new Date(Date.UTC(year, month, day, hour, minute, second))
+  // Date.UTC rolls a field that is out of range, such as 31 Feb or 25:00, into
+  // the next one, so a field that doesn't read back unchanged was invalid.
+  const valid =
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month &&
+    date.getUTCDate() === day &&
+    date.getUTCHours() === hour &&
+    date.getUTCMinutes() === minute &&
+    date.getUTCSeconds() === second &&
+    WEEKDAYS[date.getUTCDay()] === fields.weekday.slice(0, 3)
+  return valid ? date.getTime() : NaN
+}
 
 /**
  * The wait a `Retry-After` header asks for, in milliseconds, or 0. The header
@@ -56,13 +123,13 @@ const parseHttpDate = (value) =>
  * is measured against the response's `Date` header when it has a valid one,
  * since this machine's clock can disagree with the server's.
  *
- * @param {{ headers?: { get?: (name: string) => string | null } }} response
+ * @param {{ headers?: { get?: (name: string) => unknown } }} response
  */
 export const retryAfterMs = (response) => {
   const get = (name) => response?.headers?.get?.(name)
-  const value = get('retry-after')?.trim() ?? ''
+  const value = String(get('retry-after') ?? '').trim()
 
-  let ms = NaN
+  let ms
   if (DELAY_SECONDS.test(value)) {
     ms = Number(value) * 1000
   } else {
@@ -71,7 +138,9 @@ export const retryAfterMs = (response) => {
       parseHttpDate(value) -
       (Number.isFinite(serverNow) ? serverNow : Date.now())
   }
-  if (!Number.isFinite(ms) || ms <= 0) return 0
+  // NaN, not any non-finite value: a digit string too long for a number
+  // becomes Infinity, which the cap turns into the longest wait.
+  if (Number.isNaN(ms) || ms <= 0) return 0
   return Math.min(ms, MAX_RETRY_AFTER_MS)
 }
 
