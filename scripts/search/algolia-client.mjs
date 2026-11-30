@@ -34,19 +34,43 @@ export const MAX_ATTEMPTS = 6
 // job.
 export const MAX_RETRY_AFTER_MS = 60_000
 
+const DELAY_SECONDS = /^\d+$/
+
+// The IMF-fixdate form of an HTTP-date, which RFC 9110 requires senders to
+// use. Matching it exactly keeps `Date.parse`, which reads a date out of
+// almost any text with a year in it, from turning junk into a long wait.
+const IMF_FIXDATE =
+  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/
+
+/**
+ * An HTTP-date in milliseconds since the epoch, or NaN.
+ *
+ * @param {string | null | undefined} value
+ */
+const parseHttpDate = (value) =>
+  IMF_FIXDATE.test(value?.trim() ?? '') ? Date.parse(value) : NaN
+
 /**
  * The wait a `Retry-After` header asks for, in milliseconds, or 0. The header
- * holds either a number of seconds or an HTTP-date to wait until.
+ * holds either a whole number of seconds or an HTTP-date to wait until. A date
+ * is measured against the response's `Date` header when it has a valid one,
+ * since this machine's clock can disagree with the server's.
  *
  * @param {{ headers?: { get?: (name: string) => string | null } }} response
  */
 export const retryAfterMs = (response) => {
-  const value = response?.headers?.get?.('retry-after')
-  if (!value) return 0
-  const seconds = Number(value)
-  const ms = Number.isFinite(seconds)
-    ? seconds * 1000
-    : Date.parse(value) - Date.now()
+  const get = (name) => response?.headers?.get?.(name)
+  const value = get('retry-after')?.trim() ?? ''
+
+  let ms = NaN
+  if (DELAY_SECONDS.test(value)) {
+    ms = Number(value) * 1000
+  } else {
+    const serverNow = parseHttpDate(get('date'))
+    ms =
+      parseHttpDate(value) -
+      (Number.isFinite(serverNow) ? serverNow : Date.now())
+  }
   if (!Number.isFinite(ms) || ms <= 0) return 0
   return Math.min(ms, MAX_RETRY_AFTER_MS)
 }

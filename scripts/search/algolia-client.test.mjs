@@ -404,9 +404,21 @@ describe('Retry-After', () => {
     headers: { get: (name) => (name === 'retry-after' ? value : null) },
   })
 
+  const withHeaders = (headers) => ({
+    ...respond(429, { message: 'Too many requests' }),
+    headers: new Headers(headers),
+  })
+
   test('reads the wait in seconds, capped', () => {
     expect(retryAfterMs(withRetryAfter('3'))).toBe(3000)
+    expect(retryAfterMs(withRetryAfter(' 3 '))).toBe(3000)
     expect(retryAfterMs(withRetryAfter('3600'))).toBe(MAX_RETRY_AFTER_MS)
+  })
+
+  test('ignores seconds that are not a whole number', () => {
+    for (const value of ['0x3c', '1e1', '1.5', '-3', '+3']) {
+      expect(retryAfterMs(withRetryAfter(value)), value).toBe(0)
+    }
   })
 
   describe('as an HTTP-date', () => {
@@ -436,6 +448,42 @@ describe('Retry-After', () => {
         retryAfterMs(withRetryAfter('Mon, 30 Nov 2026 02:49:00 GMT'))
       ).toBe(0)
     })
+
+    test('ignores text that is not an IMF-fixdate, even with a year in it', () => {
+      for (const value of [
+        'later 2030',
+        'soon 2030',
+        '2026-12-01 00:00:00',
+        '2026-11-30T02:50:05Z',
+        'Monday, 30-Nov-26 02:50:05 GMT',
+        'Mon Nov 30 02:50:05 2026',
+      ]) {
+        expect(retryAfterMs(withRetryAfter(value)), value).toBe(0)
+      }
+    })
+
+    test("measures from the server's Date header, not this clock", () => {
+      vi.setSystemTime(new Date('2026-11-30T02:50:30Z'))
+      expect(
+        retryAfterMs(
+          withHeaders({
+            'Retry-After': 'Mon, 30 Nov 2026 02:50:20 GMT',
+            Date: 'Mon, 30 Nov 2026 02:50:00 GMT',
+          })
+        )
+      ).toBe(20_000)
+    })
+
+    test('falls back to this clock when the Date header is unreadable', () => {
+      expect(
+        retryAfterMs(
+          withHeaders({
+            'Retry-After': 'Mon, 30 Nov 2026 02:50:05 GMT',
+            Date: 'yesterday 2026',
+          })
+        )
+      ).toBe(5000)
+    })
   })
 
   test('ignores a missing or unreadable header', () => {
@@ -445,13 +493,23 @@ describe('Retry-After', () => {
   })
 
   test('waits at least as long as the header asks before retrying', async () => {
-    const fetchImpl = scriptedFetch(
-      withRetryAfter('0.15'),
-      respond(200, { taskID: 1 })
-    )
-    const started = Date.now()
-    await makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
-    expect(Date.now() - started).toBeGreaterThanOrEqual(140)
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      const fetchImpl = scriptedFetch(
+        withRetryAfter('1'),
+        respond(200, { taskID: 1 })
+      )
+      const done = makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+
+      await vi.advanceTimersByTimeAsync(999)
+      expect(writeCalls(fetchImpl)).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+      expect(writeCalls(fetchImpl)).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
