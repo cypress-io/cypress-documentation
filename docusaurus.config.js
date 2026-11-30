@@ -214,9 +214,11 @@ const config = {
       return {
         name: 'docusaurus-tailwindcss',
         configurePostCss(postcssOptions) {
-          // Appends TailwindCSS and AutoPrefixer.
-          postcssOptions.plugins.push(require('tailwindcss'))
-          postcssOptions.plugins.push(require('autoprefixer'))
+          // Tailwind goes ahead of Docusaurus's postcss-preset-env so the CSS
+          // it generates is in place before the preset's browserslist
+          // transforms and vendor prefixing run, whatever PostCSS hooks the
+          // individual preset features use.
+          postcssOptions.plugins.unshift(require('tailwindcss'))
           return postcssOptions
         },
       }
