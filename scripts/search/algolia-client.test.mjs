@@ -389,3 +389,28 @@ describe('Retry-After', () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(140)
   })
 })
+
+describe('AlgoliaClient.moveIndex when the source is gone before its task is read', () => {
+  const fetchWithTaskStatus = (taskResponse) =>
+    vi.fn(async (url) =>
+      /\/task\/\d+$/.test(url) ? taskResponse : respond(200, { taskID: 9 })
+    )
+
+  test('treats a 404 on the task poll as the move having landed', async () => {
+    const fetchImpl = fetchWithTaskStatus(
+      respond(404, { message: 'Index does not exist' })
+    )
+    await expect(
+      makeClient(fetchImpl).moveIndex('cypress_docs_tmp', 'cypress_docs')
+    ).resolves.toBeUndefined()
+  })
+
+  test('still fails on any other error while polling the task', async () => {
+    const fetchImpl = fetchWithTaskStatus(
+      respond(403, { message: 'Method not allowed with this API key' })
+    )
+    await expect(
+      makeClient(fetchImpl).moveIndex('cypress_docs_tmp', 'cypress_docs')
+    ).rejects.toThrowError(/failed with 403/)
+  })
+})

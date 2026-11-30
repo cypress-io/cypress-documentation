@@ -334,6 +334,13 @@ export class AlgoliaClient {
     // A retry that finds no source means the first attempt already moved it.
     // There is no task left to wait on; the caller checks the destination.
     if (result.goneAfterRetry) return
-    await this.waitForTask(source, result.taskID)
+    try {
+      await this.waitForTask(source, result.taskID)
+    } catch (error) {
+      // The move deletes the source, so a 404 while polling its task means
+      // the move has landed. The caller checks the destination either way.
+      if (error instanceof AlgoliaError && error.status === 404) return
+      throw error
+    }
   }
 }
