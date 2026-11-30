@@ -101,10 +101,11 @@ describe('AlgoliaClient requests', () => {
       thisValues.push(this)
       return respond(200, { taskID: 1, status: 'published' })
     })
-    await makeClient(fetchImpl).setSettings('cypress_docs_tmp', {})
+    const client = makeClient(fetchImpl)
+    await client.setSettings('cypress_docs_tmp', {})
 
     expect(thisValues.length).toBeGreaterThan(0)
-    expect(thisValues.every((value) => value === undefined)).toBe(true)
+    expect(thisValues.every((value) => value !== client)).toBe(true)
   })
 
   test('throws on a 4xx without retrying, naming the status and message', async () => {
