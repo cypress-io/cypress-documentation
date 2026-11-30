@@ -398,14 +398,13 @@ const config = {
 
         // Algolia search parameters.
         //
-        // The docsearch scraper emits one `type: "lvl0"` record per page whose
-        // only populated field is the section label (`hierarchy.lvl0`, e.g.
-        // "API") — every deeper level and `content` is null. Those records have
-        // no title to render, so they show up as blank rows, and because they
-        // exactly match generic queries like "api" they flood the top of the
-        // results. Excluding `type:lvl0` at query time removes them while the
-        // per-hit `hierarchy.lvl0` (used for grouping) is unaffected.
-        // `type` is declared in attributesForFaceting in scripts/search/config.json.
+        // A `type: "lvl0"` record's only populated field is the section label
+        // (`hierarchy.lvl0`, e.g. "API"), so it renders as a blank row and
+        // exactly matches generic queries like "api". The index builder in
+        // scripts/search emits none, and this filter keeps any that reach the
+        // index out of the results while leaving each hit's `hierarchy.lvl0`
+        // (used for grouping) alone. The filter needs `type` declared in
+        // attributesForFaceting, which scripts/search/config.json does.
         searchParameters: {
           facetFilters: ['type:-lvl0'],
         },
