@@ -35,14 +35,20 @@ export const MAX_ATTEMPTS = 6
 export const MAX_RETRY_AFTER_MS = 60_000
 
 /**
- * The wait a `Retry-After` header asks for, in milliseconds, or 0.
+ * The wait a `Retry-After` header asks for, in milliseconds, or 0. The header
+ * holds either a number of seconds or an HTTP-date to wait until.
  *
  * @param {{ headers?: { get?: (name: string) => string | null } }} response
  */
 export const retryAfterMs = (response) => {
-  const seconds = Number(response?.headers?.get?.('retry-after'))
-  if (!Number.isFinite(seconds) || seconds <= 0) return 0
-  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
+  const value = response?.headers?.get?.('retry-after')
+  if (!value) return 0
+  const seconds = Number(value)
+  const ms = Number.isFinite(seconds)
+    ? seconds * 1000
+    : Date.parse(value) - Date.now()
+  if (!Number.isFinite(ms) || ms <= 0) return 0
+  return Math.min(ms, MAX_RETRY_AFTER_MS)
 }
 
 export class AlgoliaError extends Error {
@@ -77,6 +83,11 @@ export class AlgoliaClient {
     }
     if (!applicationId) {
       throw new Error('Missing Algolia Application ID!')
+    }
+    // Checked here because `_request` retries anything its fetch call throws,
+    // so a missing fetch would otherwise fail only after every attempt.
+    if (typeof fetchImpl !== 'function') {
+      throw new Error('Missing fetch implementation!')
     }
     this._ALGOLIA_INDEX = algoliaIndex
     this._API_KEY = apiKey

@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   AlgoliaClient,
   AlgoliaError,
@@ -30,6 +30,29 @@ describe('AlgoliaClient constructor', () => {
 
   test('constructs successfully with all credentials', () => {
     expect(() => new AlgoliaClient('idx', 'key', 'app')).not.toThrow()
+  })
+
+  test('throws when the fetch implementation is null', () => {
+    expect(() => new AlgoliaClient('idx', 'key', 'app', null)).toThrowError(
+      /Missing fetch implementation/
+    )
+  })
+
+  test('throws when the fetch implementation is not a function', () => {
+    expect(() => new AlgoliaClient('idx', 'key', 'app', 'fetch')).toThrowError(
+      /Missing fetch implementation/
+    )
+  })
+
+  test('throws when there is no global fetch to default to', () => {
+    vi.stubGlobal('fetch', undefined)
+    try {
+      expect(() => new AlgoliaClient('idx', 'key', 'app')).toThrowError(
+        /Missing fetch implementation/
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
@@ -384,6 +407,35 @@ describe('Retry-After', () => {
   test('reads the wait in seconds, capped', () => {
     expect(retryAfterMs(withRetryAfter('3'))).toBe(3000)
     expect(retryAfterMs(withRetryAfter('3600'))).toBe(MAX_RETRY_AFTER_MS)
+  })
+
+  describe('as an HTTP-date', () => {
+    const now = new Date('2026-11-30T02:50:00Z')
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(now)
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    test('waits until the date', () => {
+      expect(
+        retryAfterMs(withRetryAfter('Mon, 30 Nov 2026 02:50:05 GMT'))
+      ).toBe(5000)
+    })
+
+    test('caps a date far in the future', () => {
+      expect(
+        retryAfterMs(withRetryAfter('Mon, 30 Nov 2026 03:50:00 GMT'))
+      ).toBe(MAX_RETRY_AFTER_MS)
+    })
+
+    test('ignores a date in the past', () => {
+      expect(
+        retryAfterMs(withRetryAfter('Mon, 30 Nov 2026 02:49:00 GMT'))
+      ).toBe(0)
+    })
   })
 
   test('ignores a missing or unreadable header', () => {
