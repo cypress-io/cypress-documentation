@@ -328,7 +328,7 @@ Placeholders feed dynamic and sensitive values into a prompt without invalidatin
 How much of the cache a run reuses depends on what changed in the `steps` array since an earlier run of the same test, meaning the same spec file and test title:
 
 - **No step changed:** Cypress reuses the cached code for the whole prompt.
-- **Steps added to the end:** Cypress reuses the cached selectors for the leading steps that the earlier run already had, so only the new steps need their elements found from scratch. The reuse stops at the first leading step that Cypress interprets differently than before.
+- **Steps added to the end:** Cypress reuses the cached selectors for the leading steps that the earlier run already had, so only the new steps need their elements found from scratch.
 - **A step changed or inserted earlier in the array:** Cypress regenerates the prompt.
 
 To see which case applied, open the [Console logs](#Console-logs) for the `cy.prompt` command. `Prompt Text Seen Before` reads `true` when the whole prompt came from the cache, `partial` when Cypress reused the cached selectors for the leading steps, and `false` when the prompt was new.

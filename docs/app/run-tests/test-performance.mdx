@@ -828,7 +828,7 @@ Broken selectors are one of the quietest drags on test suite throughput. When a 
 
 #### How caching makes cy.prompt fast after the first run
 
-When `cy.prompt` runs for the first time, it calls an AI model to interpret your natural language steps, evaluate the DOM, and generate Cypress commands. Cypress then caches that generated code and shares it across all machines and CI environments. Every subsequent run uses the cached code without calling the AI at all. Adding steps to the end of the prompt keeps the cached selectors for the existing steps, while changing an earlier step regenerates the prompt. See [how the cy.prompt cache handles step changes](/app/guides/ai-test-generation#How-the-cyprompt-cache-handles-step-changes).
+When `cy.prompt` runs for the first time, it calls an AI model to interpret your natural language steps, evaluate the DOM, and generate Cypress commands. Cypress then caches that generated code and shares it across all machines and CI environments. Every later run of the same steps uses the cached code without calling the AI at all. Adding steps to the end of the prompt keeps the cached selectors for the existing steps, while changing an earlier step regenerates the prompt. See [how the cy.prompt cache handles step changes](/app/guides/ai-test-generation#How-the-cyprompt-cache-handles-step-changes).
 
 ```js
 // First run: AI generates the commands and caches them
