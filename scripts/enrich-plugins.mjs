@@ -58,10 +58,12 @@ const RETRY_ERROR_CODES = new Set([
   'UND_ERR_BODY_TIMEOUT',
 ])
 
+// A zero or negative delay names no wait at all, so it falls back to the
+// regular backoff rather than letting every worker retry at once.
 function retryAfterMs(header) {
   if (header === null || header.trim() === '') return undefined
   const seconds = Number(header)
-  if (!Number.isNaN(seconds)) return Math.max(seconds * 1000, 0)
+  if (!Number.isNaN(seconds)) return seconds > 0 ? seconds * 1000 : undefined
   const date = Date.parse(header)
   if (Number.isNaN(date)) return undefined
   return Math.max(date - Date.now(), 1)
@@ -130,6 +132,11 @@ async function fetchJson(url, headers = {}) {
  *  the results in input order. Each worker picks up the next item as soon as
  *  its current one settles, so one slow request holds up only its own slot. */
 async function mapConcurrent(items, limit, fn) {
+  // With no workers every result stays empty, and main() would overwrite the
+  // committed data with nothing.
+  if (!(Number.isInteger(limit) && limit >= 1)) {
+    throw new TypeError(`Expected a positive integer limit, got ${limit}`)
+  }
   const results = new Array(items.length)
   let next = 0
   const worker = async () => {
