@@ -31,13 +31,19 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 
 let server
 let serverExit = null
+let serverUp = false
 
 async function waitForServer(url, timeoutMs) {
   const deadline = Date.now() + timeoutMs
+  let lastError = 'no attempt finished'
   while (Date.now() < deadline) {
     if (serverExit) {
       const { code, signal } = serverExit
-      throw new Error(`Server exited (code ${code}, signal ${signal}) before ${url} responded.`)
+      // docusaurus serve exits with code 0 when the port is taken and its message is hidden,
+      // so a busy port is the likeliest cause whatever the code.
+      throw new Error(
+        `Server exited (code ${code}, signal ${signal}) before ${url} responded. Is port ${PORT} free?`
+      )
     }
     try {
       // A per-attempt cap keeps one hung connection from using up the whole deadline.
@@ -45,12 +51,16 @@ async function waitForServer(url, timeoutMs) {
       const res = await fetch(url, { signal: AbortSignal.timeout(Math.min(2000, remaining)) })
       await res.body?.cancel()
       if (res.ok) return
-    } catch {
-      // Refused or aborted: the server isn't listening yet, so poll again.
+      lastError = `HTTP ${res.status}`
+    } catch (err) {
+      // fetch reports the useful detail (ECONNREFUSED, a bad URL) in err.cause.
+      lastError = err.cause?.message ?? err.message
     }
     await sleep(250)
   }
-  throw new Error(`Timed out after ${timeoutMs / 1000} s waiting for ${url} to respond with a 2xx.`)
+  throw new Error(
+    `Timed out after ${timeoutMs / 1000} s waiting for ${url} to respond with a 2xx (last result: ${lastError}).`
+  )
 }
 
 function shutdown() {
@@ -71,10 +81,11 @@ async function main() {
   )
   server.on('exit', (code, signal) => {
     serverExit = { code, signal }
-    if (code) console.error(`Server exited unexpectedly (code ${code}). Is port ${PORT} free?`)
+    if (code && serverUp) console.error(`Server exited unexpectedly (code ${code}).`)
   })
 
   await waitForServer(BASE_URL, 60000)
+  serverUp = true
   console.log('Server up. Running page-title spec …')
 
   const cypressArgs = [
