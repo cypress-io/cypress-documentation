@@ -16,7 +16,7 @@
 const fs = require('fs')
 const path = require('path')
 const { spawn } = require('child_process')
-const waitOn = require('wait-on')
+const { setTimeout: sleep } = require('timers/promises')
 
 const ROOT = path.resolve(__dirname, '..')
 const DIST = path.join(ROOT, 'dist')
@@ -30,6 +30,28 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 }
 
 let server
+let serverExit = null
+
+async function waitForServer(url, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (serverExit) {
+      const { code, signal } = serverExit
+      throw new Error(`Server exited (code ${code}, signal ${signal}) before ${url} responded.`)
+    }
+    try {
+      // A per-attempt cap keeps one hung connection from using up the whole deadline.
+      const remaining = Math.max(1, deadline - Date.now())
+      const res = await fetch(url, { signal: AbortSignal.timeout(Math.min(2000, remaining)) })
+      await res.body?.cancel()
+      if (res.ok) return
+    } catch {
+      // Refused or aborted: the server isn't listening yet, so poll again.
+    }
+    await sleep(250)
+  }
+  throw new Error(`Timed out after ${timeoutMs / 1000} s waiting for ${url} to respond with a 2xx.`)
+}
 
 function shutdown() {
   if (server && !server.killed) server.kill('SIGTERM')
@@ -47,13 +69,12 @@ async function main() {
     ['docusaurus', 'serve', '--dir', 'dist', '--port', String(PORT), '--no-open'],
     { cwd: ROOT, stdio: 'ignore', shell: isWin }
   )
-  server.on('exit', (code) => {
-    if (code && code !== 0 && code !== null) {
-      console.error(`Server exited unexpectedly (code ${code}). Is port ${PORT} free?`)
-    }
+  server.on('exit', (code, signal) => {
+    serverExit = { code, signal }
+    if (code) console.error(`Server exited unexpectedly (code ${code}). Is port ${PORT} free?`)
   })
 
-  await waitOn({ resources: [`http-get://localhost:${PORT}`], timeout: 60000 })
+  await waitForServer(BASE_URL, 60000)
   console.log('Server up. Running page-title spec …')
 
   const cypressArgs = [
