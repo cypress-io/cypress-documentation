@@ -2,7 +2,7 @@ import type { Code } from 'mdast'
 import type { Node } from 'unist'
 import { visit } from 'unist-util-visit'
 
-// `text` code blocks wrap long lines (see src/css/markdown.scss). Output that
+// `text` code blocks wrap long lines (see src/css/markdown.css). Output that
 // lines up in columns with spaces breaks when it wraps, so a `nowrap` flag in
 // the fence meta opts a block out:
 //

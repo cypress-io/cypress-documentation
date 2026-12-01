@@ -19,7 +19,7 @@ interface CalloutLabelProps {
  * `heading-order` rule. They are decorative callout labels rather than
  * document sections, so they render as a non-heading `<p>` styled to look
  * identical to the original h5 (see `.callout-label` in
- * `src/css/markdown.scss`).
+ * `src/css/markdown.css`).
  */
 export default function CalloutLabel({
   icon,

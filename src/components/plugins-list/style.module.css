@@ -7,7 +7,7 @@
 }
 
 /* Three columns of cards need more room than the 760px reading column, so
-   this page widens it (custom.scss sets the cap). The intro paragraphs keep
+   this page widens it (custom.css sets the cap). The intro paragraphs keep
    the reading width. Browsers without :has() keep the 760px column and show
    two columns. */
 @media (min-width: 997px) {

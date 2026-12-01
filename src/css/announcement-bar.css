@@ -1,0 +1,116 @@
+/* announcement bar overrides */
+
+/* Docusaurus 3.9+ uses stable class name .theme-announcement-bar */
+/* Also include attribute selectors as fallback for CSS module classes */
+
+/* The rules below spell out every selector instead of nesting under this
+   list. Native nesting wraps a parent list in :is(), which gives every
+   nested rule the list's highest specificity (div[class^='announcementBar']),
+   and these !important rules depend on each selector keeping its own. */
+.theme-announcement-bar,
+div[class^='announcementBar'],
+[class^='announcementBar'],
+[class*='announcementBar'] {
+  font-family: 'Poppins' !important;
+  height: unset !important;
+  margin: 0 !important;
+  background-color: rgb(238 242 255) !important; /* bg-indigo-50 */
+  color: var(--ifm-color-gray-1000) !important;
+  padding: 0.65rem 0 !important;
+  font-size: 1rem !important;
+  font-weight: var(--ifm-font-weight-semibold) !important;
+  border-bottom: none !important;
+}
+
+/* Remove margins from all child elements */
+.theme-announcement-bar *,
+div[class^='announcementBar'] *,
+[class^='announcementBar'] *,
+[class*='announcementBar'] * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html[data-theme='dark'] .theme-announcement-bar,
+html[data-theme='dark'] div[class^='announcementBar'],
+html[data-theme='dark'] [class^='announcementBar'],
+html[data-theme='dark'] [class*='announcementBar'] {
+  background-color: rgb(30 27 75) !important; /* bg-indigo-1000 */
+  color: white !important;
+}
+
+html[data-theme='dark'] .theme-announcement-bar a,
+html[data-theme='dark'] div[class^='announcementBar'] a,
+html[data-theme='dark'] [class^='announcementBar'] a,
+html[data-theme='dark'] [class*='announcementBar'] a {
+  color: rgb(165 180 252) !important; /* text-indigo-300 */
+}
+
+html[data-theme='dark'] .theme-announcement-bar a:hover,
+html[data-theme='dark'] div[class^='announcementBar'] a:hover,
+html[data-theme='dark'] [class^='announcementBar'] a:hover,
+html[data-theme='dark'] [class*='announcementBar'] a:hover {
+  border-bottom-color: rgb(165 180 252) !important; /* border-b-indigo-300 */
+}
+
+.theme-announcement-bar a,
+div[class^='announcementBar'] a,
+[class^='announcementBar'] a,
+[class*='announcementBar'] a {
+  text-decoration: none !important;
+  color: rgb(79 70 229) !important; /* text-indigo-600 (a11y contrast on bg-indigo-50) */
+  border-bottom: 1px dotted var(--ifm-color-gray-500) !important;
+}
+
+.theme-announcement-bar a:hover,
+div[class^='announcementBar'] a:hover,
+[class^='announcementBar'] a:hover,
+[class*='announcementBar'] a:hover {
+  border-bottom: 1px solid var(--ifm-color-gray-500) !important;
+  border-bottom-color: rgb(79 70 229) !important; /* border-b-indigo-600 */
+}
+
+.theme-announcement-bar button[aria-label='Close'],
+div[class^='announcementBar'] button[aria-label='Close'],
+[class^='announcementBar'] button[aria-label='Close'],
+[class*='announcementBar'] button[aria-label='Close'] {
+  opacity: 1 !important;
+  transition: color 0.2s ease-out, transform 0.2s ease-out !important;
+  color: rgb(129 140 248) !important; /* text-indigo-400 */
+}
+
+.theme-announcement-bar button[aria-label='Close']:hover,
+div[class^='announcementBar'] button[aria-label='Close']:hover,
+[class^='announcementBar'] button[aria-label='Close']:hover,
+[class*='announcementBar'] button[aria-label='Close']:hover {
+  transform: scale(1.1) !important;
+  color: rgb(99 102 241) !important; /* text-indigo-500 */
+}
+
+/* Target content wrapper */
+.theme-announcement-bar div[class*='content'],
+.theme-announcement-bar .theme-announcement-bar__content,
+div[class^='announcementBar'] div[class*='content'],
+div[class^='announcementBar'] .theme-announcement-bar__content,
+[class^='announcementBar'] div[class*='content'],
+[class^='announcementBar'] .theme-announcement-bar__content,
+[class*='announcementBar'] div[class*='content'],
+[class*='announcementBar'] .theme-announcement-bar__content {
+  font-size: 16px !important;
+  border-bottom: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.theme-announcement-bar div[class*='content'] .close,
+.theme-announcement-bar .theme-announcement-bar__content .close,
+div[class^='announcementBar'] div[class*='content'] .close,
+div[class^='announcementBar'] .theme-announcement-bar__content .close,
+[class^='announcementBar'] div[class*='content'] .close,
+[class^='announcementBar'] .theme-announcement-bar__content .close,
+[class*='announcementBar'] div[class*='content'] .close,
+[class*='announcementBar'] .theme-announcement-bar__content .close {
+  margin-right: 1rem !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
