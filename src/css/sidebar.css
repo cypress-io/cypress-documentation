@@ -1,10 +1,13 @@
 .theme-doc-sidebar-container {
   /* DocMenu marks the active link with text-indigo-500 and a dark-mode
      indigo-400, which is 4.05:1 on the gray-1000 sidebar; indigo-300 is
-     7.04:1, above the 4.5:1 AA minimum for text. */
-  a.text-indigo-500 {
+     7.04:1, above the 4.5:1 AA minimum for text. The attribute selector
+     matches like .text-indigo-500 with the same specificity, but keeps
+     Tailwind's @apply text-indigo-500 elsewhere from copying this rule onto
+     its own selectors. */
+  a[class~='text-indigo-500'] {
     [data-theme='dark'] & {
-      color: var(--ifm-color-indigo-300)
+      color: var(--ifm-color-indigo-300);
     }
   }
 }
