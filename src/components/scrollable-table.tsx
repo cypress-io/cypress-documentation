@@ -4,7 +4,7 @@ import React from 'react'
  * Infima styles `<table>` as `display: block; overflow: auto`, which makes a
  * wide table scroll but also shrinks every table to fit its content, so a
  * short table (a two-row History table) stops short of the column. Instead,
- * the table fills the column (`display: table; width: 100%` in custom.scss)
+ * the table fills the column (`display: table; width: 100%` in custom.css)
  * and this wrapper scrolls it when it's wider than the column.
  *
  * Without a tab stop, keyboard users cannot scroll that region, which fails
