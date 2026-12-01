@@ -53,8 +53,9 @@ async function waitForServer(url, timeoutMs) {
       if (res.ok) return
       lastError = `HTTP ${res.status}`
     } catch (err) {
-      // fetch reports the useful detail (ECONNREFUSED, a bad URL) in err.cause.
-      lastError = err.cause?.message ?? err.message
+      // fetch puts the useful detail in err.cause. When localhost resolves to both IPv4 and IPv6,
+      // that cause is an AggregateError with an empty message, so fall back to its code.
+      lastError = err.cause?.message || err.cause?.code || err.message
     }
     await sleep(250)
   }
