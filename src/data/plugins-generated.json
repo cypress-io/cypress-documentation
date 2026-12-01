@@ -511,8 +511,8 @@
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "7.6.3",
-      "lastPublished": "2026-11-26T14:48:32.889Z",
+      "version": "7.6.4",
+      "lastPublished": "2026-11-30T14:24:57.134Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
@@ -593,8 +593,8 @@
     },
     "Cypress AWS Secrets Manager": {
       "npm": "cypress-aws-secrets-manager",
-      "version": "3.0.1",
-      "lastPublished": "2026-11-30T03:42:10.963Z"
+      "version": "3.0.5",
+      "lastPublished": "2026-11-30T12:25:36.881Z"
     },
     "cypress-get-otp": {
       "npm": "cypress-get-otp",
