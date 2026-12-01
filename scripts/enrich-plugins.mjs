@@ -58,8 +58,6 @@ const RETRY_ERROR_CODES = new Set([
   'UND_ERR_BODY_TIMEOUT',
 ])
 
-/** Milliseconds a `Retry-After` header asks for (delta-seconds or an HTTP
- *  date), or undefined when the header is absent or unparseable. */
 function retryAfterMs(header) {
   if (header === null || header.trim() === '') return undefined
   const seconds = Number(header)
@@ -69,8 +67,8 @@ function retryAfterMs(header) {
   return Math.max(date - Date.now(), 1)
 }
 
-/** Exponential backoff (1 s, then 2 s) with up to 100 ms of jitter, so
- *  workers that failed together don't all retry in the same instant. */
+// The jitter keeps workers that failed together from retrying in the same
+// instant.
 function backoffMs(retry) {
   return 2 ** retry * 1000 + Math.random() * 100
 }
