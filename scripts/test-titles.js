@@ -16,7 +16,7 @@
 const fs = require('fs')
 const path = require('path')
 const { spawn } = require('child_process')
-const waitOn = require('wait-on')
+const { setTimeout: sleep } = require('timers/promises')
 
 const ROOT = path.resolve(__dirname, '..')
 const DIST = path.join(ROOT, 'dist')
@@ -30,6 +30,39 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 }
 
 let server
+let serverExit = null
+let serverUp = false
+
+async function waitForServer(url, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  let lastError = 'no attempt finished'
+  while (Date.now() < deadline) {
+    if (serverExit) {
+      const { code, signal } = serverExit
+      // docusaurus serve exits with code 0 when the port is taken and its message is hidden,
+      // so a busy port is the likeliest cause whatever the code.
+      throw new Error(
+        `Server exited (code ${code}, signal ${signal}) before ${url} responded. Is port ${PORT} free?`
+      )
+    }
+    try {
+      // A per-attempt cap keeps one hung connection from using up the whole deadline.
+      const remaining = Math.max(1, deadline - Date.now())
+      const res = await fetch(url, { signal: AbortSignal.timeout(Math.min(2000, remaining)) })
+      await res.body?.cancel()
+      if (res.ok) return
+      lastError = `HTTP ${res.status}`
+    } catch (err) {
+      // fetch puts the useful detail in err.cause. When localhost resolves to both IPv4 and IPv6,
+      // that cause is an AggregateError with an empty message, so fall back to its code.
+      lastError = err.cause?.message || err.cause?.code || err.message
+    }
+    await sleep(250)
+  }
+  throw new Error(
+    `Timed out after ${timeoutMs / 1000} s waiting for ${url} to respond with a 2xx (last result: ${lastError}).`
+  )
+}
 
 function shutdown() {
   if (server && !server.killed) server.kill('SIGTERM')
@@ -47,13 +80,13 @@ async function main() {
     ['docusaurus', 'serve', '--dir', 'dist', '--port', String(PORT), '--no-open'],
     { cwd: ROOT, stdio: 'ignore', shell: isWin }
   )
-  server.on('exit', (code) => {
-    if (code && code !== 0 && code !== null) {
-      console.error(`Server exited unexpectedly (code ${code}). Is port ${PORT} free?`)
-    }
+  server.on('exit', (code, signal) => {
+    serverExit = { code, signal }
+    if (code && serverUp) console.error(`Server exited unexpectedly (code ${code}).`)
   })
 
-  await waitOn({ resources: [`http-get://localhost:${PORT}`], timeout: 60000 })
+  await waitForServer(BASE_URL, 60000)
+  serverUp = true
   console.log('Server up. Running page-title spec …')
 
   const cypressArgs = [

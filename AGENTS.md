@@ -359,3 +359,12 @@ Each rule is a hard convention. See the linked section for the how and why.
   `.github/workflows/` is copied into each fork and runs there with reduced
   permissions, so an unguarded job that pushes commits, opens pull requests, or
   reads secrets fails in somebody else's repository.
+
+**Dependencies and `patches/`** — [details](./CONTRIBUTING.md#update-patches-after-a-dependency-change)
+
+- Whenever you change `package.json` or `package-lock.json`, follow the
+  CONTRIBUTING.md steps before committing: run `npm ci`, regenerate any patch whose filename
+  version no longer matches the installed version, delete the old patch file,
+  and confirm a clean `patch-package` run.
+- If a patch fails to apply to the new version, stop and report it. Don't drop
+  the patch or downgrade the package to make the install pass.
