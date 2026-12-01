@@ -26,6 +26,32 @@ export default defineConfig({
       "*pendo.io",
     ],
     setupNodeEvents(on, config) {
+      // Cypress resolves the browser after this runs and, when the default is
+      // missing, fails without saying how to install it. A `--browser` flag is
+      // not visible here, so this only advises: Cypress decides whether the run
+      // fails, and an explicit browser still runs.
+      const hasChromeForTesting = config.browsers.some(
+        (browser) => browser.name === 'chrome-for-testing'
+      )
+      if (config.isTextTerminal && !hasChromeForTesting) {
+        console.warn(
+          [
+            '',
+            'Chrome for Testing, the default browser for this suite, was not found.',
+            'Unless you passed --browser, Cypress stops next with "invalid browser name".',
+            '',
+            'Install it, then put the binary where Cypress detects it (on Linux, `chrome` on PATH):',
+            '  npx @puppeteer/browsers install chrome@stable',
+            '',
+            'Or run the suite in another Chromium-based browser by path:',
+            '  npx cypress run --browser /path/to/chrome',
+            '',
+            'Details: AGENTS_REFERENCE.md, "Testing".',
+            '',
+          ].join('\n')
+        )
+      }
+
       const path = 'docs';
 
       // A page can pin the route it publishes at with an absolute `slug`, in

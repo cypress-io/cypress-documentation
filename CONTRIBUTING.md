@@ -17,6 +17,7 @@ Thanks for taking the time to contribute! :smile:
     - [Patches](#patches)
       - [@docusaurus/mdx-loader patch](#docusaurusmdx-loader-patch)
   - [Committing Code](#committing-code)
+    - [Running the End-to-End Tests](#running-the-end-to-end-tests)
     - [Pull Requests](#pull-requests)
     - [Contributor License Agreement](#contributor-license-agreement)
   - [Deployment](#deployment)
@@ -246,6 +247,22 @@ add this as a feature to Docusaurus, so if this gets implemented this patch can
 go away.
 
 ## Committing Code
+
+### Running the End-to-End Tests
+
+The end-to-end tests crawl a production build of the site. Run `npm run build`
+and then `npm run serve`, and in a second terminal run `npm test`.
+
+The tests run in [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing),
+which stays on one version so every run is reproducible. If `npm test` stops
+with "invalid browser name", Chrome for Testing isn't installed yet. You have
+two ways forward:
+
+- Install it with `npx @puppeteer/browsers install chrome@stable`, then put the
+  binary where Cypress finds it. On Linux, that means `chrome` on your `PATH`.
+- Run the tests in another Chromium-based browser by passing its path:
+  `npx cypress run --browser /path/to/chrome`. CI still runs Chrome for
+  Testing, so a pass here is a good sign rather than the final word.
 
 ### Pull Requests
 

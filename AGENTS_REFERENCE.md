@@ -1851,7 +1851,12 @@ Good examples:
   is reproducible, and the enterprise Chrome policies that can block remote
   debugging do not apply to it. Install it
   with `npx @puppeteer/browsers install chrome@stable` and put the binary where
-  Cypress auto-detects it, which on Linux is `chrome` on `PATH`. Both E2E jobs
+  Cypress auto-detects it, which on Linux is `chrome` on `PATH`. Without it,
+  `npm test` prints these steps and then fails with "invalid browser name"
+  before any spec runs, exiting non-zero. To run the suite in another
+  Chromium-based browser instead, pass its binary by path:
+  `npx cypress run --browser /path/to/chrome`. Treat that as a local
+  workaround: CI always runs Chrome for Testing. Both E2E jobs
   install it with `browser-actions/setup-chrome` and pass
   `--browser chrome-for-testing` through the Cypress action, and so does the
   nightly `update-plugins-data` workflow, which runs `plugins_list.cy.ts` on its
