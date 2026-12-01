@@ -1,5 +1,7 @@
 .theme-doc-sidebar-container {
-  /* Not happy about this, but I can't figure out how to target this otherwise */
+  /* DocMenu marks the active link with text-indigo-500 and a dark-mode
+     indigo-400, which is 4.05:1 on the gray-1000 sidebar; indigo-300 is
+     7.04:1, above the 4.5:1 AA minimum for text. */
   a.text-indigo-500 {
     [data-theme='dark'] & {
       color: var(--ifm-color-indigo-300)

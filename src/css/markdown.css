@@ -163,10 +163,10 @@ div.markdown {
     margin-bottom: 2rem;
   }
 
-  /* Inline code chips, in admonitions and in the body text. Each selector
-     is written out rather than nested under ".alert, &": native nesting
-     wraps a parent list in :is(), which would give the body-text rules the
-     higher specificity of the .alert ones. */
+  /* Inline code chips, in admonitions and in the body text. Each rule lists
+     the .alert and body-text selectors side by side: nesting them under a
+     shared selector list would wrap the list in :is() and give the body-text
+     rules the higher specificity of the .alert ones. */
 
   /* inline code is a borderless chip; :not(pre) leaves code blocks alone */
   .alert :not(pre) > code,

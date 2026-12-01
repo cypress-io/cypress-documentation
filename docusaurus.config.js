@@ -215,7 +215,7 @@ const config = {
           // each file it processes, and they have to follow every site rule.
           // Tailwind's @apply can't run inside nested rules, so
           // tailwindcss/nesting flattens them first, with postcss-nesting so
-          // the result follows the CSS nesting spec rather than Sass's rules.
+          // nested rules keep the meaning they have in a browser.
           postcssOptions.plugins.unshift(
             require('postcss-import'),
             require('tailwindcss/nesting')(require('postcss-nesting')),

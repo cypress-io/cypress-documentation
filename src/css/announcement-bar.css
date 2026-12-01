@@ -3,10 +3,10 @@
 /* Docusaurus 3.9+ uses stable class name .theme-announcement-bar */
 /* Also include attribute selectors as fallback for CSS module classes */
 
-/* The rules below spell out every selector instead of nesting under this
-   list. Native nesting wraps a parent list in :is(), which gives every
-   nested rule the list's highest specificity (div[class^='announcementBar']),
-   and these !important rules depend on each selector keeping its own. */
+/* The rules below list every selector in full: nesting them under this list
+   would wrap it in :is() and give every rule the list's highest specificity
+   (div[class^='announcementBar']), and these !important rules depend on each
+   selector keeping its own. */
 .theme-announcement-bar,
 div[class^='announcementBar'],
 [class^='announcementBar'],

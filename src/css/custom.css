@@ -1,12 +1,8 @@
 /* https://dev.to/sajclarke_62/using-tailwindcss-v3-in-docusaurus-in-5-steps-5c26 */
 
-/* postcss-import (registered in docusaurus.config.js) inlines every local
-   import below before Tailwind runs, so the build processes one stylesheet in
-   this order and Tailwind appends its variant utilities after all of it.
-   The Tailwind layers are imported as files because CSS requires every
-   @import to come before the first rule. */
+/* The import order below is the cascade order. The Tailwind layers are
+   imported as files because CSS allows @import only before the first rule. */
 
-/* CSS @import for external fonts */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
 
@@ -336,7 +332,6 @@ details.alert {
 .alert.alert--secondary {
   background-color: var(--ifm-color-gray-50);
   color: var(--ifm-color-gray-800);
-  /* the divider inside an open <details>, like the Alert's hue-100 border */
   --ifm-alert-border-color: var(--ifm-color-gray-100);
 
   [data-theme='dark'] & {
@@ -349,7 +344,6 @@ details.alert {
 .alert.alert--success {
   background-color: var(--ifm-color-jade-50);
   color: var(--ifm-color-jade-800);
-  /* the divider inside an open <details>, like the Alert's hue-100 border */
   --ifm-alert-border-color: var(--ifm-color-jade-100);
 
   [data-theme='dark'] & {
@@ -362,7 +356,6 @@ details.alert {
 .alert.alert--warning {
   background-color: var(--ifm-color-orange-50);
   color: var(--ifm-color-orange-800);
-  /* the divider inside an open <details>, like the Alert's hue-100 border */
   --ifm-alert-border-color: var(--ifm-color-orange-100);
 
   [data-theme='dark'] & {
@@ -375,7 +368,6 @@ details.alert {
 .alert.alert--danger {
   background-color: var(--ifm-color-red-50);
   color: var(--ifm-color-red-800);
-  /* the divider inside an open <details>, like the Alert's hue-100 border */
   --ifm-alert-border-color: var(--ifm-color-red-100);
 
   [data-theme='dark'] & {
@@ -632,7 +624,8 @@ table {
 }
 
 /* a11y: darken the Osano cookie-dialog storage-policy text so it meets the
-   4.5:1 contrast ratio on the dialog's light background (was #838391 = 3.24:1) */
+   4.5:1 contrast ratio on the dialog's light background (Osano's #838391 is
+   3.24:1) */
 .osano-cm-storage-policy {
   color: var(--ifm-color-gray-700) !important;
 }
@@ -642,7 +635,7 @@ table {
    Osano injects its dashboard colors at runtime, after this stylesheet, so
    rules that override them are scoped under .osano-cm-window to win. */
 .osano-cm-window .osano-cm-dialog {
-  /* was the dashboard's #838391 on #edeff5 = 3.25:1 */
+  /* the dashboard's #838391 on #edeff5 is 3.25:1 */
   color: var(--ifm-color-gray-700);
 }
 
