@@ -284,7 +284,7 @@ const config = {
       // Styles for this are controlled in src/css/announcement-bar.scss
       announcementBar: {
         //give id a unique value to get a new announcement bar to appear
-        id: 'cloud-webhooks-nov-2026',
+        id: 'cypress-open-headless-nov-2026',
         // Visual content (including Cypress Design icon) is rendered in src/theme/AnnouncementBar/Content
         // The content is raw HTML. src/clientModules/fullstoryEvents.ts labels
         // its links "Docs Announcement - Link" with this id, unless a link
@@ -292,7 +292,7 @@ const config = {
         // or Cloud needs the attributes from
         // conversionLinkAttributes(href, SURFACES.announcement) written into
         // the <a>.
-        content: `🔗 Need test results somewhere new? Cypress webhooks send run results to Jira, PagerDuty, Zapier, or your own service the moment a run finishes. <a href="https://docs.cypress.io/cloud/integrations/webhooks?utm_source=docs.cypress.io&utm_medium=announcement-bar">Learn More</a>`,
+        content: `<code>cypress open --headless</code>: your agent tests in the background while you work. <a href="https://docs.cypress.io/app/tooling/cypress-tap?utm_source=docs.cypress.io&utm_medium=announcement-bar#Start-a-headless-Cypress-session-for-cypress-tap">Read the docs</a>`,
         isCloseable: true,
       },
       footer: {
