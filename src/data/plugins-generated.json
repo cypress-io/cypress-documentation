@@ -78,8 +78,8 @@
     },
     "@cypress/webpack-dev-server": {
       "npm": "@cypress/webpack-dev-server",
-      "version": "6.2.1",
-      "lastPublished": "2026-11-24T02:49:37.002Z",
+      "version": "6.2.2",
+      "lastPublished": "2026-12-01T23:00:24.002Z",
       "cypressVersion": ">=15.0.0"
     },
     "cypress-ai-vitals": {
@@ -113,8 +113,8 @@
     },
     "TypeScript": {
       "npm": "cypress",
-      "version": "16.4.0",
-      "lastPublished": "2026-11-25T16:55:02.350Z"
+      "version": "16.5.0",
+      "lastPublished": "2026-12-01T15:09:25.427Z"
     },
     "cypress-codegen": {
       "npm": "cypress-codegen",
@@ -505,21 +505,21 @@
     },
     "Applitools": {
       "npm": "@applitools/eyes-cypress",
-      "version": "3.67.1",
-      "lastPublished": "2026-11-29T14:17:29.200Z",
+      "version": "3.67.2",
+      "lastPublished": "2026-12-01T11:36:22.042Z",
       "cypressVersion": "^9.7"
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "7.6.4",
-      "lastPublished": "2026-11-30T14:24:57.134Z",
+      "version": "8.0.0",
+      "lastPublished": "2026-12-01T15:38:55.050Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
       "npm": "happo",
-      "version": "7.8.0",
-      "lastPublished": "2026-11-27T14:11:28.448Z",
-      "cypressVersion": "16.3.0"
+      "version": "7.9.0",
+      "lastPublished": "2026-12-01T22:47:51.338Z",
+      "cypressVersion": "16.4.0"
     },
     "Percy": {
       "npm": "@percy/cypress",
