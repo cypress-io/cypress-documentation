@@ -586,6 +586,14 @@
           "link": "https://github.com/NoelDeMartin/cypress-solid",
           "keywords": ["solid", "solid-protocol", "solidproject", "commands"],
           "badge": "community"
+        },
+        {
+          "name": "cypress-crypto-address",
+          "description": "Custom Cypress commands and assertions for verifying crypto wallet address checksums, mandatory memo tags, and address poisoning across 12 blockchains.",
+          "link": "https://allswap.io/tools/address-validator",
+          "keywords": ["crypto", "blockchain", "web3", "address-validator", "checksum"],
+          "badge": "community",
+          "npm": "cypress-crypto-address"
         }
       ]
     },
