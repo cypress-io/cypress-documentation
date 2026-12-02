@@ -168,7 +168,7 @@ const config = {
         },
         blog: false,
         theme: {
-          customCss: require.resolve('./src/css/custom.scss'),
+          customCss: require.resolve('./src/css/custom.css'),
         },
         googleTagManager: {
           containerId: 'GTM-KNKBWLD',
@@ -196,14 +196,6 @@ const config = {
         id: 'docs-fullstory',
       },
     ],
-    [
-      'docusaurus-plugin-sass',
-      {
-        sassOptions: {
-          silenceDeprecations: ['import'],
-        },
-      },
-    ],
     require.resolve('docusaurus-plugin-image-zoom'),
     require.resolve('./plugins/llm'),
     require.resolve('./plugins/faq-structured-data'),
@@ -217,8 +209,18 @@ const config = {
           // Tailwind goes ahead of Docusaurus's postcss-preset-env so the CSS
           // it generates is in place before the preset's browserslist
           // transforms and vendor prefixing run, whatever PostCSS hooks the
-          // individual preset features use.
-          postcssOptions.plugins.unshift(require('tailwindcss'))
+          // individual preset features use. postcss-import goes ahead of
+          // Tailwind so the stylesheets custom.css imports reach Tailwind as
+          // one file: Tailwind appends its variant utilities to the end of
+          // each file it processes, and they have to follow every site rule.
+          // Tailwind's @apply can't run inside nested rules, so
+          // tailwindcss/nesting flattens them first, with postcss-nesting so
+          // nested rules keep the meaning they have in a browser.
+          postcssOptions.plugins.unshift(
+            require('postcss-import'),
+            require('tailwindcss/nesting')(require('postcss-nesting')),
+            require('tailwindcss')
+          )
           return postcssOptions
         },
       }
@@ -281,10 +283,10 @@ const config = {
         ], SURFACES.navbar),
       },
       // optional, can be commented out
-      // Styles for this are controlled in src/css/announcement-bar.scss
+      // Styles for this are controlled in src/css/announcement-bar.css
       announcementBar: {
         //give id a unique value to get a new announcement bar to appear
-        id: 'cloud-webhooks-nov-2026',
+        id: 'cypress-open-headless-nov-2026',
         // Visual content (including Cypress Design icon) is rendered in src/theme/AnnouncementBar/Content
         // The content is raw HTML. src/clientModules/fullstoryEvents.ts labels
         // its links "Docs Announcement - Link" with this id, unless a link
@@ -292,7 +294,7 @@ const config = {
         // or Cloud needs the attributes from
         // conversionLinkAttributes(href, SURFACES.announcement) written into
         // the <a>.
-        content: `🔗 Need test results somewhere new? Cypress webhooks send run results to Jira, PagerDuty, Zapier, or your own service the moment a run finishes. <a href="https://docs.cypress.io/cloud/integrations/webhooks?utm_source=docs.cypress.io&utm_medium=announcement-bar">Learn More</a>`,
+        content: `<code>cypress open --headless</code>: your agent tests in the background while you work. <a href="https://docs.cypress.io/app/tooling/cypress-tap?utm_source=docs.cypress.io&utm_medium=announcement-bar#Start-a-headless-Cypress-session-for-cypress-tap">Read the docs</a>`,
         isCloseable: true,
       },
       footer: {

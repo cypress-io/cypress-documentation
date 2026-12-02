@@ -1243,7 +1243,7 @@ close. Reach for these instead of bolded inline asides. Pick the type by intent:
   specifically want the "good news" framing.
 
 **Never add a custom title.** Docusaurus supports `:::note Requirements`, but
-`src/css/custom.scss` sets `[class^='admonitionHeading'] { display: none; }`, so
+`src/css/custom.css` sets `[class^='admonitionHeading'] { display: none; }`, so
 the title (and the default type label) never render.
 
 When the call-out needs a visible heading, put a **bold lead line** in the body
@@ -1370,7 +1370,7 @@ command, in its own section outside the tabs. In
 A `<TabItem>` holds code: code blocks, plus components that render as code, such
 as `<PackageManagerTabs>`. Leave plain paragraphs and lists out. The site styles
 the whole tab container as a code surface (`.tabs-container` in
-`src/css/custom.scss`), so plain prose inside it breaks:
+`src/css/custom.css`), so plain prose inside it breaks:
 
 - In light mode, body text renders in the page's dark text color on the dark
   code background, at about 2:1 contrast, well under the 4.5:1 that WCAG AA
