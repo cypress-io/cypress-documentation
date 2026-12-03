@@ -170,9 +170,6 @@ const config = {
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
         },
-        googleTagManager: {
-          containerId: 'GTM-KNKBWLD',
-        },
       },
     ],
   ],
@@ -182,6 +179,15 @@ const config = {
       './plugins/osano',
       {
         id: 'docs-osano',
+      },
+    ],
+    // Registered after Osano rather than through the preset's googleTagManager
+    // option: Docusaurus emits preset plugins' head tags first, so GTM would run
+    // before osano.js and fire tags Osano is supposed to block.
+    [
+      '@docusaurus/plugin-google-tag-manager',
+      {
+        containerId: 'GTM-KNKBWLD',
       },
     ],
     [
