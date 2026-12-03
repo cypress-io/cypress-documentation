@@ -244,6 +244,7 @@ Select one or more of the following events when creating or editing a webhook:
 | `run.accessibility.completed` | Sent when a run's Accessibility report finishes processing.                                                                                    |
 | `run.uiCoverage.completed`    | Sent when a run's UI Coverage report finishes processing.                                                                                      |
 | `run.allSettled`              | Sent when the run and any Accessibility or UI Coverage reports for it have settled, with details for each.                                     |
+| `run.cancelRequested`         | Sent as soon as a run is cancelled, before its runners stop and before `run.completed`.                                                        |
 
 See [Payload](#Payload) for each event type's fields and an example request body.
 
@@ -638,6 +639,62 @@ section.
     "untestedLinksCount": 8,
     "viewCount": 12
   }
+}
+```
+</details>
+
+</details>
+
+<details>
+<summary><code>run.cancelRequested</code> payload</summary>
+
+Sent at the moment a run is cancelled, whether from Cypress Cloud, the
+[Run Cancellation API](/cloud/features/smart-orchestration/run-cancellation-api),
+or [Auto Cancellation](/cloud/features/smart-orchestration/run-cancellation).
+Subscribe to this event to react to a cancellation right away, for example to
+stop a deployment or clean up CI resources, without waiting for the run's
+runners to stop. `run.completed` still follows once they do, with the final
+status and test counts.
+
+| Field             | Type               | Description                                                                                                                                                                                            |
+| ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cancelledAt`     | `string`           | ISO 8601 timestamp when the run was cancelled.                                                                                                                                                         |
+| `cancelledReason` | `string`           | What cancelled the run: `dashboard` (a user in Cypress Cloud), `api` (the [Run Cancellation API](/cloud/features/smart-orchestration/run-cancellation-api)), or `cancelOnFailure` (Auto Cancellation). |
+| `commitBranch`    | `string` \| `null` | The branch name.                                                                                                                                                                                       |
+| `projectId`       | `string`           | The [Project ID](/cloud/account-management/projects#Project-ID) used for the run.                                                                                                                      |
+| `projectName`     | `string`           | The project name, which you can choose in your Cypress Cloud settings.                                                                                                                                 |
+| `runNumber`       | `number`           | The run's number in Cypress Cloud.                                                                                                                                                                     |
+| `runUrl`          | `string`           | Link to the run in Cypress Cloud.                                                                                                                                                                      |
+
+The payload has no test counts, status, or check results, because they aren't
+final until the run completes. Read them from `run.completed`. The payload also
+never identifies the user who cancelled the run.
+
+Keep these behaviors in mind when handling the event:
+
+- **Auto Cancellation sends it too.** A run stopped by Auto Cancellation
+  ends with the status `failed`, not `cancelled`, in `run.completed`. Use
+  `cancelledReason` to tell the sources apart.
+- **Delivery order isn't guaranteed.** Cypress Cloud sends `run.cancelRequested`
+  first, but a run with no specs still running completes at the moment of the
+  cancel, so `run.cancelRequested` and `run.completed` can arrive close together
+  and in either order.
+- **Each run produces one event.** `X-Cypress-Event-Id` is derived from the
+  run, so cancelling a run that is already cancelled doesn't create a second
+  event. Retries of that one event still arrive with the same ID, as with any
+  other event.
+
+<details>
+<summary>Example <code>run.cancelRequested</code> request body</summary>
+```json
+{
+  "runNumber": 42,
+  "runUrl": "https://cloud.cypress.io/projects/abc123/runs/42",
+  "projectId": "abc123",
+  "projectName": "Example Project",
+  "commitBranch": "main",
+  "cancelledAt": "2026-01-01T00:01:12.000Z",
+  "cancelledReason": "dashboard"
 }
 ```
 </details>
