@@ -667,8 +667,7 @@ status and test counts.
 | `runUrl`          | `string`           | Link to the run in Cypress Cloud.                                                                                                                                                                      |
 
 The payload has no test counts, status, or check results, because they aren't
-final until the run completes. Read them from `run.completed`. The payload also
-never identifies the user who cancelled the run.
+final until the run completes. Read them from `run.completed`.
 
 Keep these behaviors in mind when handling the event:
 
