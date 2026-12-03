@@ -19,8 +19,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import got from 'got'
-import pMap from 'p-map'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -31,26 +30,124 @@ const REGISTRY = 'https://registry.npmjs.org'
 const GITHUB_API = 'https://api.github.com'
 const CONCURRENCY = 6
 
-// A pre-configured got instance handles the timeout, automatic retries, and
-// JSON parsing that we'd otherwise wire up by hand.
-const http = got.extend({
-  timeout: { request: 15000 },
-  retry: { limit: 2 },
-  responseType: 'json',
-  throwHttpErrors: false,
-  headers: { accept: 'application/json' },
-})
+const REQUEST_TIMEOUT_MS = 15000
+const MAX_RETRIES = 2
+// A server asking for a longer pause than one request is allowed to take is
+// treated as a refusal: the run moves on instead of stalling a worker.
+const MAX_RETRY_AFTER_MS = REQUEST_TIMEOUT_MS
+// Statuses that usually clear up on their own: rate limits, timeouts, and
+// gateway or origin outages (including Cloudflare's 52x codes).
+const RETRY_STATUSES = new Set([
+  408, 413, 429, 500, 502, 503, 504, 521, 522, 524,
+])
+// Transient network failures. fetch reports them as the `code` on the error's
+// `cause`, using Node's errno names or undici's own for socket and timeout
+// failures. Anything else (a TLS or URL error, say) won't succeed on a retry.
+const RETRY_ERROR_CODES = new Set([
+  'ETIMEDOUT',
+  'ECONNRESET',
+  'EADDRINUSE',
+  'ECONNREFUSED',
+  'EPIPE',
+  'ENOTFOUND',
+  'ENETUNREACH',
+  'EAI_AGAIN',
+  'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+])
+
+// A zero or negative delay names no wait at all, so it falls back to the
+// regular backoff rather than letting every worker retry at once.
+function retryAfterMs(header) {
+  if (header === null || header.trim() === '') return undefined
+  const seconds = Number(header)
+  if (!Number.isNaN(seconds)) return seconds > 0 ? seconds * 1000 : undefined
+  const date = Date.parse(header)
+  if (Number.isNaN(date)) return undefined
+  return Math.max(date - Date.now(), 1)
+}
+
+// The jitter keeps workers that failed together from retrying in the same
+// instant.
+function backoffMs(retry) {
+  return 2 ** retry * 1000 + Math.random() * 100
+}
+
+function isRetryableError(err) {
+  if (err instanceof Error && err.name === 'TimeoutError') return true
+  const code = err instanceof Error && /** @type {any} */ (err).cause?.code
+  return typeof code === 'string' && RETRY_ERROR_CODES.has(code)
+}
 
 /** Fetch JSON. Returns the body on 2xx, `{ __status }` on an HTTP error, or
- *  null on a network/timeout failure (after retries). Never throws. */
+ *  null on a network/timeout failure (after retries) or a 2xx body that isn't
+ *  valid JSON. Never throws. */
 async function fetchJson(url, headers = {}) {
-  try {
-    const res = await http(url, { headers })
-    if (res.statusCode >= 200 && res.statusCode < 300) return res.body
-    return { __status: res.statusCode }
-  } catch {
-    return null
+  for (let retry = 0; ; retry++) {
+    let res
+    try {
+      // The signal also covers reading the body, so one deadline bounds the
+      // whole attempt. Each attempt gets a fresh one: an aborted signal stays
+      // aborted.
+      res = await fetch(url, {
+        headers: { accept: 'application/json', ...headers },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
+      if (res.ok) {
+        const text = await res.text()
+        try {
+          return JSON.parse(text)
+        } catch {
+          return null
+        }
+      }
+    } catch (err) {
+      if (retry >= MAX_RETRIES || !isRetryableError(err)) return null
+      await sleep(backoffMs(retry))
+      continue
+    }
+
+    // Release the connection: an unread error body keeps its socket busy.
+    await res.body?.cancel().catch(() => {})
+    const status = res.status
+    if (retry >= MAX_RETRIES || !RETRY_STATUSES.has(status)) {
+      return { __status: status }
+    }
+    const wait = retryAfterMs(res.headers.get('retry-after'))
+    if (wait === undefined) {
+      // A 413 only clears up when the server says when to come back.
+      if (status === 413) return { __status: status }
+      await sleep(backoffMs(retry))
+    } else if (wait > MAX_RETRY_AFTER_MS) {
+      return { __status: status }
+    } else {
+      await sleep(wait)
+    }
   }
+}
+
+/** Map `items` through `fn` with at most `limit` calls in flight, resolving to
+ *  the results in input order. Each worker picks up the next item as soon as
+ *  its current one settles, so one slow request holds up only its own slot. */
+async function mapConcurrent(items, limit, fn) {
+  // With no workers every result stays empty, and main() would overwrite the
+  // committed data with nothing.
+  if (!(Number.isInteger(limit) && limit >= 1)) {
+    throw new TypeError(`Expected a positive integer limit, got ${limit}`)
+  }
+  const results = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      results[i] = await fn(items[i])
+    }
+  }
+  const workers = Array.from({ length: Math.min(limit, items.length) }, worker)
+  await Promise.all(workers)
+  return results
 }
 
 /** Look up a package's packument. The registry accepts scoped names
@@ -292,15 +389,11 @@ async function main() {
   }
   console.log(`Enriching ${flat.length} plugins (concurrency ${CONCURRENCY})…`)
 
-  const entries = await pMap(
-    flat,
-    async (plugin) => {
-      const result = await enrichPlugin(plugin, existing[plugin.name])
-      process.stdout.write(result ? '.' : 'x')
-      return result
-    },
-    { concurrency: CONCURRENCY }
-  )
+  const entries = await mapConcurrent(flat, CONCURRENCY, async (plugin) => {
+    const result = await enrichPlugin(plugin, existing[plugin.name])
+    process.stdout.write(result ? '.' : 'x')
+    return result
+  })
   process.stdout.write('\n')
 
   const generated = {}
