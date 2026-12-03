@@ -78,8 +78,8 @@
     },
     "@cypress/webpack-dev-server": {
       "npm": "@cypress/webpack-dev-server",
-      "version": "6.2.2",
-      "lastPublished": "2026-12-01T23:00:24.002Z",
+      "version": "6.2.3",
+      "lastPublished": "2026-12-02T23:09:22.898Z",
       "cypressVersion": ">=15.0.0"
     },
     "cypress-ai-vitals": {
@@ -316,8 +316,8 @@
     },
     "cypress-har-generator": {
       "npm": "@neuralegion/cypress-har-generator",
-      "version": "5.22.7",
-      "lastPublished": "2026-11-17T10:55:39.415Z",
+      "version": "5.22.10",
+      "lastPublished": "2026-12-02T10:55:17.369Z",
       "cypressVersion": ">=4.4.1 <12.12.0 || >=12.17.0"
     },
     "cypress-intercept-formdata": {
@@ -511,14 +511,14 @@
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "8.0.0",
-      "lastPublished": "2026-12-01T15:38:55.050Z",
+      "version": "8.0.2",
+      "lastPublished": "2026-12-02T21:05:24.589Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
       "npm": "happo",
-      "version": "7.9.0",
-      "lastPublished": "2026-12-01T22:47:51.338Z",
+      "version": "7.10.0",
+      "lastPublished": "2026-12-02T20:14:37.942Z",
       "cypressVersion": "16.4.0"
     },
     "Percy": {
