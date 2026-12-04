@@ -7,7 +7,7 @@
 // CommonJS so docusaurus.config.js (footer, navbar) and the rehype plugin
 // (Markdown links) can require it, as well as the components importing it.
 // Nested elements inside a labeled link are handled by a pointer-events rule
-// in src/css/custom.scss, so every click lands on the labeled <a> itself.
+// in src/css/custom.css, so every click lands on the labeled <a> itself.
 
 const SURFACES = {
   content: 'Docs Content',

@@ -1,23 +1,56 @@
-import defaultFetch from 'node-fetch'
+/**
+ * Splits an array into chunks of at most `size` items.
+ *
+ * @template T
+ * @param {T[]} items
+ * @param {number} size
+ * @returns {T[][]}
+ */
+export const chunk = (items, size) => {
+  const chunks = []
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size))
+  }
+  return chunks
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Finds the entry count for a named index within the list Algolia returns from
- * its `/1/indexes` endpoint. Kept as a standalone pure function so the
- * selection/validation logic can be unit tested without a network call.
+ * Whether another attempt can succeed: a request timeout, rate limiting, or a
+ * server error. Any other 4xx means the request itself is wrong.
  *
- * @param {Array<{ name: string, entries: number }>} indices
- * @param {string} indexName
- * @returns {number} number of entries for the given index name
+ * @param {number} status
  */
-export const selectIndexEntries = (indices, indexName) => {
-  if (!Array.isArray(indices)) {
-    throw new Error('Expected an array of indices from Algolia')
+export const isRetryableStatus = (status) =>
+  status === 408 || status === 429 || status >= 500
+
+// Six attempts over the four hosts. With the doubling backoff, the last one
+// starts about 31 seconds after the first, enough to ride out a rate limit
+// that a host switch alone can't, since a 429 covers the whole application.
+export const MAX_ATTEMPTS = 6
+
+// The longest `Retry-After` honored, so a misbehaving header can't stall the
+// job.
+export const MAX_RETRY_AFTER_MS = 60_000
+
+/**
+ * The wait a `Retry-After` header asks for, in milliseconds, or 0.
+ *
+ * @param {{ headers?: { get?: (name: string) => string | null } }} response
+ */
+export const retryAfterMs = (response) => {
+  const seconds = Number(response?.headers?.get?.('retry-after'))
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0
+  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
+}
+
+export class AlgoliaError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'AlgoliaError'
+    this.status = status
   }
-  const index = indices.find((entry) => entry.name === indexName)
-  if (!index) {
-    throw new Error(`Algolia index not found with name: ${indexName}`)
-  }
-  return index.entries
 }
 
 export class AlgoliaClient {
@@ -25,10 +58,17 @@ export class AlgoliaClient {
    * @param {string} algoliaIndex
    * @param {string} apiKey
    * @param {string} applicationId
-   * @param {typeof defaultFetch} [fetchImpl] - injectable fetch, defaults to
-   *   node-fetch. Overridden in tests to avoid real network calls.
+   * @param {typeof fetch} [fetchImpl] - injectable fetch, overridden in tests
+   *   to avoid real network calls.
+   * @param {{ retryDelayMs?: number, pollIntervalMs?: number, taskTimeoutMs?: number, requestTimeoutMs?: number }} [options]
    */
-  constructor(algoliaIndex, apiKey, applicationId, fetchImpl = defaultFetch) {
+  constructor(
+    algoliaIndex,
+    apiKey,
+    applicationId,
+    fetchImpl = globalThis.fetch,
+    options = {}
+  ) {
     if (!algoliaIndex) {
       throw new Error('Missing Algolia index name!')
     }
@@ -42,34 +82,265 @@ export class AlgoliaClient {
     this._API_KEY = apiKey
     this._APPLICATION_ID = applicationId
     this._fetch = fetchImpl
+    this._retryDelayMs = options.retryDelayMs ?? 1000
+    this._pollIntervalMs = options.pollIntervalMs ?? 1000
+    this._taskTimeoutMs = options.taskTimeoutMs ?? 10 * 60 * 1000
+    // Long enough for a 1,000-record batch upload; a host that takes longer
+    // is treated as down and the next one is tried.
+    this._requestTimeoutMs = options.requestTimeoutMs ?? 60 * 1000
   }
 
   /**
-   * Requests information about the indices for a given application ID
+   * Algolia's documented host order: the primary host first, then the three
+   * algolianet.com fallbacks, which serve both reads and writes.
+   *
+   * @param {'read' | 'write'} kind
    */
-  _getIndices = async () => {
-    // Fetches all indexes from Algolia for a given APPLICATION_ID.
-    const INDEXES_URL = `https://${this._APPLICATION_ID}-dsn.algolia.net/1/indexes`
-    const response = await this._fetch(INDEXES_URL, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Algolia-API-Key': this._API_KEY,
-        'X-Algolia-Application-Id': this._APPLICATION_ID,
-      },
-    })
-    const data = await response.json()
-    return data.items
+  _hosts = (kind) => {
+    const app = this._APPLICATION_ID
+    const primary =
+      kind === 'read' ? `${app}-dsn.algolia.net` : `${app}.algolia.net`
+    return [
+      primary,
+      `${app}-1.algolianet.com`,
+      `${app}-2.algolianet.com`,
+      `${app}-3.algolianet.com`,
+    ]
   }
 
   /**
-   * @param {string} indexName - Name of index to query for entries count
-   * @returns number of entries for given index name
+   * Sends one REST call. A network error, a timeout, a success whose body
+   * isn't JSON, or a retryable status moves on to the next host, cycling
+   * through them, after a backoff that doubles each time, or after the wait a
+   * `Retry-After` header asks for when that is longer. Any other 4xx throws at
+   * once.
+   *
+   * A write retried after a lost response may already have been applied, so
+   * with `goneAfterRetry` a 404 on a retry resolves to `{ goneAfterRetry:
+   * true }` instead of throwing: the first attempt removed what the retry
+   * looked for.
+   *
+   * @param {string} method
+   * @param {string} path - starts with `/1/`
+   * @param {{ body?: unknown, kind?: 'read' | 'write', goneAfterRetry?: boolean }} [options]
    */
-  getEntriesForIndex = async (indexName) => {
-    if (!indexName) {
-      throw new Error('indexName is required when calling getEntriesForIndex')
+  _request = async (
+    method,
+    path,
+    { body, kind = 'write', goneAfterRetry = false } = {}
+  ) => {
+    const hosts = this._hosts(kind)
+    let lastError
+    let minimumWaitMs = 0
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      if (attempt > 0) {
+        await sleep(
+          Math.max(this._retryDelayMs * 2 ** (attempt - 1), minimumWaitMs)
+        )
+      }
+      minimumWaitMs = 0
+
+      let response
+      let data
+      try {
+        response = await this._fetch(
+          `https://${hosts[attempt % hosts.length]}${path}`,
+          {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Algolia-API-Key': this._API_KEY,
+              'X-Algolia-Application-Id': this._APPLICATION_ID,
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+            signal: AbortSignal.timeout(this._requestTimeoutMs),
+          }
+        )
+        data = await response.json().catch(() => undefined)
+      } catch (error) {
+        lastError = error
+        continue
+      }
+
+      if (response.ok) {
+        if (data !== undefined) return data
+        // A success whose body was cut off or isn't JSON says nothing about
+        // the result, so it counts as a failed attempt rather than as `{}`.
+        lastError = new AlgoliaError(
+          `Algolia ${method} ${path} returned ${response.status} with a body that isn't JSON`,
+          response.status
+        )
+        continue
+      }
+      if (goneAfterRetry && attempt > 0 && response.status === 404) {
+        return { goneAfterRetry: true }
+      }
+
+      const error = new AlgoliaError(
+        `Algolia ${method} ${path} failed with ${response.status}: ${data?.message ?? 'no message'}`,
+        response.status
+      )
+      if (!isRetryableStatus(response.status)) throw error
+      lastError = error
+      minimumWaitMs = retryAfterMs(response)
     }
-    const indices = await this._getIndices()
-    return selectIndexEntries(indices, indexName)
+    throw lastError
+  }
+
+  _indexPath = (indexName) => `/1/indexes/${encodeURIComponent(indexName)}`
+
+  /**
+   * The number of records in an index, or null when the index doesn't exist.
+   *
+   * @param {string} indexName
+   * @returns {Promise<number | null>}
+   */
+  findEntriesForIndex = async (indexName) => {
+    const data = await this._request('GET', '/1/indexes', { kind: 'read' })
+    // A null result turns off the rebuild's drop check, so it has to mean the
+    // index is really absent, not that the list couldn't be read.
+    if (!Array.isArray(data?.items)) {
+      throw new AlgoliaError('Algolia GET /1/indexes returned no index list')
+    }
+    const index = data.items.find((entry) => entry.name === indexName)
+    return index ? index.entries : null
+  }
+
+  /**
+   * Polls until Algolia reports the task as published.
+   *
+   * @param {string} indexName
+   * @param {number} taskID
+   */
+  waitForTask = async (indexName, taskID) => {
+    const deadline = Date.now() + this._taskTimeoutMs
+    for (;;) {
+      const { status } = await this._request(
+        'GET',
+        `${this._indexPath(indexName)}/task/${taskID}`,
+        { kind: 'read' }
+      )
+      if (status === 'published') return
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Timed out waiting for Algolia task ${taskID} on ${indexName}`
+        )
+      }
+      await sleep(this._pollIntervalMs)
+    }
+  }
+
+  /**
+   * Deletes an index, treating one that doesn't exist as already deleted.
+   *
+   * @param {string} indexName
+   */
+  deleteIndex = async (indexName) => {
+    try {
+      const { taskID } = await this._request(
+        'DELETE',
+        this._indexPath(indexName)
+      )
+      await this.waitForTask(indexName, taskID)
+    } catch (error) {
+      if (error instanceof AlgoliaError && error.status === 404) return
+      throw error
+    }
+  }
+
+  /**
+   * @param {string} indexName
+   * @param {Record<string, unknown>} settings
+   */
+  setSettings = async (indexName, settings) => {
+    const { taskID } = await this._request(
+      'PUT',
+      `${this._indexPath(indexName)}/settings`,
+      { body: settings }
+    )
+    await this.waitForTask(indexName, taskID)
+  }
+
+  /**
+   * Replaces every synonym on the index with the given ones.
+   *
+   * @param {string} indexName
+   * @param {Array<Record<string, unknown>>} synonyms
+   */
+  replaceSynonyms = async (indexName, synonyms) => {
+    const { taskID } = await this._request(
+      'POST',
+      `${this._indexPath(indexName)}/synonyms/batch?replaceExistingSynonyms=true`,
+      { body: synonyms }
+    )
+    await this.waitForTask(indexName, taskID)
+  }
+
+  /**
+   * Replaces every query rule on the index with the given ones.
+   *
+   * @param {string} indexName
+   * @param {Array<Record<string, unknown>>} rules
+   */
+  replaceRules = async (indexName, rules) => {
+    const { taskID } = await this._request(
+      'POST',
+      `${this._indexPath(indexName)}/rules/batch?clearExistingRules=true`,
+      { body: rules }
+    )
+    await this.waitForTask(indexName, taskID)
+  }
+
+  /**
+   * Adds records in batches and waits until every batch is searchable.
+   *
+   * @param {string} indexName
+   * @param {Array<Record<string, unknown>>} objects
+   * @param {number} [batchSize]
+   */
+  addObjects = async (indexName, objects, batchSize = 1000) => {
+    const taskIDs = []
+    for (const batch of chunk(objects, batchSize)) {
+      const { taskID } = await this._request(
+        'POST',
+        `${this._indexPath(indexName)}/batch`,
+        {
+          body: {
+            requests: batch.map((body) => ({ action: 'addObject', body })),
+          },
+        }
+      )
+      taskIDs.push(taskID)
+    }
+    for (const taskID of taskIDs) {
+      await this.waitForTask(indexName, taskID)
+    }
+  }
+
+  /**
+   * Renames `source` to `destination` in one step, replacing the destination's
+   * records, settings, synonyms, and rules with the source's. Searches see the
+   * old index until the move lands and the new one after, never a mix.
+   *
+   * @param {string} source
+   * @param {string} destination
+   */
+  moveIndex = async (source, destination) => {
+    const result = await this._request(
+      'POST',
+      `${this._indexPath(source)}/operation`,
+      { body: { operation: 'move', destination }, goneAfterRetry: true }
+    )
+    // A retry that finds no source means the first attempt already moved it.
+    // There is no task left to wait on; the caller checks the destination.
+    if (result.goneAfterRetry) return
+    try {
+      await this.waitForTask(source, result.taskID)
+    } catch (error) {
+      // The move deletes the source, so a 404 while polling its task means
+      // the move has landed. The caller checks the destination either way.
+      if (error instanceof AlgoliaError && error.status === 404) return
+      throw error
+    }
   }
 }

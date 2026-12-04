@@ -1,27 +1,29 @@
 /* https://dev.to/sajclarke_62/using-tailwindcss-v3-in-docusaurus-in-5-steps-5c26 */
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* The import order below is the cascade order. The Tailwind layers are
+   imported as files because CSS allows @import only before the first rule. */
 
-@import './announcement-bar.scss';
-@import './markdown.scss';
-@import './sidebar.scss';
-@import './navbar.scss';
-@import './inline-toc.scss';
-@import './embeds.scss';
-@import './table-of-contents.scss';
-@import './docsearch.scss';
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
+
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+@import './announcement-bar.css';
+@import './markdown.css';
+@import './sidebar.css';
+@import './navbar.css';
+@import './inline-toc.css';
+@import './embeds.css';
+@import './table-of-contents.css';
+@import './docsearch.css';
 
 /**
  * Any CSS included here will be global. The classic template
  * bundles Infima by default. Infima is a CSS framework designed to
  * work well for content-centric websites.
  */
-
-// CSS @import for external fonts (not deprecated - these are CSS imports, not Sass imports)
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
 
 /* You can override the default Infima variables here. */
 :root {
@@ -128,23 +130,23 @@
   --ifm-line-height-base: 1.6;
   --ifm-pre-line-height: 1.5em;
 
-  // gray-1100 from the Cypress Design System (design.cypress.io/colors.css);
-  // the installed @cypress-design palette stops at gray-1000. Keep in sync
-  // with the Prism theme's backgroundColor (src/theme/prism-material-oceanic)
+  /* gray-1100 from the Cypress Design System (design.cypress.io/colors.css);
+     the installed @cypress-design palette stops at gray-1000. Keep in sync
+     with the Prism theme's backgroundColor (src/theme/prism-material-oceanic) */
   --ifm-code-background-color: #161827;
 
-  //border color of divider between code title and block
+  /* border color of divider between code title and block */
   --ifm-code-background-color-light: var(--ifm-color-gray-900);
-  //bg color when code is highlighted via comments; indigo-900 keeps every
-  // syntax color at 4.5:1+ on it, and the indigo-400 bar below marks the line
+  /* bg color when code is highlighted via comments; indigo-900 keeps every
+     syntax color at 4.5:1+ on it, and the indigo-400 bar below marks the line */
   --docusaurus-highlighted-code-line-bg: var(--ifm-color-indigo-900);
 
-  // border color in current area of toc
+  /* border color in current area of toc */
   --toc-highlight: var(--ifm-color-primary);
   --ifm-alert-shadow: none;
 
-  // override the default mapping of footer links to the `secondary` color,
-  // which is not good for dark backgrounds such as the footer
+  /* override the default mapping of footer links to the `secondary` color,
+     which is not good for dark backgrounds such as the footer */
   .footer--dark {
     --ifm-footer-link-color: theme(colors.gray.50);
   }
@@ -179,13 +181,13 @@ html[data-theme='light'] {
 
   --ifm-toc-border-color: var(--ifm-color-gray-100);
 
-  // borderless inline code chip; linked code gets an indigo tint instead.
-  // --cy-code-background holds the chip color because Infima's .alert
-  // overrides --ifm-code-background (see the admonition rules below)
+  /* borderless inline code chip; linked code gets an indigo tint instead.
+     --cy-code-background holds the chip color because Infima's .alert
+     overrides --ifm-code-background (see the admonition rules below) */
   --cy-code-background: var(--ifm-color-gray-50);
   --ifm-code-background: var(--cy-code-background);
   --cy-code-link-background: var(--ifm-color-indigo-50);
-  // lightest indigo that keeps the focus ring at 3:1+ against white
+  /* lightest indigo that keeps the focus ring at 3:1+ against white */
   --cy-link-focus-ring: var(--ifm-color-indigo-400);
 }
 
@@ -236,7 +238,7 @@ body {
   starts to approach the sidebar */
 @media screen and (min-width: 997px) and (max-width: 1660px) {
   [class^='docPage'] {
-    //dynamic class name, so using the prefix
+    /* dynamic class name, so using the prefix */
     gap: 18px;
   }
 }
@@ -303,19 +305,6 @@ html[data-theme='dark'] .alert {
   }
 }
 
-@mixin admonition-colors($hue, $dark-background: 1000) {
-  background-color: var(--ifm-color-#{$hue}-50);
-  color: var(--ifm-color-#{$hue}-800);
-  // the divider inside an open <details>, like the Alert's hue-100 border
-  --ifm-alert-border-color: var(--ifm-color-#{$hue}-100);
-
-  [data-theme='dark'] & {
-    background-color: var(--ifm-color-#{$hue}-#{$dark-background});
-    color: var(--ifm-color-#{$hue}-50);
-    --ifm-alert-border-color: var(--ifm-color-#{$hue}-800);
-  }
-}
-
 /* <details> renders as an info admonition with a 1px border; keep it flat
    like the others, and draw its arrow in the text color so it reads as a
    control (the border color it used is too faint at 1.1:1) */
@@ -328,23 +317,64 @@ details.alert {
 }
 
 .alert.alert--info {
-  @include admonition-colors(indigo);
+  background-color: var(--ifm-color-indigo-50);
+  color: var(--ifm-color-indigo-800);
+  /* the divider inside an open <details>, like the Alert's hue-100 border */
+  --ifm-alert-border-color: var(--ifm-color-indigo-100);
+
+  [data-theme='dark'] & {
+    background-color: var(--ifm-color-indigo-1000);
+    color: var(--ifm-color-indigo-50);
+    --ifm-alert-border-color: var(--ifm-color-indigo-800);
+  }
 }
 
 .alert.alert--secondary {
-  @include admonition-colors(gray, 900);
+  background-color: var(--ifm-color-gray-50);
+  color: var(--ifm-color-gray-800);
+  --ifm-alert-border-color: var(--ifm-color-gray-100);
+
+  [data-theme='dark'] & {
+    background-color: var(--ifm-color-gray-900);
+    color: var(--ifm-color-gray-50);
+    --ifm-alert-border-color: var(--ifm-color-gray-800);
+  }
 }
 
 .alert.alert--success {
-  @include admonition-colors(jade);
+  background-color: var(--ifm-color-jade-50);
+  color: var(--ifm-color-jade-800);
+  --ifm-alert-border-color: var(--ifm-color-jade-100);
+
+  [data-theme='dark'] & {
+    background-color: var(--ifm-color-jade-1000);
+    color: var(--ifm-color-jade-50);
+    --ifm-alert-border-color: var(--ifm-color-jade-800);
+  }
 }
 
 .alert.alert--warning {
-  @include admonition-colors(orange);
+  background-color: var(--ifm-color-orange-50);
+  color: var(--ifm-color-orange-800);
+  --ifm-alert-border-color: var(--ifm-color-orange-100);
+
+  [data-theme='dark'] & {
+    background-color: var(--ifm-color-orange-1000);
+    color: var(--ifm-color-orange-50);
+    --ifm-alert-border-color: var(--ifm-color-orange-800);
+  }
 }
 
 .alert.alert--danger {
-  @include admonition-colors(red);
+  background-color: var(--ifm-color-red-50);
+  color: var(--ifm-color-red-800);
+  --ifm-alert-border-color: var(--ifm-color-red-100);
+
+  [data-theme='dark'] & {
+    background-color: var(--ifm-color-red-1000);
+    color: var(--ifm-color-red-50);
+    --ifm-alert-border-color: var(--ifm-color-red-800);
+  }
 }
 
 /* Font Awesome Icons */
@@ -431,9 +461,9 @@ div[class^='codeBlockTitle'] {
 }
 
 .tabs-container {
-  // Infima `.alert` (used by Docusaurus `<details>`) redefines these to the
-  // alert foreground, which is dark text on our dark tab bar. Pin them here
-  // so tab labels stay light regardless of parent.
+  /* Infima `.alert` (used by Docusaurus `<details>`) redefines these to the
+     alert foreground, which is dark text on our dark tab bar. Pin them here
+     so tab labels stay light regardless of parent. */
   --ifm-tabs-color: var(--ifm-color-gray-300);
   --ifm-tabs-color-active: var(--ifm-color-primary);
   --ifm-tabs-color-active-border: var(--ifm-color-primary);
@@ -457,9 +487,9 @@ div[class^='codeBlockTitle'] {
   margin: 0;
   padding: 0.75rem 1rem;
   font-size: 1.05rem;
-  // Set color on the item (not only `.tabs`) so labels stay light on the dark
-  // tab bar when nested in `<details>`, where markdown list rules otherwise
-  // inherit body text.
+  /* Set color on the item (not only `.tabs`) so labels stay light on the dark
+     tab bar when nested in `<details>`, where markdown list rules otherwise
+     inherit body text. */
   color: var(--ifm-tabs-color);
 }
 
@@ -594,7 +624,8 @@ table {
 }
 
 /* a11y: darken the Osano cookie-dialog storage-policy text so it meets the
-   4.5:1 contrast ratio on the dialog's light background (was #838391 = 3.24:1) */
+   4.5:1 contrast ratio on the dialog's light background (Osano's #838391 is
+   3.24:1) */
 .osano-cm-storage-policy {
   color: var(--ifm-color-gray-700) !important;
 }
@@ -604,7 +635,7 @@ table {
    Osano injects its dashboard colors at runtime, after this stylesheet, so
    rules that override them are scoped under .osano-cm-window to win. */
 .osano-cm-window .osano-cm-dialog {
-  /* was the dashboard's #838391 on #edeff5 = 3.25:1 */
+  /* the dashboard's #838391 on #edeff5 is 3.25:1 */
   color: var(--ifm-color-gray-700);
 }
 
@@ -972,16 +1003,16 @@ h6 {
   @apply bg-gray-900/[.80] backdrop-blur;
 }
 
-// @see https://github.com/cypress-io/cypress-documentation/issues/5771
+/* @see https://github.com/cypress-io/cypress-documentation/issues/5771 */
 #__docusaurus_skipToContent_fallback {
   scroll-margin-top: var(--ifm-navbar-height);
 }
 
 ul.guidesList {
   display: grid;
-  // `min(400px, 100%)` keeps the 400px minimum track on wide screens but lets
-  // each card shrink to the container width on narrow viewports, so cards no
-  // longer overflow and clip their text on small mobile screens.
+  /* `min(400px, 100%)` keeps the 400px minimum track on wide screens but lets
+     each card shrink to the container width on narrow viewports, so cards no
+     longer overflow and clip their text on small mobile screens. */
   grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
   gap: 1.5rem;
   margin: 0 !important;

@@ -1243,7 +1243,7 @@ close. Reach for these instead of bolded inline asides. Pick the type by intent:
   specifically want the "good news" framing.
 
 **Never add a custom title.** Docusaurus supports `:::note Requirements`, but
-`src/css/custom.scss` sets `[class^='admonitionHeading'] { display: none; }`, so
+`src/css/custom.css` sets `[class^='admonitionHeading'] { display: none; }`, so
 the title (and the default type label) never render.
 
 When the call-out needs a visible heading, put a **bold lead line** in the body
@@ -1370,7 +1370,7 @@ command, in its own section outside the tabs. In
 A `<TabItem>` holds code: code blocks, plus components that render as code, such
 as `<PackageManagerTabs>`. Leave plain paragraphs and lists out. The site styles
 the whole tab container as a code surface (`.tabs-container` in
-`src/css/custom.scss`), so plain prose inside it breaks:
+`src/css/custom.css`), so plain prose inside it breaks:
 
 - In light mode, body text renders in the page's dark text color on the dark
   code background, at about 2:1 contrast, well under the 4.5:1 that WCAG AA
@@ -1879,7 +1879,7 @@ every push to `main`:
 | Unit Tests (Search/Algolia, plugins) | `npm run test:search`, `test:plugins`                    |
 | E2E                                  | `cypress run` in Chrome for Testing, across 8 containers |
 | Cloudflare preview (same-repo PRs)   | `wrangler preview`, then a `cloudflare/preview` status   |
-| Run Algolia scraper (`main` only)    | `scrape-and-compare-algolia-index`                       |
+| Rebuild the Algolia index (`main`)   | `node scripts/search/build-algolia-index.mjs`            |
 
 Lint, typecheck, and unit tests install their own dependencies (restored from
 the `actions/setup-node` npm cache) and start immediately, without waiting on
@@ -1910,9 +1910,88 @@ Worker Preview named `pr-<number>` and posts a `cloudflare/preview` status whose
 `CLOUDFLARE_ACCOUNT_ID` secrets, so pull requests from forks skip it. Keep it,
 and its status, out of the branch protection set for the same reason.
 
+The `Rebuild the Algolia index` job replaces the `cypress_docs` search index
+on every push to `main`. It reads each page in a production build's
+`dist/sitemap.xml` with the selectors in `scripts/search/config.json`, stages
+the records in `cypress_docs_tmp`, and moves the staged index over the live one
+in one step.
+
+The repository is the source of truth for the index's configuration. Every
+rebuild applies the settings and synonyms in `scripts/search/config.json` and
+the query rules in `scripts/search/query-rules.json`, and the move replaces
+whatever the live index had. A rule or setting changed only in the Algolia
+dashboard is gone after the next merge, so make the change in those files.
+
+The job refuses to swap, leaving the live index alone, when the new record count
+falls below the live one by more than the larger of 5% and 1,000 records. After
+deleting a large section on purpose, run the rebuild once by hand with the drop
+allowed, when no `Rebuild the Algolia index` job is running. Every later run
+then compares against the smaller index, so the guard needs no lasting change:
+
+```bash
+npm run build
+ALGOLIA_APPLICATION_ID=R9KDA5FMJB ALGOLIA_API_KEY=<write key> \
+  ALGOLIA_ALLOW_INDEX_DROP=1 node scripts/search/build-algolia-index.mjs
+```
+
+`ALGOLIA_ACCEPTABLE_DELTA` and `ALGOLIA_ACCEPTABLE_DELTA_RATIO` tune the
+tolerance the same way. To preview the records for a change to the selectors,
+build the site and run
+`node scripts/search/build-algolia-index.mjs --dry-run --out records.json`.
+
+Rebuilds share one concurrency group so they never overlap, and a rebuild that
+queues cancels any rebuild already waiting. To keep the newest docs in search
+whichever rebuild runs last, `scripts/search/select-build.sh` picks the newest
+commit on `main` whose `Build` passed and whose `dist` artifact remains, which
+can be newer than the commit whose run is rebuilding, and the job indexes that
+commit's build with that commit's scripts. A run skips the rebuild, with a
+notice, when a newer commit passed its `Build` but its one-day artifact has
+expired, so re-running CI on an old commit never takes search back to that
+commit's docs. A rebuild cancelled while waiting leaves its commit's CI run
+marked cancelled even though every check passed.
+
+Production deploys through Cloudflare Workers Builds, outside this workflow, so
+the rebuild doesn't wait for it. For the few minutes a deploy takes, search can
+list a new page that doesn't load yet.
+
 One branch this workflow never sees is `automation/update-plugins-data`. GitHub
 raises no workflow run for an event caused by `GITHUB_TOKEN`, so the nightly
 pull request `update-plugins-data.yml` opens triggers nothing. That workflow
 typechecks, builds, and runs `plugins_list.cy.ts` itself before opening the pull
 request. Anything that would newly break on a change to
 `src/data/plugins-generated.json` belongs there, not only here.
+
+### Auto-approving low-risk pull requests
+
+`auto-approve-low-risk.yml` approves a pull request as `cypress-bot[bot]` when
+Cursor Bugbot grades it **Low Risk**, which satisfies the one approving review
+`main` requires. CI's required checks still have to pass before it merges. The
+workflow mirrors the one in `cypress-io/cypress`, and approves only when all of
+these hold:
+
+- The pull request comes from a branch in this repository, not a fork.
+- The author is a person with write or admin access. Bot-opened pull requests,
+  including the nightly plugins-data update, get a human review.
+- `cursor[bot]` raised the event by writing its summary, so a person editing the
+  description never triggers an approval.
+- The commit in the summary's "Reviewed by Cursor Bugbot for commit" footer is
+  the current head.
+- No changed file sits on a protected path: `.github/`, `.cursor/` (Bugbot's own
+  rules), `.claude/`, `.husky/`, `patches/`, `package.json`,
+  `package-lock.json`, `.npmrc`, `.node-version`, `docusaurus.config.js`, or
+  `wrangler.jsonc`. Bugbot grades content risk, and those paths change how pull
+  requests are reviewed, what CI installs, or how the site deploys.
+
+Every run also reconciles the bot's existing approval: a new commit, a grade
+other than **Low Risk**, or a protected path dismisses it.
+
+Two branch protection settings back this up. **Dismiss stale pull request
+approvals when new commits are pushed** clears a person's approval on a new
+push the same way the workflow clears its own. **Require review from Code
+Owners** makes `.github/` and `.cursor/` need a review from `@cypress-io/product`
+(see `.github/CODEOWNERS`), and the bot is never a code owner, so its approval
+can't satisfy that review.
+
+The workflow runs on `pull_request_target`, so GitHub runs it as it is on
+`main`. An edit to it takes effect only once merged, and can't be tested from
+its own pull request.
