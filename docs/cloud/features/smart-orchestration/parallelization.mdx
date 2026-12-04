@@ -43,7 +43,7 @@ different setup:
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | [`--parallel`](/app/references/command-line#cypress-run-parallel)                                   | Several CI machines                      | Cypress Cloud hands each machine its next spec, using [load balancing](/cloud/features/smart-orchestration/load-balancing) | Yes                 |
 | [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share: the specs sorted by path and dealt out in turn                                            | No                  |
-| [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Worker 0 hands each worker its next spec from a shared queue                                                               | No                  |
+| [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                                        | No                  |
 
 - `--parallel` suits recorded runs. Cypress Cloud hands out specs as machines
   become free and shows every machine's results in one run.

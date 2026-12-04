@@ -1172,7 +1172,7 @@ certificate itself:
 
 With [`cypress run --workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
 several Cypress processes run specs at once, and `workerIndex` tells them apart.
-Worker 0 coordinates the run, and the other workers count up from `1`.
+The workers count up from `0`.
 `workerIndex` is `null` when Cypress runs without `--workers`. Read it from the
 `config` passed to [`setupNodeEvents`](#setupNodeEvents) or from
 [`Cypress.config()`](/api/cypress-api/config) in a spec.

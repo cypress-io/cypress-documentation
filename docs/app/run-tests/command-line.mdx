@@ -756,28 +756,26 @@ CPU cores and memory runs several specs at once.
 cypress run --workers 4
 ```
 
-The first process, worker 0, coordinates the run. Worker 0 starts the other
-workers and hands out specs one at a time from a shared queue, in the order
-Cypress finds them, so each worker takes the next spec as soon as it finishes
-one. When every spec has run, worker 0 prints one combined result and `cypress
-run` exits with the combined [exit code](#Exit-code). Cypress starts no more
-workers than there are specs.
+Each worker takes the next spec as soon as it finishes one, in the order
+Cypress finds the specs. Cypress starts no more workers than there are specs.
 
 Each spec's output prints as one block when the spec finishes, so output from
 different workers never interleaves. Specs finish in a different order from run
-to run, and so do their output blocks.
+to run, and so do their output blocks. After the last spec, Cypress prints one
+summary table for the whole run and exits with the combined
+[exit code](#Exit-code).
 
 Keep these behaviors in mind when you run with `--workers`:
 
 - [`setupNodeEvents`](/app/references/configuration#setupNodeEvents) runs in
   every worker. The [`before:run`](/api/node-events/before-run-api) and
-  [`after:run`](/api/node-events/after-run-api) events fire once, in worker 0.
+  [`after:run`](/api/node-events/after-run-api) events fire once per run, not once per worker.
 - Each worker runs its own browser on its own port. A `--port` value applies to
-  worker 0, and the other workers each use a free port.
+  one worker, and the other workers each use a free port.
 - Each worker saves downloads to its own `worker-<n>` subfolder of the
   [`downloadsFolder`](/app/references/configuration#Downloads), so two specs
   that download a file with the same name don't overwrite each other.
-- In component testing, every worker uses worker 0's dev server.
+- In component testing, the workers share one dev server.
 - A plugin that writes files shared across specs can read
   [`workerIndex`](/app/references/configuration#workerIndex) to keep each
   worker's output apart.
