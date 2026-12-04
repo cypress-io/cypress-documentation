@@ -16,10 +16,11 @@ before it hands them back. The agent runs your specs with `cypress tap`, reads t
 failures, and fixes them, instead of leaving that work to you.
 
 Agents such as Claude Code on the web and Grok Build Cloud Agents (previously
-Cursor Cloud) run in a sandbox: an isolated container or virtual machine with no screen and no person to click
-through the Cypress App. [`cypress tap`](/app/tooling/cypress-tap) reads from a
-running Cypress App in open mode, so the sandbox has to run that app too. This
-page covers what the sandbox needs and how an agent starts a session on its own.
+Cursor Cloud) run in a sandbox: an isolated container or virtual machine with no
+screen and no person to click through the Cypress App.
+[`cypress tap`](/app/tooling/cypress-tap) reads from a running Cypress App in
+open mode, so the sandbox has to run that app too. This page covers what the
+sandbox needs and how an agent starts a session on its own.
 
 ## How Cypress and an AI agent share a sandbox
 
