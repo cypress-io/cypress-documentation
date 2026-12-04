@@ -276,14 +276,15 @@ If you relied on the pre-16 default of `10`, set `keystrokeDelay: 10` here or vi
 
 Cypress sets these values at startup, and the values are read-only: you can't change them in your Cypress configuration file. You can access the values with [`Cypress.config()`](/api/cypress-api/config). The `browsers` property is an exception: you can also modify `browsers` in [`setupNodeEvents`](#setupNodeEvents) to filter or add custom browsers.
 
-| Option                | Default         | Description                                                                                                                                                 |
-| --------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `arch`                | `os.arch()`     | The underlying OS CPU architecture. Common values are `x64`, `arm`, and `arm64`.                                                                            |
-| `browsers`            | `[]`            | A list of browsers found on your system. Cypress populates the list at startup. You can filter or extend the list in [`setupNodeEvents`](#setupNodeEvents). |
-| `isInteractive`       | `true`          | Whether Cypress is running in interactive mode (`cypress open`). Set to `false` during `cypress run`. See [Notes](#isInteractive) for usage.                |
-| `platform`            | `os.platform()` | The underlying OS platform name (e.g. `linux`, `darwin`, `win32`).                                                                                          |
-| `resolvedNodePath`    | `null`          | The path to the Node.js binary used for [`cy.task()`](/api/commands/task) commands. Set by Cypress at startup.                                              |
-| `resolvedNodeVersion` | `null`          | The version of Node.js used by Cypress. Set by Cypress at startup.                                                                                          |
+| Option                | Default         | Description                                                                                                                                                                                                                     |
+| --------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `arch`                | `os.arch()`     | The underlying OS CPU architecture. Common values are `x64`, `arm`, and `arm64`.                                                                                                                                                |
+| `browsers`            | `[]`            | A list of browsers found on your system. Cypress populates the list at startup. You can filter or extend the list in [`setupNodeEvents`](#setupNodeEvents).                                                                     |
+| `isInteractive`       | `true`          | Whether Cypress is running in interactive mode (`cypress open`). Set to `false` during `cypress run`. See [Notes](#isInteractive) for usage.                                                                                    |
+| `platform`            | `os.platform()` | The underlying OS platform name (e.g. `linux`, `darwin`, `win32`).                                                                                                                                                              |
+| `resolvedNodePath`    | `null`          | The path to the Node.js binary used for [`cy.task()`](/api/commands/task) commands. Set by Cypress at startup.                                                                                                                  |
+| `resolvedNodeVersion` | `null`          | The version of Node.js used by Cypress. Set by Cypress at startup.                                                                                                                                                              |
+| `workerIndex`         | `null`          | The index of the worker running this process with [`cypress run --workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), starting at `0`. Set to `null` without `--workers`. See [Notes](#workerIndex) for usage. |
 
 ### Experiments
 
@@ -1167,6 +1168,47 @@ certificate itself:
 
 :::
 
+### workerIndex
+
+With [`cypress run --workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+several Cypress processes run specs at once, and `workerIndex` tells them apart.
+Worker 0 coordinates the run, and the other workers count up from `1`.
+`workerIndex` is `null` when Cypress runs without `--workers`. Read it from the
+`config` passed to [`setupNodeEvents`](#setupNodeEvents) or from
+[`Cypress.config()`](/api/cypress-api/config) in a spec.
+
+Every worker runs `setupNodeEvents`, so a plugin that writes one file for the
+whole run would have several workers writing that file at once. Name the file
+after the worker instead:
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import path from 'path'
+```
+
+```ts
+const resultsFile = path.join(
+  'cypress',
+  'results',
+  `specs-${config.workerIndex ?? 0}.jsonl`
+)
+
+on('after:spec', (spec, results) => {
+  fs.mkdirSync(path.dirname(resultsFile), { recursive: true })
+  fs.appendFileSync(
+    resultsFile,
+    `${JSON.stringify({ spec: spec.relative, failures: results.stats.failures })}\n`
+  )
+})
+```
+
+:::
+
+Cypress keeps each worker's downloads apart on its own: each worker saves
+downloads to a `worker-<n>` subfolder of the [`downloadsFolder`](#Downloads).
+
 ### Test files not found when using `spec` parameter
 
 When using the `--spec <path or mask>` argument, make it relative to the
@@ -1206,6 +1248,7 @@ DEBUG=cypress:cli,cypress:data-context:sources:FileDataSource,cypress:data-conte
 
 | Version                                      | Changes                                                                                                                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [16.x.x](/app/references/changelog)          | Added `workerIndex` option.                                                                                                                                                     |
 | [16.1.0](/app/references/changelog#16-1-0)   | Added `trustedCertificates` option.                                                                                                                                             |
 | [16.0.0](/app/references/changelog#16-0-0)   | Added `forceHttp1` option.                                                                                                                                                      |
 | [16.0.0](/app/references/changelog#16-0-0)   | Updated `blockHosts`, `viewportHeight`, and `viewportWidth` to no longer be settable with `Cypress.config()` during test execution.                                             |

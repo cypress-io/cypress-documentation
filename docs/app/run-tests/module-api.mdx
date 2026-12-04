@@ -89,10 +89,12 @@ Just like the [Command Line options](/app/references/command-line) for
 | `reporter`                | _string_            | Specify a [Mocha reporter](/app/tooling/reporters)                                                                                                                                                           |
 | `reporterOptions`         | _object_            | Specify [Mocha reporter](/app/tooling/reporters) options                                                                                                                                                     |
 | `runnerUi`                | _boolean_           | Whether to display the Cypress Runner UI. Defaults to `false` when [Test Replay](/cloud/features/test-replay) is enabled. Otherwise defaults to `true`.                                                      |
+| `shard`                   | _string_            | [Run one share of the specs](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt), such as `'2/4'` for the 2nd of 4 machines                                                              |
 | `slowTestThreshold`       | _number_            | Time, in milliseconds, to consider a test "slow" during `cypress run`. A slow test displays in orange text in the default reporter.                                                                          |
 | `spec`                    | _string_            | Specify the specs to run, see examples below                                                                                                                                                                 |
 | `tag`                     | _string_            | Identify a run with a tag or tags                                                                                                                                                                            |
 | `testingType`             | _string_            | Specify the type of tests to execute; either `e2e` or `component`. Defaults to `e2e`                                                                                                                         |
+| `workers`                 | _number_            | [Run specs across this many Cypress processes](/app/references/command-line#cypress-run-workers-lt-n-gt) on this machine                                                                                     |
 
 ### Examples
 
@@ -376,6 +378,7 @@ node ./wrapper cypress run --browser chrome --config ...
 
 | Version                                      | Changes                                                 |
 | -------------------------------------------- | ------------------------------------------------------- |
+| [16.x.x](/app/references/changelog)          | Added `workers` and `shard` to run options.             |
 | [16.4.0](/app/references/changelog#16-4-0)   | Added `headless` to open options.                       |
 | [15.10.0](/app/references/changelog#15-10-0) | Added `expose` configuration option.                    |
 | [15.4.0](/app/references/changelog#15-4-0)   | Added `posixExitCodes` to run options.                  |

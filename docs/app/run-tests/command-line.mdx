@@ -253,8 +253,10 @@ cypress run [options]
 | `--reporter`, `-r`             | [Specify a Mocha reporter](#cypress-run-reporter-lt-reporter-gt)                                                                                                                              |
 | `--reporter-options`, `-o`     | [Specify Mocha reporter options](#cypress-run-reporter-lt-reporter-gt)                                                                                                                        |
 | `--runner-ui`                  | [Displays the Cypress Runner UI. Useful for when Test Replay is enabled and you would still like the Cypress Runner UI to be displayed for screenshots and video](#cypress-run-runner-ui)     |
+| `--shard`                      | [Run one share of the specs, such as `2/4` for the 2nd of 4 machines](#cypress-run-shard-lt-index-gt-lt-total-gt)                                                                             |
 | `--spec`, `-s`                 | [Specify the spec files to run](#cypress-run-spec-lt-spec-gt)                                                                                                                                 |
 | `--tag`, `-t`                  | [Identify a run with a tag or tags](#cypress-run-tag-lt-tag-gt)                                                                                                                               |
+| `--workers`                    | [Run specs across several Cypress processes on this machine](#cypress-run-workers-lt-n-gt)                                                                                                    |
 
 #### `cypress run --auto-cancel-after-failures <autoCancelAfterFailures>` {#auto-cancel-after-runs}
 
@@ -483,7 +485,9 @@ cypress run --record --parallel --group e2e-staging-specs
 ```
 
 Read our [parallelization](/cloud/features/smart-orchestration/parallelization)
-documentation to learn more.
+documentation to learn more. To run specs in parallel without Cypress Cloud, see
+[`--workers`](#cypress-run-workers-lt-n-gt) and
+[`--shard`](#cypress-run-shard-lt-index-gt-lt-total-gt).
 
 #### `cypress run --pass-with-no-tests` {#cypress-run-pass-with-no-tests}
 
@@ -591,6 +595,63 @@ cypress run --runner-ui
 
 Useful for when [Test Replay](/cloud/features/test-replay) is enabled and you would still like the Runner UI to be rendered for screenshots and video.
 
+#### `cypress run --shard <index>/<total>` {#cypress-run-shard-lt-index-gt-lt-total-gt}
+
+Runs one share of the specs, so several CI machines can split a suite without
+Cypress Cloud. Run the same command on every machine and change only the index,
+which counts from `1` up to the total.
+
+```shell
+cypress run --shard 1/3 # on the first machine
+cypress run --shard 2/3 # on the second machine
+cypress run --shard 3/3 # on the third machine
+```
+
+Every machine computes the same split from the spec list alone, so the machines
+never talk to each other. Cypress sorts the specs it finds by path and deals them
+out to the shards in turn. With six specs, `--shard 1/2` runs the 1st, 3rd, and
+5th specs by path, and `--shard 2/2` runs the 2nd, 4th, and 6th. Each shard gets
+the same number of specs, give or take one. Give every machine the same spec
+files and the same `--spec` value, so every machine starts from the same list.
+
+The run header shows a `Shard:` row with the share that machine runs, such as
+`1 of 2 (3 of 6 specs)`. When there are more shards than specs, a shard left with
+no specs passes.
+
+A CI matrix runs one shard per job. In GitHub Actions:
+
+```yaml title=".github/workflows/e2e.yml"
+jobs:
+  cypress-run:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Cypress run
+        uses: cypress-io/github-action@v7
+        with:
+          command: npx cypress run --shard ${{ matrix.shard }}/3
+```
+
+Add [`--workers`](#cypress-run-workers-lt-n-gt) to run each machine's share
+across several Cypress processes on that machine.
+
+```shell
+cypress run --shard 1/2 --workers 3
+```
+
+`--shard` can't be combined with [`--record`](#cypress-run-record-key-lt-record-key-gt).
+To split a recorded run across machines, run the same command on each machine
+with [`--parallel`](#cypress-run-parallel), and Cypress Cloud balances the specs
+across them. See
+[Choose how to run Cypress specs in parallel](/cloud/features/smart-orchestration/parallelization#Choose-how-to-run-Cypress-specs-in-parallel)
+to compare the options.
+
 #### `cypress run --spec <spec>` {#cypress-run-spec-lt-spec-gt}
 
 Run tests specifying a single test file to run instead of all tests. The spec
@@ -685,6 +746,65 @@ apart in Cypress Cloud.
 
 **App Quality Profiles**: If you use Cypress Cloud's [accessibility](/accessibility/get-started/introduction) and [UI Coverage reporting](/ui-coverage/get-started/introduction), you can map a run tag to [App Quality Profiles](/accessibility/configuration/profiles) to automatically apply different configuration settings for different types of runs.
 :::
+
+#### `cypress run --workers <n>` {#cypress-run-workers-lt-n-gt}
+
+Runs specs across `n` Cypress processes on this machine, so a machine with spare
+CPU cores and memory runs several specs at once.
+
+```shell
+cypress run --workers 4
+```
+
+The first process, worker 0, coordinates the run. Worker 0 starts the other
+workers and hands out specs one at a time from a shared queue, in the order
+Cypress finds them, so each worker takes the next spec as soon as it finishes
+one. When every spec has run, worker 0 prints one combined result and `cypress
+run` exits with the combined [exit code](#Exit-code). Cypress starts no more
+workers than there are specs.
+
+Each spec's output prints as one block when the spec finishes, so output from
+different workers never interleaves. Specs finish in a different order from run
+to run, and so do their output blocks.
+
+Keep these behaviors in mind when you run with `--workers`:
+
+- [`setupNodeEvents`](/app/references/configuration#setupNodeEvents) runs in
+  every worker. The [`before:run`](/api/node-events/before-run-api) and
+  [`after:run`](/api/node-events/after-run-api) events fire once, in worker 0.
+- Each worker runs its own browser on its own port. A `--port` value applies to
+  worker 0, and the other workers each use a free port.
+- Each worker saves downloads to its own `worker-<n>` subfolder of the
+  [`downloadsFolder`](/app/references/configuration#Downloads), so two specs
+  that download a file with the same name don't overwrite each other.
+- In component testing, every worker uses worker 0's dev server.
+- A plugin that writes files shared across specs can read
+  [`workerIndex`](/app/references/configuration#workerIndex) to keep each
+  worker's output apart.
+- When a worker exits before the run ends, Cypress prints a warning such as
+  `Worker 2 exited early (code 1); the other workers ran its share of the specs.`
+  and the other workers run the specs that worker would have run. When a worker
+  exits while it runs a spec, Cypress marks that spec as failed.
+
+Each worker is a full Cypress process with its own browser, so pick a count that
+the machine's CPU cores and memory can support. `n` must be a whole number of 1
+or more.
+
+With [`--record`](#cypress-run-record-key-lt-record-key-gt), every worker joins
+one [parallel](/cloud/features/smart-orchestration/parallelization) run in
+Cypress Cloud and gets its specs from Cloud, so `--parallel` isn't needed. In CI,
+the workers use your CI provider's build ID like any parallel run, so workers on
+several machines in the same build join the same run.
+
+```shell
+cypress run --record --workers 4
+```
+
+Combine `--workers` with [`--shard`](#cypress-run-shard-lt-index-gt-lt-total-gt)
+to split a suite across CI machines without Cypress Cloud and run each machine's
+share across several workers. See
+[Choose how to run Cypress specs in parallel](/cloud/features/smart-orchestration/parallelization#Choose-how-to-run-Cypress-specs-in-parallel)
+to compare the options.
 
 #### Exit code
 
@@ -1199,6 +1319,7 @@ and with Windows CMD and PowerShell terminal windows.
 
 | Version                                      | Changes                                                               |
 | -------------------------------------------- | --------------------------------------------------------------------- |
+| [16.x.x](/app/references/changelog)          | Added `--workers` and `--shard` flags to `cypress run`                |
 | [16.4.0](/app/references/changelog#16-4-0)   | Added `--headless` flag to `cypress open`                             |
 | [15.21.0](/app/references/changelog#15-21-0) | Added the `cypress tap` command                                       |
 | [15.11.0](/app/references/changelog#15-11-0) | Added `--pass-with-no-tests` flag to `cypress run`                    |
