@@ -1,6 +1,6 @@
 ---
 title: 'Cypress AI Skills'
-description: 'Cypress AI Skills teach AI coding agents like Cursor, Claude Code, and GitHub Copilot to write, review, explain, and debug Cypress tests using best practices.'
+description: 'Cypress AI Skills teach AI coding agents like Grok Build (previously Cursor), Claude Code, and GitHub Copilot to write, review, explain, and debug Cypress tests using best practices.'
 sidebar_label: Cypress AI Skills
 sidebar_position: 50
 slug: /app/tooling/ai-skills
@@ -32,7 +32,8 @@ With Cypress AI Skills, your AI agent can:
 - Behave consistently across your team, no matter who writes the prompt
 
 Skills work with any AI coding agent that supports skills or custom
-instructions, including Cursor, Claude Code, and GitHub Copilot. The skills are
+instructions, including Grok Build (previously Cursor), Claude Code, and GitHub
+Copilot. The skills are
 published in the open source
 [Cypress AI Toolkit](https://github.com/cypress-io/ai-toolkit).
 
@@ -128,7 +129,7 @@ bare pass or fail.
 The skill requires a Cypress version with access to cypress tap (`15.21.0` or later) and use of
 a browser supported by cypress tap, and a running `cypress open` session to attach to.
 To start that session inside a cloud agent such as Claude Code on the web or
-Cursor Cloud, see
+Grok Build Cloud Agents, see
 [Run Cypress in an AI agent sandbox](/app/tooling/cypress-agent-sandboxes).
 To start the session with no visible window, use
 [`cypress open --headless`](/app/references/command-line#cypress-open-headless).
@@ -222,7 +223,7 @@ Beyond what a generic AI agent knows, this skill:
 ## Install Cypress AI Skills
 
 Cypress skills work with any AI coding agent that supports custom instructions,
-including Cursor, Claude Code, GitHub Copilot, and others.
+including Grok Build, Claude Code, GitHub Copilot, and others.
 
 ### Install with the skills CLI
 
@@ -294,7 +295,8 @@ Installation steps vary by tool.
 2. Decide whether you want the skill installed globally or scoped to a single
    project.
 3. Copy it into your agent's skills location. Common locations:
-   - <Icon name="hexagon-nodes" /> **Cursor** (global): `~/.cursor/skills`
+   - <Icon name="hexagon-nodes" /> **Grok Build** (previously Cursor, global):
+     `~/.cursor/skills`
    - <Icon name="claude" /> **Claude Code** (project): `.claude/skills`
    - <Icon name="laptop-code" /> **Other tools**: check your tool's
      documentation for its skills or custom instructions directory.
