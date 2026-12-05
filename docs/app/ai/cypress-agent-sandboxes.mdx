@@ -1,6 +1,6 @@
 ---
 title: 'Run Cypress in an AI agent sandbox'
-description: 'Run Cypress in an AI agent sandbox such as Claude Code on the web or Cursor Cloud, so an AI agent can run specs and read the results on its own.'
+description: 'Run Cypress in an AI agent sandbox such as Claude Code on the web or Grok Build Cloud Agents (previously Cursor Cloud), so an AI agent can run specs and read the results on its own.'
 sidebar_label: 'Cypress in agent sandboxes'
 sidebar_position: 25
 slug: /app/tooling/cypress-agent-sandboxes
@@ -15,11 +15,12 @@ Run Cypress in your AI agent's sandbox, so the agent tests its own changes
 before it hands them back. The agent runs your specs with `cypress tap`, reads the
 failures, and fixes them, instead of leaving that work to you.
 
-Agents such as Claude Code on the web and Cursor Cloud run in a
-sandbox: an isolated container or virtual machine with no screen and no person to click
-through the Cypress App. [`cypress tap`](/app/tooling/cypress-tap) reads from a
-running Cypress App in open mode, so the sandbox has to run that app too. This
-page covers what the sandbox needs and how an agent starts a session on its own.
+Agents such as Claude Code on the web and Grok Build Cloud Agents (previously
+Cursor Cloud) run in a sandbox: an isolated container or virtual machine with no
+screen and no person to click through the Cypress App.
+[`cypress tap`](/app/tooling/cypress-tap) reads from a running Cypress App in
+open mode, so the sandbox has to run that app too. This page covers what the
+sandbox needs and how an agent starts a session on its own.
 
 ## How Cypress and an AI agent share a sandbox
 
@@ -233,7 +234,7 @@ way as passing `--browser`, so you set the browser once instead of on every
 command that starts Cypress. On the first launch of a project with no
 configuration file, pass `--browser`.
 
-## Configure Claude Code, Cursor, and other sandboxes
+## Configure Claude Code, Grok Build, and other sandboxes
 
 Expand your sandbox below for the setup it needs.
 
@@ -294,10 +295,11 @@ Expand your sandbox below for the setup it needs.
 
 </AccordionBlock>
 
-<AccordionBlock title="Cursor Cloud" icon={<Icon name="hexagon-nodes" />}>
+<AccordionBlock title="Grok Build Cloud Agents" icon={<Icon name="hexagon-nodes" />}>
 
-Cursor Cloud builds the environment from a Dockerfile and runs commands from
-`.cursor/environment.json`.
+Grok Build Cloud Agents (previously Cursor Cloud) build the environment from a
+Dockerfile and run commands from `.cursor/environment.json`. The configuration
+files keep their `.cursor` paths after the rename.
 
 ```dockerfile title=".cursor/Dockerfile"
 FROM cypress/browsers:<tag>

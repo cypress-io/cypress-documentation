@@ -1406,9 +1406,9 @@ Expand your sandbox below for the setup it needs.
 
 </AccordionBlock>
 
-<AccordionBlock title="Cursor Cloud" icon={<Icon name="hexagon-nodes" />}>
+<AccordionBlock title="Grok Build Cloud Agents" icon={<Icon name="hexagon-nodes" />}>
 
-Cursor Cloud builds the environment from a Dockerfile.
+Grok Build Cloud Agents build the environment from a Dockerfile.
 
 </AccordionBlock>
 ```
@@ -1416,7 +1416,7 @@ Cursor Cloud builds the environment from a Dockerfile.
 - Lead with a sentence outside the accordions that tells the reader to expand
   the one they use, and keep what every variation shares in prose above or
   below them rather than repeating it in each.
-- Title each accordion with the tool's name alone ("Cursor Cloud"); the section
+- Title each accordion with the tool's name alone ("Grok Build Cloud Agents"); the section
   heading above carries the context.
 - Leave a blank line after the opening tag and before the closing tag, as the
   existing pages do.
