@@ -57,7 +57,7 @@ different setup:
 `--workers` combines with either of the others. With `--shard`, each machine runs
 its share across several workers. With `--record`, every worker joins one
 parallel Cypress Cloud run, as if each worker were its own machine, so
-`--parallel` isn't needed:
+`--parallel` is optional:
 
 ```shell
 cypress run --record --workers 4
