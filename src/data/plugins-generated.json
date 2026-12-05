@@ -78,8 +78,8 @@
     },
     "@cypress/webpack-dev-server": {
       "npm": "@cypress/webpack-dev-server",
-      "version": "6.2.3",
-      "lastPublished": "2026-12-02T23:09:22.898Z",
+      "version": "6.2.4",
+      "lastPublished": "2026-12-04T20:44:47.461Z",
       "cypressVersion": ">=15.0.0"
     },
     "cypress-ai-vitals": {
@@ -316,9 +316,9 @@
     },
     "cypress-har-generator": {
       "npm": "@neuralegion/cypress-har-generator",
-      "version": "5.22.10",
-      "lastPublished": "2026-12-02T10:55:17.369Z",
-      "cypressVersion": ">=4.4.1 <12.12.0 || >=12.17.0"
+      "version": "6.0.0",
+      "lastPublished": "2026-12-03T14:34:47.385Z",
+      "cypressVersion": ">=15.10.0"
     },
     "cypress-intercept-formdata": {
       "npm": "cypress-intercept-formdata",
@@ -448,8 +448,8 @@
     },
     "allure-cypress": {
       "npm": "allure-cypress",
-      "version": "3.15.0",
-      "lastPublished": "2026-11-17T11:41:49.575Z",
+      "version": "3.16.0",
+      "lastPublished": "2026-12-04T15:03:44.209Z",
       "cypressVersion": ">=12.17.4"
     },
     "cypress-failed-log": {
@@ -505,8 +505,8 @@
     },
     "Applitools": {
       "npm": "@applitools/eyes-cypress",
-      "version": "3.67.2",
-      "lastPublished": "2026-12-01T11:36:22.042Z",
+      "version": "3.68.1",
+      "lastPublished": "2026-12-03T20:37:41.090Z",
       "cypressVersion": "^9.7"
     },
     "Argos": {
@@ -685,8 +685,8 @@
     },
     "Nx": {
       "npm": "@nx/cypress",
-      "version": "24.1.0",
-      "lastPublished": "2026-11-27T00:09:23.180Z",
+      "version": "24.1.1",
+      "lastPublished": "2026-12-03T22:52:05.242Z",
       "cypressVersion": ">= 13 < 17"
     },
     "cypress-real-events": {
