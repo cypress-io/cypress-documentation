@@ -1,0 +1,269 @@
+---
+title: 'Manage App Quality configuration with AI agents'
+description: 'Keep Run Checks, UI Coverage, and Cypress Accessibility configuration in your repository, with AI prompts that set thresholds from run history, fit checks to each run, and fix unstable selectors.'
+sidebar_label: App Quality Config with AI Agents
+sidebar_position: 50
+sidebar_custom_props: { 'new_label': true }
+---
+
+<ProductHeading product="cloud" />
+
+# Manage App Quality configuration with AI agents
+
+App Quality configuration decides what your Run Checks hold a run to and what
+UI Coverage and Cypress Accessibility report. Kept in your repository and sent
+with the [Runtime Configuration API](/cloud/features/runtime-configuration),
+the configuration changes in the same pull request as the code it measures, and
+an AI agent can draft each change for a person to review: thresholds based on
+your project's run history, checks fitted to the specs a run was assigned, and
+fixes for selectors that nobody can trace back to the code.
+
+The prompts on this page cover setting the configuration up, adapting it per
+run, and keeping it accurate as your application changes.
+
+## Split App Quality configuration work between scripts and agents
+
+The work divides into two kinds, and each kind runs in a different place:
+
+- Deterministic steps run on every CI run. Cypress Cloud validates the
+  configuration against its schema and rejects an invalid one with a `412`
+  response, so a bad edit fails the run instead of applying the wrong bar. A
+  script in CI can adjust the configuration for the run in front of it, and Run
+  Checks evaluate the result. The same input always produces the same outcome.
+- Judgment runs at pull request time. An agent reads results through
+  [Cloud MCP](/cloud/integrations/cloud-mcp) and the
+  [Cloud CLI](/cloud/integrations/cloud-cli), drafts a configuration change,
+  and opens a pull request. A person reviews it like any other code before any
+  run uses it.
+
+Keep agents out of the CI path itself. An agent that rewrites configuration
+during each run makes results hard to reproduce, adds cost to every run, and
+skips the review step that makes repository configuration worth having.
+
+Every prompt below starts by pointing the agent at the current documentation,
+since configuration options change over time and an agent's built-in knowledge
+of them can be out of date.
+
+## Move App Quality configuration into your repository
+
+Start from the configuration your project already uses, so the first runtime
+configuration matches what your reports show today.
+
+<CopyPrompt
+  defaultCollapsed
+  title="Move App Quality configuration into the repository"
+  subtext="A reviewed config file in your repo and a before:run handler that sends it with every recorded run."
+  prompt={`Read these pages first:
+- https://docs.cypress.io/cloud/features/runtime-configuration.md
+- https://docs.cypress.io/cloud/integrations/cloud-cli.md
+
+Then move this project's App Quality configuration into the repository:
+
+1. Get the project's current configuration with \`cy-cloud app-quality config get --projectId <projectId>\` and save it as app-quality.config.json at the repository root.
+2. Add a before:run handler to the Cypress configuration that sends the file to the Runtime Configuration API, with schemaVersions set, as the docs show. Fail the run on any error response.
+3. If the project or a plugin already handles before:run, combine the handlers instead of replacing one.
+4. Show me the diff before applying it, and list anything you weren't sure about.`}
+   >
+
+### Move App Quality configuration into the repository
+
+</CopyPrompt>
+
+## Set Run Check thresholds from your project's run history
+
+A threshold set from memory is either too loose to catch anything or too tight
+to pass. Recent runs on your main branch show where the scores and counts
+actually sit.
+
+<CopyPrompt
+  defaultCollapsed
+  title="Set Run Check thresholds from run history"
+  subtext="Thresholds based on how your main branch actually performs, each with its reasoning recorded in the config."
+  prompt={`Read https://docs.cypress.io/cloud/features/checks.md first.
+
+Using Cypress Cloud, look at the last 30 recorded runs on main for this project. For each run, collect the failed test count, flaky test count, accessibility score, and UI Coverage score.
+
+Then propose Run Checks for app-quality.config.json:
+
+- Set each threshold so the recent runs would have passed, with a small margin, and flag any metric whose values vary too much to gate on.
+- Record the reasoning and the numbers behind each threshold in the assertion's comment.
+- Leave out assertions for metrics this project doesn't report.
+
+Show me a table of the metrics and the proposed thresholds before you edit the file.`}
+
+>
+
+### Set Run Check thresholds from run history
+
+</CopyPrompt>
+
+To tighten the bar over time, run the same prompt again after a few weeks and
+ask the agent to raise any threshold that recent runs clear easily.
+
+## Fit App Quality configuration to the specs each run is assigned
+
+When CI selects specs per pull request, such as with test impact analysis or a
+changed-files rule, a configuration written for the full suite measures views
+and specs the run never touched. A run that only visits checkout scores well
+below a UI Coverage floor set for the whole application.
+
+A script in CI fixes this deterministically: it reads the run's spec list,
+adjusts the configuration, and passes the result to the `before:run` handler.
+Have an agent write and test the script once, then let the script run on every
+build.
+
+<CopyPrompt
+  defaultCollapsed
+  title="Write a script that fits checks to the assigned specs"
+  subtext="A tested script that narrows thresholds, view assertions, and exclusions to the specs a run was assigned."
+  prompt={`Read these pages first:
+- https://docs.cypress.io/cloud/features/runtime-configuration.md
+- https://docs.cypress.io/cloud/features/checks.md
+
+Write a script for this repository that takes the list of spec files CI assigned to a run and produces the App Quality configuration for that run from app-quality.config.json:
+
+- Narrow view assertions with viewMatch to the views those specs visit. Use the spec-to-view mapping you find in this repository, and ask me if there isn't one.
+- Scale or skip assertions that only make sense for the full suite, such as run-level UI Coverage scores.
+- Keep exclusions that apply to the selected specs and drop the rest.
+- Return the full configuration unchanged when the run has every spec.
+
+The script must be deterministic: no network calls and no AI at runtime. Add unit tests for a full run, a partial run, and a run with no matching views, then wire the script into the before:run handler.`}
+
+>
+
+### Write a script that fits checks to the assigned specs
+
+</CopyPrompt>
+
+Branches work the same way. Try a stricter check on a branch by changing the
+file there, and the change reaches the project's other branches only once the
+pull request merges.
+
+## Fix unstable selectors in UI Coverage and Cypress Accessibility
+
+A selector nobody can trace back to the code, such as a hashed class name or a
+position in the DOM, makes a report harder to act on for people and agents
+alike. The fix depends on the cause:
+
+| What the report shows                                              | UI Coverage fix                                                                                                           | Cypress Accessibility fix                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A generated value, such as `:r17:` or a hashed class, in selectors | [`attributeFilters`](/ui-coverage/configuration/attributefilters)                                                         | [`attributeFilters`](/accessibility/configuration/attributefilters)           |
+| A descriptive attribute exists but isn't used                      | [`significantAttributes`](/ui-coverage/configuration/significantattributes)                                               | [`significantAttributes`](/accessibility/configuration/significantattributes) |
+| No stable attribute at all, so the selector is structural          | Add a test attribute such as `data-cy` in the source                                                                      | Add a test attribute such as `data-cy` in the source                          |
+| Many repeated controls, each listed as its own element             | [Element grouping](/ui-coverage/core-concepts/element-grouping), with `elementGroups` or `data-cy-ui-group` in the markup | UI Coverage only                                                              |
+| One element changes identity between snapshots                     | [`elements`](/ui-coverage/configuration/elements)                                                                         | [`attributeFilters`](/accessibility/configuration/attributefilters)           |
+| A selector doesn't say which component or team owns the element    | [`significantAttributes`](/ui-coverage/configuration/significantattributes) with a component attribute                    | [Component identification](/accessibility/configuration/components)           |
+
+Prefer a change to the source, such as a test attribute or a component
+attribute, when your team owns the markup, since it fixes identity for every
+tool that reads the DOM. Use configuration when the markup belongs to another
+team or a third party.
+
+<CopyPrompt
+  defaultCollapsed
+  title="Fix unstable UI Coverage element identity"
+  subtext="Configuration or markup changes that turn generated and structural selectors into names your team recognizes."
+  prompt={`Read these pages first:
+- https://docs.cypress.io/ui-coverage/core-concepts/element-identification.md
+- https://docs.cypress.io/ui-coverage/core-concepts/element-grouping.md
+- https://docs.cypress.io/ui-coverage/configuration/overview.md
+
+Using Cypress Cloud, list the untested elements in the latest UI Coverage report for main. Find selectors that are generated, structural, or repeated, and for each one decide on a fix:
+
+- Generated values: an attributeFilters rule.
+- A descriptive attribute the app already renders: significantAttributes.
+- Repeated controls: element grouping, with elementGroups or a data-cy-ui-group attribute in the markup.
+- No stable attribute: a data-cy attribute in the component that renders it.
+
+Prefer markup changes in code this repository owns. Group the findings by fix, show the proposed changes to app-quality.config.json and the source, and explain each one before applying anything.`}
+
+>
+
+### Fix unstable UI Coverage element identity
+
+</CopyPrompt>
+
+<CopyPrompt
+  defaultCollapsed
+  title="Fix unrecognizable Cypress Accessibility selectors"
+  subtext="Violation selectors that name the component and owner, so each finding points straight at the code."
+  prompt={`Read these pages first:
+- https://docs.cypress.io/accessibility/core-concepts/element-identification.md
+- https://docs.cypress.io/accessibility/configuration/components.md
+- https://docs.cypress.io/accessibility/configuration/overview.md
+
+Using Cypress Cloud, list the failing elements in the latest Cypress Accessibility report for main. Find selectors that don't identify which component rendered the element, or that contain generated values.
+
+For each one, propose a fix:
+
+- Generated values: an attributeFilters rule.
+- A descriptive attribute the app already renders: significantAttributes.
+- Missing component context: componentAttributes, plus a data-cy-component attribute on the component's container in code this repository owns.
+
+Show the proposed changes to app-quality.config.json and the source, and explain each one before applying anything.`}
+
+>
+
+### Fix unrecognizable Cypress Accessibility selectors
+
+</CopyPrompt>
+
+## Monitor App Quality configuration for drift
+
+Configuration drifts as the application changes: new routes appear that no
+`views` pattern covers, filters keep matching elements that no longer exist,
+and thresholds stop meaning anything. A scheduled audit catches drift before it
+shows up as a confusing report. Run the prompt below on a schedule, such as a
+weekly CI job or your agent's scheduler, and have it open a pull request only
+when it finds something.
+
+<CopyPrompt
+  defaultCollapsed
+  title="Audit App Quality configuration for drift"
+  subtext="A weekly pull request that keeps views, filters, identity rules, and thresholds in step with your app."
+  prompt={`Read these pages first:
+- https://docs.cypress.io/cloud/features/runtime-configuration.md
+- https://docs.cypress.io/cloud/features/checks.md
+- https://docs.cypress.io/ui-coverage/configuration/overview.md
+- https://docs.cypress.io/accessibility/configuration/overview.md
+
+Compare app-quality.config.json with the last two weeks of recorded runs on main in Cypress Cloud, and check for:
+
+1. New URLs in the UI Coverage and Cypress Accessibility reports that no views pattern collapses, such as IDs in paths.
+2. Filters and ignore rules that no longer match anything in recent reports.
+3. Generated, structural, or unrecognizable selectors that appeared since the last audit.
+4. Run Checks that always pass by a wide margin, or that flip between passing and failing.
+
+For each finding, propose a change. Fix selector problems with element grouping, significantAttributes, attributeFilters, or component identification, following the docs, and prefer markup changes in code this repository owns. If you find nothing, say so and stop. Otherwise open one pull request with every change and a short explanation of each.`}
+
+>
+
+### Audit App Quality configuration for drift
+
+</CopyPrompt>
+
+## Keep an agent's App Quality configuration knowledge current
+
+If your team keeps instructions for its agents, such as a `CLAUDE.md` file, a
+rules file, or a skill, add a rule that sends the agent to the documentation
+before it touches the configuration. Configuration options and schema versions
+change, and an agent working from what it learned earlier can write options
+that no longer validate.
+
+<CopyPrompt
+  title="App Quality configuration rule for agents"
+  subtext="Agents read the current docs and the schema version before changing your configuration."
+  prompt={`Before you change app-quality.config.json, read https://docs.cypress.io/cloud/features/runtime-configuration.md and the configuration reference for every option you touch. Treat what you already know about App Quality configuration as possibly out of date. Set schemaVersions to the version the configuration is written for, as that page explains, and explain each change in the pull request.`}
+/>
+
+## See also
+
+- [Runtime Configuration API](/cloud/features/runtime-configuration) - send a
+  run its own App Quality configuration from `before:run`
+- [Run Checks](/cloud/features/checks) - assertion types, `viewMatch`, and
+  scoping checks to branches and tags
+- [Cloud MCP](/cloud/integrations/cloud-mcp) - the run data an agent reads
+- [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) -
+  read a project's App Quality configuration
+- [Work with AI agents in UI Coverage](/ui-coverage/work-with-ai-agents)
+- [Work with AI agents in Cypress Accessibility](/accessibility/work-with-ai-agents)
