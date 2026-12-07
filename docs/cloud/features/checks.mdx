@@ -27,16 +27,13 @@ Run Checks don't change how your tests run or how Cypress Cloud generates report
 
 />
 
-### Early Access notes
-
-Run Checks have launched as **Early Access** with a **gradual rollout** starting November 5, 2026. There are no limitations on usage and we expect no breaking changes, but Checks do not yet flow into all the usual places your Cypress test results appear, as outlined below. If a feature is not active yet that you are interested in, please reach out to your usual Cypress point of contact. We appreciate feedback and requests.
+### Where Run Check results appear
 
 Check results appear on the run's page, in its **Properties** tab, in the
-project's runs list, and through the [Results API](#Using-check-results-in-CI)
-(`getCheckResults()`). Support in [Cypress Cloud webhooks](/cloud/integrations/webhooks)
-is planned soon.
+project's runs list, through the [Results API](#Using-check-results-in-CI)
+(`getCheckResults()`), and in [Cypress Cloud webhooks](#Receive-check-results-in-webhooks).
 
-Run Checks are **not** yet included in automated [Slack](/cloud/integrations/slack) notifications or [GitHub](/cloud/integrations/github#Pull-request-comments) pull request comments, and they don't push to GitHub status checks automatically. To report them as commit statuses today, follow [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
+Run Checks are not included in automated [Slack](/cloud/integrations/slack) notifications or [GitHub](/cloud/integrations/github#Pull-request-comments) pull request comments, and they don't push to GitHub status checks automatically. To report them as commit statuses, follow [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
 
 ## Defining Run Checks
 
@@ -284,7 +281,7 @@ Keep these behaviors in mind when designing checks:
 
 ## Using check results in CI
 
-To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers). During Early Access, `getCheckResults()` is the supported way to access these results in CI, and matches how many teams already access UI Coverage or Cypress Accessibility results. Cypress Cloud CLI and MCP support are planned.
+To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers). `getCheckResults()` matches how many teams already access UI Coverage or Cypress Accessibility results.
 
 Run `getCheckResults()` in the same CI job that recorded the run, after `cypress run --record`:
 
