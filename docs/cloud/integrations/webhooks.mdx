@@ -340,6 +340,7 @@ following fields:
 | `ciPullRequestUrl`  | `string` \| `null` | Link to the pull request, when available.                                                                      |
 | `tags`              | `string[]`         | The tags the run was recorded with (sorted).                                                                   |
 | `groups`            | `string[]`         | The run groups (sorted).                                                                                       |
+| `checks`            | `object`           | The run's [Run Check results](#Run-Check-results-in-webhook-payloads).                                         |
 
 :::caution
 
@@ -402,6 +403,7 @@ Sent when a run's Accessibility report finishes processing.
 | `completedAt`  | `string` \| `null` | ISO 8601 timestamp when the run finished.                                         |
 | `commitSha`    | `string` \| `null` | The commit SHA the run was recorded against.                                      |
 | `commitBranch` | `string` \| `null` | The branch name.                                                                  |
+| `checks`       | `object`           | The run's [Run Check results](#Run-Check-results-in-webhook-payloads).            |
 
 `accessibility` object:
 
@@ -480,6 +482,7 @@ Sent when a run's UI Coverage report finishes processing.
 | `completedAt`  | `string` \| `null` | ISO 8601 timestamp when the run finished.                                         |
 | `commitSha`    | `string` \| `null` | The commit SHA the run was recorded against.                                      |
 | `commitBranch` | `string` \| `null` | The branch name.                                                                  |
+| `checks`       | `object`           | The run's [Run Check results](#Run-Check-results-in-webhook-payloads).            |
 
 `uiCoverage` object:
 
@@ -698,6 +701,102 @@ Keep these behaviors in mind when handling the event:
 ```
 </details>
 
+</details>
+
+### Run Check results in webhook payloads
+
+The `run.completed`, `run.accessibility.completed`, `run.uiCoverage.completed`,
+and `run.allSettled` payloads include a top-level `checks` object with the run's
+[Run Check](/cloud/features/checks) results, the same results the run shows in
+Cypress Cloud. A webhook handler can act on them directly, for example to gate a
+deploy or post a pull request status, without calling
+[`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI) from CI.
+Cypress Cloud leaves `checks` out of the payload when it has no stored check
+results for the run.
+
+Each event carries the results as they stand when it's sent:
+
+- `run.completed` is sent once test results are in, usually before the run's
+  Accessibility and UI Coverage reports finish processing. Checks with
+  `accessibility.*` or `uiCoverage.*` assertions are often still `pending` or
+  `failing` in this payload, and `checks.status` is `processing`.
+- `run.accessibility.completed` and `run.uiCoverage.completed` carry that
+  report's assertions in their final state.
+- `run.allSettled` carries every assertion in its final state. Subscribe to it
+  when one delivery should hold the run's final check results.
+
+`checks` object:
+
+| Field    | Type       | Description                                                                                                          |
+| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `checks` | `object[]` | One entry per check, described below.                                                                                |
+| `status` | `string`   | How far evaluation has got: `processing` while any check waits on data, `processed`, `not-configured`, or `errored`. |
+
+Each entry in `checks`:
+
+| Field              | Type       | Description                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assertionResults` | `object[]` | One entry per assertion in the check, described below.                                                                                                                                                                                                                                                                      |
+| `name`             | `string`   | The check's `name` from your configuration.                                                                                                                                                                                                                                                                                 |
+| `status`           | `string`   | `passed`, `failed`, `failing`, `pending`, `errored`, or `not-applicable`. A check is `failing` when an assertion already failed while others still wait on report data; a failed assertion never passes later, so the check ends `failed`. A check is `not-applicable` when its `include` and `exclude` rules skip the run. |
+
+Each entry in `assertionResults`:
+
+| Field        | Type               | Description                                                                                                                                                                                                                                                                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `comparison` | `string`           | `atLeast` for a `.min` assertion, `atMost` for a `.max` assertion.                                                                                                                                                                                                                                                  |
+| `filter`     | `object` \| `null` | The assertion's scope: `entity` (`view` or `spec`), `pattern` as configured, and `label`, the pattern written for display. `null` when the assertion measures the whole run.                                                                                                                                        |
+| `matched`    | `object` \| `null` | What the assertion measured, or `null` until it's measured. `entity` (`view` or `test`) and `count` give what it covered. With `mode` `total`, `measuredValue` is the one value held to the threshold. With `mode` `each`, every view is held to the threshold on its own, and `failedCount` is how many missed it. |
+| `status`     | `string`           | `passed`, `failed`, `pending`, `errored`, or `unavailable`. An assertion is `unavailable` when the run has no data for it, for example because the run has no Accessibility report.                                                                                                                                 |
+| `threshold`  | `number`           | The assertion's configured `value`.                                                                                                                                                                                                                                                                                 |
+| `type`       | `string`           | The [assertion type](/cloud/features/checks#Assertion-types), such as `run.failedTests.max` or `accessibility.score.min`.                                                                                                                                                                                           |
+| `unit`       | `string`           | `percent` for a score, `count` for a count.                                                                                                                                                                                                                                                                         |
+
+Cypress may add more status values, so handle values you don't recognize.
+
+<details>
+<summary>Example <code>checks</code> object</summary>
+```json
+{
+  "status": "processed",
+  "checks": [
+    {
+      "name": "Quality gate",
+      "status": "failed",
+      "assertionResults": [
+        {
+          "type": "run.failedTests.max",
+          "status": "passed",
+          "threshold": 0,
+          "comparison": "atMost",
+          "unit": "count",
+          "filter": null,
+          "matched": {
+            "entity": "test",
+            "count": 24,
+            "mode": "total",
+            "measuredValue": 0
+          }
+        },
+        {
+          "type": "accessibility.score.min",
+          "status": "failed",
+          "threshold": 95,
+          "comparison": "atLeast",
+          "unit": "percent",
+          "filter": null,
+          "matched": {
+            "entity": "view",
+            "count": 12,
+            "mode": "total",
+            "measuredValue": 91
+          }
+        }
+      ]
+    }
+  ]
+}
+```
 </details>
 
 ## Verify webhook signatures

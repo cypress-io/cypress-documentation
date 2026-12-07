@@ -324,6 +324,10 @@ const results = await getCheckResults({
 
 To post each applicable check as a GitHub commit status and make it a required status check on the pull request, see [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
 
+## Receive check results in webhooks
+
+[Webhooks](/cloud/integrations/webhooks) also deliver check results to your own endpoint, so a handler can act on them without a CI step. The `run.completed`, `run.accessibility.completed`, `run.uiCoverage.completed`, and `run.allSettled` payloads include a `checks` object with each check's status and each assertion's threshold, status, and measured value. Subscribe to `run.allSettled` for results that include the final Cypress Accessibility and UI Coverage assertions. See [Run Check results in webhook payloads](/cloud/integrations/webhooks#Run-Check-results-in-webhook-payloads) for the fields.
+
 ## See also
 
 - [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github)
