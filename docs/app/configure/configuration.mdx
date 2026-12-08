@@ -1172,8 +1172,8 @@ certificate itself:
 
 With [`cypress run --workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
 several Cypress processes run specs at once, and `workerIndex` tells them apart.
-The workers count up from `0`.
-`workerIndex` is `null` when Cypress runs without `--workers`. Read it from the
+`workerIndex` counts up from `0`, and is `null` when Cypress runs without
+`--workers`. Read `workerIndex` from the
 `config` passed to [`setupNodeEvents`](#setupNodeEvents) or from
 [`Cypress.config()`](/api/cypress-api/config) in a spec.
 
@@ -1206,8 +1206,8 @@ on('after:spec', (spec, results) => {
 
 :::
 
-Cypress keeps each worker's downloads apart on its own: each worker saves
-downloads to a `worker-<n>` subfolder of the [`downloadsFolder`](#Downloads).
+Downloads need no plugin code: each worker saves downloads to its own
+`worker-<n>` subfolder of the [`downloadsFolder`](#Downloads).
 
 ### Test files not found when using `spec` parameter
 
