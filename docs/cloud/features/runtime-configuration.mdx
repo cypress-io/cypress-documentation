@@ -104,12 +104,13 @@ expires. Fix the configuration and record a new run.
 
 ### Combine with an existing `before:run` handler
 
-Cypress keeps one handler per event, so a second `on('before:run')` in your
-configuration replaces the first. If your project or a plugin already handles
-`before:run`, call both from a single handler, or register them through a
-package such as
-[`cypress-on-fix`](https://github.com/bahmutov/cypress-on-fix), which runs
-every handler registered for an event.
+Cypress runs every `before:run` handler in the order you
+[registered them](/api/node-events/overview#Register-the-same-Node-event-more-than-once),
+so this handler can sit alongside one your project or a plugin already
+registers. A handler that throws stops the handlers registered after it, so
+register this one first if another handler might throw. On Cypress versions
+before 16.3.0, only the last registered handler runs: call both from a single
+handler instead.
 
 ## Request body
 
