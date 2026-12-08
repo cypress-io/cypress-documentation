@@ -281,7 +281,7 @@ Keep these behaviors in mind when designing checks:
 
 ## Using check results in CI
 
-To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers). `getCheckResults()` matches how many teams already access UI Coverage or Cypress Accessibility results.
+To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers).
 
 Run `getCheckResults()` in the same CI job that recorded the run, after `cypress run --record`:
 

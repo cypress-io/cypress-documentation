@@ -48,6 +48,7 @@ import AppQualityRuntimeConfigNote from '@site/docs/partials/_app-quality-runtim
 import Profiles from '@site/docs/partials/_profiles.mdx'
 import ReportRunChecksGithub from '@site/docs/partials/_report-run-checks-github.mdx'
 import RecordKeyEnvVar from '@site/docs/partials/_record-key-env-var.mdx'
+import AppQualityConfigSourceMessages from '@site/docs/partials/_app-quality-config-source-messages.mdx'
 import ScrollToVsScrollIntoView from '@site/docs/partials/_scrollto-vs-scrollintoview.mdx'
 import SignificantAttributesValidation from '@site/docs/partials/_significantattributes-validation.mdx'
 import SitemapScanExample from '@site/docs/partials/_sitemap-scan-example.mdx'
@@ -263,6 +264,7 @@ export default {
   Profiles,
   ReportRunChecksGithub,
   RecordKeyEnvVar,
+  AppQualityConfigSourceMessages,
   ScrollToVsScrollIntoView,
   SignificantAttributesValidation,
   SitemapScanExample,

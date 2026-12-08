@@ -29,7 +29,7 @@ that run. Cypress Cloud doesn't merge the two, so send the complete
 configuration you want the run to use. UI Coverage, Cypress Accessibility, and
 Run Checks all use it to process the run.
 
-## Endpoint
+## Runtime Configuration API endpoint
 
 ```text
 POST https://api.cypress.io/runs/config
@@ -91,6 +91,8 @@ on('before:run', async (details) => {
 example reads the record key from the `CYPRESS_RECORD_KEY` environment
 variable. Import `fs` from `node:fs` at the top of your configuration file.
 
+<RecordKeyEnvVar />
+
 :::caution
 
 **A rejected configuration leaves an empty run**
@@ -110,30 +112,30 @@ so this handler can sit alongside one your project or a plugin already
 registers. A handler that throws stops the handlers registered after it, so
 register this one first if another handler might throw.
 
-## Request body
+## Runtime Configuration API request body
 
 The request body is JSON. `projectId`, `recordKey`, and `config` are always
 required, and **exactly one** of `runUrl` or `runNumber` identifies the run.
 
-| Property         | Type     | Required    | Description                                                                                                                                                                      |
-| ---------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`         | `object` | Yes         | The configuration for the run. Put the App Quality configuration under `appQuality`, written the same way as in the [App Quality editor](/accessibility/configuration/overview). |
-| `projectId`      | `string` | Yes         | The [project ID](/cloud/account-management/projects#Project-ID) of the run.                                                                                                      |
-| `recordKey`      | `string` | Yes         | A valid [record key](/cloud/account-management/projects#Record-key) for the project.                                                                                             |
-| `runNumber`      | `number` | Conditional | The run's sequential number within the project. Provide this **or** `runUrl`.                                                                                                    |
-| `runUrl`         | `string` | Conditional | The Cypress Cloud run URL (Cypress prints this when a run starts). Provide this **or** `runNumber`.                                                                              |
-| `schemaVersions` | `object` | No          | The schema version to validate each area against, such as `{ "appQuality": "0.1" }`. Each area without a version is validated against the latest. See [Validation](#Validation). |
+| Property         | Type     | Required    | Description                                                                                                                                                                                                                      |
+| ---------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`         | `object` | Yes         | The configuration for the run. Put the App Quality configuration under `appQuality`, written the same way as in the [App Quality editor](/accessibility/configuration/overview).                                                 |
+| `projectId`      | `string` | Yes         | The [project ID](/cloud/account-management/projects#Project-ID) of the run.                                                                                                                                                      |
+| `recordKey`      | `string` | Yes         | A valid [record key](/cloud/account-management/projects#Record-key) for the project.                                                                                                                                             |
+| `runNumber`      | `number` | Conditional | The run's sequential number within the project. Provide this **or** `runUrl`.                                                                                                                                                    |
+| `runUrl`         | `string` | Conditional | The Cypress Cloud run URL (Cypress prints this when a run starts). Provide this **or** `runNumber`.                                                                                                                              |
+| `schemaVersions` | `object` | No          | The schema version to validate each area against, such as `{ "appQuality": "0.1" }`. Each area without a version is validated against the latest. See [schema validation](#Validate-a-runtime-configuration-against-the-schema). |
 
 `config` can be up to 1 MB of JSON.
 
-#### Example: `curl`
+### Send a runtime configuration with curl
 
 ```shell
 curl -X POST https://api.cypress.io/runs/config \
   -H 'Content-Type: application/json' \
   -d '{
     "projectId": "abc123",
-    "recordKey": "f858a2bc-b469-4e48-be67-0876339ee7e1",
+    "recordKey": "<your-record-key>",
     "runUrl": "https://cloud.cypress.io/projects/abc123/runs/42",
     "config": {
       "appQuality": {
@@ -162,7 +164,7 @@ A run uses the first configuration it receives:
   records with a different `--config-file`, or as component tests when the
   handler is only under `e2e`, needs the handler added there too.
 
-## Validation
+## Validate a runtime configuration against the schema
 
 Cypress Cloud validates `config.appQuality` against the App Quality schema for
 its version. Keys that aren't part of the App Quality configuration are
@@ -192,7 +194,7 @@ Set `schemaVersions` to the version your configuration is written for. Without
 it, Cypress Cloud validates against the latest schema, so a configuration that
 passes today can start failing when a newer schema changes an option it uses.
 
-## Responses
+## Runtime Configuration API response codes
 
 The status code and, for an error, the `code` field of the JSON body describe
 the result.
@@ -205,7 +207,7 @@ the result.
 | `401`  | `INVALID_RECORD_KEY`                                                                                | The record key isn't valid for the project.                                                                                                                                |
 | `404`  | `RUN_NOT_FOUND`                                                                                     | No run matches `runUrl` or `runNumber`. When the body includes `"retryable": true`, Cypress Cloud may still be creating the run, so retry the request after a few seconds. |
 | `409`  | `RUN_CONFIG_PINNED`                                                                                 | The run already uses a different configuration, either the project configuration or one sent earlier. See [One configuration per run](#One-configuration-per-run).         |
-| `412`  | `RUN_CONFIG_INVALID`                                                                                | The configuration doesn't match the schema. See [Validation](#Validation).                                                                                                 |
+| `412`  | `RUN_CONFIG_INVALID`                                                                                | The configuration doesn't match the schema. See [schema validation](#Validate-a-runtime-configuration-against-the-schema).                                                 |
 | `413`  | `RUN_CONFIG_TOO_LARGE`                                                                              | `config` is larger than 1 MB.                                                                                                                                              |
 | `422`  | `INVALID_RUN_URL`, `RUN_URL_PROJECT_MISMATCH`                                                       | `runUrl` has no run number, or it belongs to a different project than `projectId`.                                                                                         |
 | `500`  | `RECORDING_SERVICE_UNAVAILABLE`                                                                     | Cypress Cloud couldn't process the request. Retry it.                                                                                                                      |

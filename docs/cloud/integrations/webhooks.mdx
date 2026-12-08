@@ -716,7 +716,7 @@ results for the run.
 
 Each event carries the results as they stand when it's sent:
 
-- `run.completed` is sent once test results are in, usually before the run's
+- Cypress Cloud sends `run.completed` once test results are in, usually before the run's
   Accessibility and UI Coverage reports finish processing. Checks with
   `accessibility.*` or `uiCoverage.*` assertions are often still `pending` or
   `failing` in this payload, and `checks.status` is `processing`.
@@ -727,10 +727,10 @@ Each event carries the results as they stand when it's sent:
 
 `checks` object:
 
-| Field    | Type       | Description                                                                                                          |
-| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `checks` | `object[]` | One entry per check, described below.                                                                                |
-| `status` | `string`   | How far evaluation has got: `processing` while any check waits on data, `processed`, `not-configured`, or `errored`. |
+| Field    | Type       | Description                                                                                                                 |
+| -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `checks` | `object[]` | One entry per check, described below.                                                                                       |
+| `status` | `string`   | How far evaluation has progressed: `processing` while any check waits on data, `processed`, `not-configured`, or `errored`. |
 
 Each entry in `checks`:
 
