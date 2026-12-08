@@ -21,10 +21,6 @@ _Released Dec 8, 2026_
 - The Test Runner loads less JavaScript into the browser for each spec, and for each origin visited inside [`cy.origin()`](/api/commands/origin), so both start slightly sooner. Fixed in [#35633](https://github.com/cypress-io/cypress/pull/35633), [#35636](https://github.com/cypress-io/cypress/pull/35636), [#35672](https://github.com/cypress-io/cypress/pull/35672), [#35677](https://github.com/cypress-io/cypress/pull/35677), [#35681](https://github.com/cypress-io/cypress/pull/35681) and [#35689](https://github.com/cypress-io/cypress/pull/35689).
 - The Cypress binary no longer includes unused icon and font files, and the Test Runner loads a smaller stylesheet. Fixed in [#35628](https://github.com/cypress-io/cypress/pull/35628).
 
-**Features:**
-
-- [`Cypress.expose()`](/api/cypress-api/expose) now accepts a type parameter, so `Cypress.expose<MyExposedValues>()` returns your type instead of an object whose values are all `any`. Without a type parameter it returns the same type as before. Addresses [#35668](https://github.com/cypress-io/cypress/issues/35668).
-
 **Bugfixes:**
 
 - Fixed an issue where installing the `cypress` npm package with pnpm 12.24.0 or later failed with `PAX extended header is not UTF-8` or `PAX extended header value contains a NUL byte`. Most earlier releases since 14.5.3, including every earlier 16.x release, still fail to install with these pnpm versions; pnpm 12.23.0 installs them. Fixes [#35619](https://github.com/cypress-io/cypress/issues/35619).
@@ -45,7 +41,8 @@ _Released Dec 8, 2026_
 **Misc:**
 
 - Cypress now closes the tabs and windows your application opened before each test in Firefox and WebKit, as it already does in Chrome-based browsers and Electron. In Firefox, `target="_blank"` links and `window.open()` calls that pass no window features, such as `width`, now open a new tab instead of a new window. Addressed in [#35608](https://github.com/cypress-io/cypress/pull/35608) and [#35654](https://github.com/cypress-io/cypress/pull/35654).
-- The TypeScript types now accept `this.set('timeout', ...)` in a [custom query](/api/cypress-api/custom-queries). It previously failed to compile with ``Argument of type '"timeout"' is not assignable to parameter of type 'keyof EnqueuedCommandAttributes'``. Addresses [#30198](https://github.com/cypress-io/cypress/issues/30198).
+- The TypeScript types now accept `this.set('timeout', ...)` in a [custom query](/api/cypress-api/custom-queries). It previously failed to compile with `Argument of type '"timeout"' is not assignable to parameter of type 'keyof EnqueuedCommandAttributes'`. Addresses [#30198](https://github.com/cypress-io/cypress/issues/30198).
+- The TypeScript types for [`Cypress.expose()`](/api/cypress-api/expose) now accept a type parameter, so `Cypress.expose<MyExposedValues>()` returns your type instead of an object whose values are all `any`. Without a type parameter it returns the same type as before. Addresses [#35668](https://github.com/cypress-io/cypress/issues/35668).
 
 **Dependency Updates:**
 
