@@ -108,9 +108,7 @@ Cypress runs every `before:run` handler in the order you
 [registered them](/api/node-events/overview#Register-the-same-Node-event-more-than-once),
 so this handler can sit alongside one your project or a plugin already
 registers. A handler that throws stops the handlers registered after it, so
-register this one first if another handler might throw. On Cypress versions
-before 16.3.0, only the last registered handler runs: call both from a single
-handler instead.
+register this one first if another handler might throw.
 
 ## Request body
 
