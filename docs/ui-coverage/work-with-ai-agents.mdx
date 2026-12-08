@@ -213,7 +213,7 @@ A few high-value changes make the report sharper for both people and agents:
 - **Count the interactions that reflect real usage** so UI Coverage doesn't understate coverage where your suite drives the UI through plugin or [custom commands](/ui-coverage/configuration/additionalinteractioncommands).
 - **Scope the report to the runs your agent triages** with [`profiles`](/ui-coverage/configuration/profiles), so a smoke run and a full regression run each read the configuration that fits them.
 
-See the [configuration overview](/ui-coverage/configuration/overview) to get started. The goal is the same as for human review: a high-signal list of views and elements tied to ownership and critical flows, not an exhaustive list of every control on every page.
+See the [configuration overview](/ui-coverage/configuration/overview) to get started, and [Manage App Quality configuration with AI agents](/cloud/guides/app-quality-config-with-ai-agents) to keep the configuration in your repository and audit it for drift. The goal is the same as for human review: a high-signal list of views and elements tied to ownership and critical flows, not an exhaustive list of every control on every page.
 
 You can also let the agent draft that configuration for you. The agent reads the untested elements over MCP, spots the noise, and hands back rules to paste into your App Quality Config. To review the configuration a run actually used before changing it, open the run's **Properties** tab or read the `config` property from the [Results API](/ui-coverage/results-api).
 
