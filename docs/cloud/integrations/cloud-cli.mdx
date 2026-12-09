@@ -226,9 +226,9 @@ Identify the run with `--projectId` and `--runNumber`, or paste a Cypress Cloud 
 cy-cloud accessibility report get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021/accessibility
 ```
 
-## Run checks
+## Run Checks
 
-A project can configure [run checks](/cloud/features/checks) which are pass/fail criteria measuring run outcomes. [`run list`](#cy-cloud-run-list) and [`run get`](#cy-cloud-run-get) report each run's check results in a `checks` object, so you can gate automation on them without opening Cypress Cloud. See [`run get`](#cy-cloud-run-get) for a full example.
+A project can configure [Run Checks](/cloud/features/checks): pass/fail thresholds that measure a run's outcomes. [`run list`](#cy-cloud-run-list) and [`run get`](#cy-cloud-run-get) report each run's check results in a `checks` object, so you can gate automation on them without opening Cypress Cloud. See [`run get`](#cy-cloud-run-get) for a full example.
 
 - `checks.status` reports how far evaluation got: `processing` while a check waits on Accessibility or UI Coverage data, `processed`, `not-configured` when the project has no checks for the run, or `errored`.
 - Each entry in `checks.checks` is one configured check. Its `status` is `passed`, `failed`, `failing` (an assertion already failed while others are still pending, so the check cannot pass later), `pending`, `errored`, or `not-applicable` (the check's include/exclude rules skip this run).
@@ -372,7 +372,7 @@ Each run includes its number, branch, timestamps, and status:
 
 `--status` accepts `passed`, `failed`, `running`, `errored`, `timedOut`, `cancelled`, and `noTests` (comma-separate to combine).
 
-A run also carries a `checks` object when Cypress Cloud has stored [run check](#Run-checks) results for it. `run list` never evaluates checks on demand; use [`run get`](#cy-cloud-run-get) with `--evaluateChecks` for a run's current results.
+A run also carries a `checks` object when Cypress Cloud has stored [Run Checks](#Run-Checks) results for it. `run list` never evaluates checks on demand; use [`run get`](#cy-cloud-run-get) with `--evaluateChecks` for a run's current results.
 
 ### cy-cloud run get
 
@@ -425,9 +425,9 @@ cy-cloud run get --projectId <projectId> --runNumber <runNumber> --evaluateCheck
             "filter": null,
             "matched": {
               "entity": "test",
-              "count": 7,
+              "count": 421,
               "mode": "total",
-              "measuredValue": 1
+              "measuredValue": 2
             }
           },
           {
@@ -455,7 +455,7 @@ cy-cloud run get --projectId <projectId> --runNumber <runNumber> --evaluateCheck
 }
 ```
 
-See [Run checks](#Run-checks) for what each field means.
+See [Run Checks](#Run-Checks) for what each field means.
 
 ### cy-cloud spec list
 
