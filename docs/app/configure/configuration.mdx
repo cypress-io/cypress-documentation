@@ -1045,17 +1045,48 @@ See the [plugins guide](/app/plugins/plugins-guide) for more information.
 
 ### testTimeout
 
-When `testTimeout` is greater than `0`, Cypress fails a test that runs past the
-limit.
+`testTimeout` keeps a hung test or hook from stalling the rest of your run.
+When `testTimeout` is greater than `0`, Cypress fails any test or hook that runs
+past the limit.
+
+Set `testTimeout` in your Cypress configuration to give every test the same
+limit:
+
+:::cypress-config-example
+
+```ts
+{
+  testTimeout: 60000,
+}
+```
+
+:::
+
+To give a suite or a single test its own limit, pass `testTimeout` in its
+[test-specific configuration](#Test-specific-Configuration). A test's value
+takes precedence over its suite's value:
+
+```js title="checkout.cy.js"
+describe('checkout', { testTimeout: 30000 }, () => {
+  it('adds an item to the cart', () => {
+    // ...
+  })
+
+  it('places an order', { testTimeout: 90000 }, () => {
+    // ...
+  })
+})
+```
 
 Cypress times each part of a test separately:
 
 - A test's `beforeEach` hooks and the test itself share one limit.
 - A test's `afterEach` hooks share a second limit, so cleanup still runs after a
   slow test.
-- Each `before` and `after` hook gets its own limit, taken from its `describe`
-  block or the configuration, including a value set with `Cypress.config()` in
-  the support file, not from a test's options.
+- Each `before` and `after` hook gets its own limit, read from the enclosing
+  `describe` block or your Cypress configuration, never from a single test's
+  options. A value set with `Cypress.config()` in the support file counts as
+  configuration.
 - A retry starts with fresh limits.
 
 [`cy.pause()`](/api/commands/pause) stops the clock, but pausing in the
