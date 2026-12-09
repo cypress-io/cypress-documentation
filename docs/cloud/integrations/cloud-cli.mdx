@@ -62,7 +62,7 @@ To use the Cloud CLI you must:
 
 - Have a [Cypress Cloud](https://cloud.cypress.io) account.
 - Have the Cloud CLI integration enabled for your organization. An organization admin enables it from the organization's **Integrations** page in Cypress Cloud.
-- Be running [Node.js](https://nodejs.org) `22.21.0` or later.
+- Be running [Node.js](https://nodejs.org) `22.23.5` or later. The Cloud CLI matches the Cypress App's [minimum Node.js version](/app/get-started/install-cypress#Nodejs).
 
 ### Enable for your organization
 
@@ -96,6 +96,17 @@ cy-cloud run list --help
 Always run the latest version. Check your version any time with [`cy-cloud version`](#cy-cloud-version), and upgrade to the latest release regularly:
 
 <PackageManagerTabs install="@cypress/cloud@latest" global />
+
+### Upgrade to Cloud CLI v1
+
+After January 30, 2027, `cy-cloud` `1.0.0` is the minimum supported version of the Cloud CLI, and earlier versions are no longer supported. Run [`cy-cloud version`](#cy-cloud-version) to check whether your installed version is still supported, then [upgrade](#Keep-the-CLI-updated).
+
+Keep these changes in mind when you upgrade from a `0.x` release:
+
+- **Node.js `22.23.5` or later.** The Cloud CLI matches the Cypress App's minimum Node.js version, and earlier Node.js versions are no longer supported.
+- **A new cache location.** The local cache moves from `~/.cache/cy-cloud` on every operating system into a `cloud-cli` folder inside the Cypress cache for your operating system. See [Test Replay caching](#Test-Replay-Caching) for each path. The Cloud CLI deletes the old `~/.cache/cy-cloud` folder automatically once no Test Replay viewer is open, so Test Replay data cached by an earlier version is not carried over, and the CLI downloads it again as needed. If you set `CYCLOUD_CACHE_DIR`, the CLI keeps using that folder, and leaves `~/.cache/cy-cloud` in place when `CYCLOUD_CACHE_DIR` points to it. Setting `CYCLOUD_DISABLE_CACHE_MGMT=true` also leaves the old folder in place.
+- **Sign-in required for `replay` commands.** The [`replay`](#cy-cloud-replay-info) commands require you to be signed in, even when the Test Replay is already in the local cache.
+- **`logout` clears the cache.** [`cy-cloud logout`](#cy-cloud-logout) removes cached Test Replays and test data, so the next account to sign in on the machine cannot read them.
 
 ### Authenticate
 
@@ -167,7 +178,7 @@ cy-cloud run list --projectId <projectId>
 
 :::note
 
-`cy-cloud logout` clears credentials stored by `login`. `logout` does not unset `CYPRESS_CLOUD_TOKEN`. If that variable is set, you remain authenticated through it until you unset it.
+`cy-cloud logout` clears credentials stored by `login` and empties the local [cache](#Test-Replay-Caching). `logout` does not unset `CYPRESS_CLOUD_TOKEN`. If that variable is set, you remain authenticated through it until you unset it.
 
 :::
 
@@ -220,7 +231,7 @@ Access ends when your organization removes the add-on or the trial expires, even
 
 :::
 
-Identify the run with `--projectId` and `--runNumber`, or paste a Cypress Cloud run URL with `--runUrl`. The CLI reads only the project and run number from the URL, so you can paste the URL of any page in the run, including a view in its Accessibility report:
+Identify the run with `--projectId` and `--runNumber`, or [pass its URL with `--runUrl`](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL). The URL can point to any page in the run, including a view in its Accessibility report:
 
 ```bash
 cy-cloud accessibility report get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021/accessibility
@@ -254,6 +265,35 @@ Most data commands live under a top-level noun (`org`, `project`, `run`, `spec`,
 | [`cy-cloud cache info`](#cy-cloud-cache-info)                                 | Print the local Test Replay cache location and size.                                     |
 | [`cy-cloud cache clear`](#cy-cloud-cache-clear)                               | Remove everything from the cache.                                                        |
 | [`cy-cloud cache cleanup`](#cy-cloud-cache-cleanup)                           | Delete expired and oversized cache entries.                                              |
+
+### Identify a run or test by its Cypress Cloud URL
+
+Commands that take a run or a test also accept its Cypress Cloud URL in place of the IDs. Copy the URL from your browser or from a CI comment and pass it as-is.
+
+#### Run URLs
+
+Commands that read a run ([`run get`](#cy-cloud-run-get), [`spec list`](#cy-cloud-spec-list), [`test list`](#cy-cloud-test-list), and the [`accessibility`](#Accessibility-and-App-Quality) and [`app-quality`](#cy-cloud-app-quality-config-get) commands) accept `--runUrl` in place of `--projectId` and `--runNumber`:
+
+```bash
+cy-cloud run get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021
+```
+
+The CLI reads only the project ID and run number from the URL, so a URL for any page in the run works, such as its test results or a single spec. Pass either `--runUrl` or `--projectId` with `--runNumber`. Passing `--runUrl` together with `--projectId` or `--runNumber` fails with an error.
+
+#### Test result URLs
+
+Commands that read a single test ([`test get`](#cy-cloud-test-get), [`replay info`](#cy-cloud-replay-info), [`replay timeline`](#cy-cloud-replay-timeline), and the [`replay view`](#cy-cloud-replay-view) subcommands) accept `--testResultUrl` in place of `--testId`:
+
+```bash
+cy-cloud test get --testResultUrl https://cloud.cypress.io/projects/abc123/runs/4021/overview/7c1e9d20-5a3b-4c8d-9e0f-1a2b3c4d5e6f
+```
+
+The CLI reads the test ID from either of these URLs:
+
+- A test opened from a run's **Overview** or **Test Results** page
+- A [Branch Review](/cloud/features/branch-review) page with a test's Test Replay open
+
+Pass either `--testResultUrl` or `--testId`. Passing both fails with an error.
 
 ### Pagination and filtering
 
@@ -369,6 +409,12 @@ Get details for a specific run by project ID and run number:
 cy-cloud run get --projectId <projectId> --runNumber <runNumber>
 ```
 
+Or by its [Cypress Cloud URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL):
+
+```bash
+cy-cloud run get --runUrl <runUrl>
+```
+
 The details surface the commit SHA, per-status test counts, and duration in milliseconds:
 
 ```json
@@ -389,7 +435,7 @@ The details surface the commit SHA, per-status test counts, and duration in mill
 
 ### cy-cloud spec list
 
-List specs for a run, or look up specs by ID. Provide a project ID together with a run number, or one or more spec IDs. Listed by run, specs come back in the order they ran; looked up by `--specId`, they follow the order of the IDs you pass.
+List specs for a run, or look up specs by ID. Provide a project ID together with a run number, a [run URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--runUrl`, or one or more spec IDs. Listed by run, specs come back in the order they ran; looked up by `--specId`, they follow the order of the IDs you pass.
 
 List the failing specs in a run:
 
@@ -418,6 +464,12 @@ Filter to only flaky specs with `--onlyFlaky`. `--onlyFlaky` requires a Cypress 
 
 ```bash
 cy-cloud spec list --projectId <projectId> --runNumber <runNumber> --onlyFlaky
+```
+
+List the failing specs in a run from its URL:
+
+```bash
+cy-cloud spec list --runUrl <runUrl> --status failed
 ```
 
 Or look up specific specs by ID:
@@ -449,7 +501,7 @@ cy-cloud spec get --specId <specId>
 
 ### cy-cloud test list
 
-List tests for a run, or look them up by spec or test ID. As with specs, provide a project ID together with a run number, or narrow with `--specId` or `--testId`. The command returns tests in the order they ran within the run.
+List tests for a run, or look them up by spec or test ID. As with specs, provide a project ID together with a run number or a [run URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--runUrl`, or narrow with `--specId` or `--testId`. The command returns tests in the order they ran within the run.
 
 List the failing tests in a run:
 
@@ -457,7 +509,7 @@ List the failing tests in a run:
 cy-cloud test list --projectId <projectId> --runNumber <runNumber> --status failed
 ```
 
-Each test includes its title parts, spec, status, whether Cypress Cloud has flagged it as flaky, a Test Replay URL (when available), and, for failures, the error and stack trace per attempt:
+Each test includes its title parts, spec, status, whether Cypress Cloud has flagged it as flaky, a Test Replay URL (when available), a [`testReplayStatus`](#Test-Replay-availability), and, for failures, the error and stack trace per attempt:
 
 ```json
 {
@@ -470,6 +522,7 @@ Each test includes its title parts, spec, status, whether Cypress Cloud has flag
       "testName": ["Checkout", "applies a discount code"],
       "testId": "7c1e9d20-5a3b-4c8d-9e0f-1a2b3c4d5e6f",
       "testReplayUrl": "https://cloud.cypress.io/projects/abc123/runs/4021/overview/7c1e9d20",
+      "testReplayStatus": "available",
       "browserName": "Chrome",
       "status": "failed",
       "flaky": false,
@@ -484,6 +537,12 @@ Each test includes its title parts, spec, status, whether Cypress Cloud has flag
     }
   ]
 }
+```
+
+Or list the failing tests in a run from its URL:
+
+```bash
+cy-cloud test list --runUrl <runUrl> --status failed
 ```
 
 Or list tests within specific specs:
@@ -508,6 +567,12 @@ Get details for a single test, including its error and stack trace:
 cy-cloud test get --testId <testId>
 ```
 
+Or by its [Cypress Cloud URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL):
+
+```bash
+cy-cloud test get --testResultUrl <testResultUrl>
+```
+
 The single-test response adds the resolved `attempt` (1-indexed), `runnerId`, and `duration`:
 
 ```json
@@ -519,6 +584,7 @@ The single-test response adds the resolved `attempt` (1-indexed), `runnerId`, an
   "testName": ["Checkout", "applies a discount code"],
   "testId": "7c1e9d20-5a3b-4c8d-9e0f-1a2b3c4d5e6f",
   "testReplayUrl": "https://cloud.cypress.io/projects/abc123/runs/4021/overview/7c1e9d20",
+  "testReplayStatus": "available",
   "browserName": "Chrome",
   "status": "failed",
   "attempts": [
@@ -562,9 +628,64 @@ If the test passed, or no failure screenshot exists, the output includes a `fail
 }
 ```
 
+#### Compare a test with its previous runs
+
+Add `--previousRuns` to see how the test has behaved in earlier runs. The history tells you whether a failure is new, whether the test fails or flakes often, and whether its code changed recently:
+
+```bash
+cy-cloud test get --testId <testId> --previousRuns
+```
+
+The test object gains three fields (other fields omitted here):
+
+```json
+{
+  "testId": "7c1e9d20-5a3b-4c8d-9e0f-1a2b3c4d5e6f",
+  "status": "failed",
+  "rates": {
+    "days": 14,
+    "defaultBranch": {
+      "runs": 64,
+      "failed": 3,
+      "flaky": 5,
+      "failureRate": 0.05,
+      "flakyRate": 0.08
+    }
+  },
+  "testLastModified": {
+    "runNumber": 4018,
+    "createdAt": "2026-07-20T16:02:11.000Z",
+    "branch": "main",
+    "type": "modified_body"
+  },
+  "previousRuns": [
+    {
+      "runNumber": 4020,
+      "testId": "5b2d8e41-9c3a-4f7e-8d1b-6a0c2e4f9b3d",
+      "branch": "main",
+      "isDefaultBranch": true,
+      "runStatus": "passed",
+      "createdAt": "2026-07-20T22:41:37.000Z",
+      "status": "passed",
+      "flaky": false,
+      "codeChange": null
+    }
+  ]
+}
+```
+
+- `rates` counts the test's results on the default branch over the `days` (14) before the run, with `failureRate` and `flakyRate` from 0 to 1, rounded to two decimals. When the run is on a branch other than the default, `rates` also includes `runBranch` with the same counts for that branch. `defaultBranch` is `null` when the project has no default branch.
+- `testLastModified` names the run where the test's code last changed, and whether the change was a `new` test or modified its body, hooks, or both (`modified_body`, `modified_hooks`, `modified_body_and_hooks`). `testLastModified` is `null` when Cypress Cloud cannot tell.
+- `previousRuns` lists up to five of the test's results in earlier runs on the run's branch and the default branch, newest first, recorded with the same group, browser, and operating system. Each result includes the `testId` to pass to other commands for that run. A run that recorded the test more than once, such as in several groups, appears once per result.
+- A run with no branch has no history: `rates` is `null` and `previousRuns` is empty.
+- Runs hidden by data retention or usage limits are left out of `previousRuns` and `testLastModified`.
+- Flaky data requires a Cypress Cloud plan with [Flaky Test Management](/cloud/features/flaky-test-management). Without one, `flaky` and `flakyRate` in `rates` are `null`, and each previous run omits `flaky`.
+
 ### cy-cloud replay info
 
 [Test Replay](/cloud/features/test-replay) captures the commands, network traffic, and console logs for a test. The `replay` commands query that timeline for a single test attempt.
+
+Every `replay` command identifies the test with `--testId` or, in its place, a [test result URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--testResultUrl`. The `replay` commands require you to be [signed in](#Authenticate), even when the test's Test Replay is already in the local [cache](#Test-Replay-Caching).
 
 Replay attempts are 1-indexed to match the Cypress Cloud dashboard, where the first run of a test is Attempt 1. When you omit `--attempt`, replay commands default to the last (most recent) attempt, which is the final retry for a test that was retried.
 
@@ -676,7 +797,8 @@ Useful `replay timeline` options:
 
 | Option               | Description                                                               |
 | -------------------- | ------------------------------------------------------------------------- |
-| `--testId`           | The test to replay (required).                                            |
+| `--testId`           | The test to replay. Required unless you pass `--testResultUrl`.           |
+| `--testResultUrl`    | A Cypress Cloud test result URL, in place of `--testId`.                  |
 | `--attempt`          | Attempt number (1-indexed). Defaults to the last (most recent) attempt.   |
 | `--commands`         | Include Cypress command events.                                           |
 | `--network`          | Include network events by type, comma-separated. Defaults to `XHR,Fetch`. |
@@ -687,7 +809,23 @@ Useful `replay timeline` options:
 
 `--network` accepts standard resource types, including `XHR`, `Fetch`, `Document`, `Script`, `Stylesheet`, `Image`, `Font`, `WebSocket`, and `All`.
 
-If a test's replay data is not available (for example, it is still processing or was not captured), replay commands return an error like `Failed to download replay: Replay "<testId>" not available`. Confirm [Test Replay](/cloud/features/test-replay) was enabled for the run and that it is within your data retention window.
+#### Test Replay availability
+
+When a test's Test Replay is not available, the `replay` commands fail with an error from Cypress Cloud that explains why and whether trying again later helps. [`test get`](#cy-cloud-test-get) and [`test list`](#cy-cloud-test-list) report the same reason up front as `testReplayStatus`, so you can check it before you run a `replay` command:
+
+| `testReplayStatus`  | Meaning                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `available`         | The Test Replay is ready to query.                                                                                                                          |
+| `awaiting_upload`   | The Test Replay is still uploading. Try again shortly.                                                                                                      |
+| `disabled`          | [Test Replay](/cloud/features/test-replay) was turned off for the project when the run was recorded. Turn it on and record a new run.                       |
+| `in_progress`       | The test or its spec has not finished running. Try again once the spec finishes.                                                                            |
+| `not_captured`      | No Test Replay was captured. Cypress captures a Test Replay only for a test that passed or failed, on a Cypress version, browser, and plan that support it. |
+| `processing`        | Cypress Cloud is still processing the Test Replay. Try again shortly.                                                                                       |
+| `processing_failed` | The Test Replay failed to process and will not become available. Record a new run to capture a new Test Replay.                                             |
+| `too_large`         | The Test Replay exceeded the maximum upload size and will not become available.                                                                             |
+| `upload_failed`     | The Test Replay failed to upload and will not become available. Record a new run to capture a new Test Replay.                                              |
+
+A test beyond your organization's [data retention](/cloud/account-management/billing-and-usage) window or usage limits has no `testReplayStatus`: every command for that test fails with an error instead.
 
 ### cy-cloud replay view
 
@@ -723,11 +861,11 @@ You can have multiple replay viewers open at the same time. Identify which to ta
 
 All subcommands provide flags to identify the test result you're interested in.
 
-| Flag              | Description                                                                      |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `--testId`        | A Cypress Cloud test UUID (cannot use with `--testResultUrl`)                    |
-| `--testResultUrl` | A Cypress Cloud URL pointing to desired test result (cannot use with `--testId`) |
-| `--headless`      | Launch headed/headless browser (default: false)                                  |
+| Flag              | Description                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--testId`        | A Cypress Cloud test UUID (cannot use with `--testResultUrl`)                                                    |
+| `--testResultUrl` | A [Cypress Cloud test result URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) (cannot use with `--testId`) |
+| `--headless`      | Launch headed/headless browser (default: false)                                                                  |
 
 :::note
 
@@ -989,12 +1127,14 @@ cy-cloud version
 
 ```json
 {
-  "version": "0.1.1",
-  "latestVersion": "0.1.1",
+  "version": "1.0.0",
+  "latestVersion": "1.0.0",
   "status": "supported",
   "suggestedMinVersionUpgrade": null
 }
 ```
+
+`status` is `supported`, `outdated`, or `unsupported`. An `outdated` version still works, but you should upgrade. Cypress Cloud rejects requests from an `unsupported` version with an error asking you to upgrade. When your version is not `supported`, `suggestedMinVersionUpgrade` names the minimum version to [upgrade](#Keep-the-CLI-updated) to.
 
 ### cy-cloud login
 
@@ -1012,7 +1152,7 @@ On success it prints:
 
 ### cy-cloud logout
 
-Clear the credentials stored by `login`. `logout` does not unset the `CYPRESS_CLOUD_TOKEN` environment variable.
+Clear the credentials stored by `login`, and remove everything from the local [cache](#Test-Replay-Caching) so the next account to sign in on the machine cannot read cached Test Replays or test data. `logout` does not unset the `CYPRESS_CLOUD_TOKEN` environment variable. When a session expires on its own, the cache is kept.
 
 ```bash
 cy-cloud logout
@@ -1024,6 +1164,8 @@ On success it prints:
 "Successfully logged out"
 ```
 
+If the cache cannot be cleared, `logout` still signs you out and writes a warning to standard error. Run [`cy-cloud cache clear`](#cy-cloud-cache-clear) to remove the cache.
+
 ### cy-cloud cache info
 
 Print the local Test Replay cache location, file count, and total size on disk.
@@ -1034,7 +1176,7 @@ cy-cloud cache info
 
 ```json
 {
-  "location": "/Users/you/.cache/cy-cloud",
+  "location": "/Users/you/Library/Caches/Cypress/cloud-cli",
   "files": 12,
   "bytes": 48210432
 }
@@ -1414,7 +1556,12 @@ The same approach works in CI. Install the CLI in your job and authenticate with
 
 Test Replay data can cover an entire spec, so the CLI downloads the replay once and caches it locally. The `replay` commands query Test Replay from the cache instead of downloading again.
 
-- The cache lives at `~/.cache/cy-cloud` by default. Override it with the `CYCLOUD_CACHE_DIR` environment variable.
+- The cache lives in a `cloud-cli` folder inside the Cypress cache for your operating system, next to the Cypress App's own caches:
+  - macOS: `~/Library/Caches/Cypress/cloud-cli`
+  - Linux: `~/.cache/Cypress/cloud-cli`, or `$XDG_CACHE_HOME/Cypress/cloud-cli` when `XDG_CACHE_HOME` is set
+  - Windows: `%LOCALAPPDATA%\Cypress\Cache\cloud-cli`
+- Setting [`CYPRESS_CACHE_FOLDER`](/app/references/advanced-installation#Binary-cache) moves the cache along with the rest of the Cypress cache. To set an exact location for the Cloud CLI cache alone, use the `CYCLOUD_CACHE_DIR` environment variable.
+- Signing out with [`cy-cloud logout`](#cy-cloud-logout) clears the cache.
 - Generally, entries expire after **30 days**. The cache is capped at **1 GB** by default and when the cache exceeds the cap, the CLI removes the oldest entries first.
 - Maintenance runs automatically once per day. The CLI performs cache maintenance when you run a command and prunes expired or oversized entries.
 - You can manually run cache maintenance more frequently using the [`cache cleanup`](#cy-cloud-cache-cleanup) command.
@@ -1422,7 +1569,7 @@ Test Replay data can cover an entire spec, so the CLI downloads the replay once 
 Inspect or clear the cache at any time with the [`cache info`](#cy-cloud-cache-info) and [`cache clear`](#cy-cloud-cache-clear) commands. To turn off automatic maintenance, set `CYCLOUD_DISABLE_CACHE_MGMT=true`.
 
 :::tip
-Some AI agents automatically run inside sandbox environments, which causes them to build a fresh cache for each session. A fresh cache per session can slow things down and affect your rate limits. Review your agent's documentation to configure the `CYCLOUD_CACHE_DIR` environment variable to a persistent filesystem location shared across agent invocations. The Cypress binary cache has the same problem in a sandbox; see [Limitations of Cypress in agent sandboxes](/app/tooling/cypress-agent-sandboxes#Limitations-of-Cypress-in-agent-sandboxes).
+Some AI agents automatically run inside sandbox environments, which causes them to build a fresh cache for each session. A fresh cache per session can slow things down and affect your rate limits. Review your agent's documentation to set the `CYPRESS_CACHE_FOLDER` environment variable to a persistent filesystem location shared across agent invocations. Because the Cloud CLI keeps its cache inside the Cypress cache, that one variable persists both the Cloud CLI cache and the Cypress binary cache. To persist the Cloud CLI cache alone, set `CYCLOUD_CACHE_DIR` instead. For more on the Cypress binary cache in a sandbox, see [Limitations of Cypress in agent sandboxes](/app/tooling/cypress-agent-sandboxes#Limitations-of-Cypress-in-agent-sandboxes).
 :::
 
 ## Configuration
@@ -1431,15 +1578,16 @@ The CLI stores configuration and credentials under `~/.config/cy-cloud`. If the 
 
 The following environment variables adjust its behavior:
 
-| Variable                      | Purpose                                                                                        |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| `CYPRESS_CLOUD_TOKEN`         | Authenticate with a personal access token. Takes precedence over stored credentials.           |
-| `CYCLOUD_CACHE_DIR`           | Directory for the local replay cache. Defaults to `~/.cache/cy-cloud`.                         |
-| `CYCLOUD_DISABLE_CACHE_MGMT`  | Set to `true` to disable automatic cache validation and cleanup.                               |
-| `CYCLOUD_CHROMIUM_PATH`       | Override the Chromium executable to use for `replay view`                                      |
-| `CYCLOUD_CHROMIUM_PORT`       | Override the randomly-selected debugging port used in `replay view`                            |
-| `CYCLOUD_VIEWER_TIMEOUT_MS`   | How long to wait for `replay view` commands to complete, in milliseconds. Defaults to `30000`. |
-| `CYCLOUD_REPLAY_IDLE_TIMEOUT` | Seconds to wait before terminating an inactive replay viewer (default: 300)                    |
+| Variable                      | Purpose                                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `CYCLOUD_CACHE_DIR`           | Directory for the local replay cache, in place of the default [cache location](#Test-Replay-Caching). |
+| `CYCLOUD_CHROMIUM_PATH`       | Override the Chromium executable to use for `replay view`.                                            |
+| `CYCLOUD_CHROMIUM_PORT`       | Override the randomly-selected debugging port used in `replay view`.                                  |
+| `CYCLOUD_DISABLE_CACHE_MGMT`  | Set to `true` to disable automatic cache validation and cleanup.                                      |
+| `CYCLOUD_REPLAY_IDLE_TIMEOUT` | Seconds to wait before terminating an inactive replay viewer. Defaults to `300`.                      |
+| `CYCLOUD_VIEWER_TIMEOUT_MS`   | How long to wait for `replay view` commands to complete, in milliseconds. Defaults to `30000`.        |
+| `CYPRESS_CACHE_FOLDER`        | The Cypress cache folder. The Cloud CLI keeps its cache in a `cloud-cli` folder inside it.            |
+| `CYPRESS_CLOUD_TOKEN`         | Authenticate with a personal access token. Takes precedence over stored credentials.                  |
 
 ## FAQs
 
@@ -1456,6 +1604,7 @@ Usage limits are separate from data availability. What data you can retrieve fol
 - **Read-only.** The CLI only retrieves data. The CLI cannot modify your test code, delete runs, or change any Cloud settings, including your App Quality configuration.
 - **Scoped to your access.** Every request runs as your Cypress Cloud user, so you only ever see the organizations, teams, and projects you can already access in the Cloud UI.
 - **Local credentials.** `cy-cloud login` stores credentials on your machine under `~/.config/cy-cloud`, in files readable only by your user. The CLI never writes the `CYPRESS_CLOUD_TOKEN` environment variable to disk.
+- **Cleared on sign-out.** `cy-cloud logout` removes cached Test Replays and test data along with your credentials, so the next account to sign in on a shared machine cannot read them. The `replay` commands also require you to be signed in, even for a Test Replay that is already cached.
 
 ### Restrictive VPNs and allowlists
 
