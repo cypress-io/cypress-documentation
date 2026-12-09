@@ -167,10 +167,11 @@ you should understand well. The default values listed here are meaningful.
 | Option                  | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultCommandTimeout` | `4000`  | Time, in milliseconds, to wait until most DOM based commands are considered timed out.                                                                                                                                                                                                                                                                                                                                                          |
-| `taskTimeout`           | `60000` | Time, in milliseconds, to wait for a task to finish executing during a [`cy.task()`](/api/commands/task) command.                                                                                                                                                                                                                                                                                                                               |
 | `pageLoadTimeout`       | `60000` | Time, in milliseconds, to wait for `page transition events` or [`cy.visit()`](/api/commands/visit), [`cy.go()`](/api/commands/go), [`cy.reload()`](/api/commands/reload) commands to fire their page `load` events. Network requests are limited by the underlying operating system, and may still time out if this value is increased.                                                                                                         |
 | `requestTimeout`        | `5000`  | Time, in milliseconds, to wait for a request to go out in a [`cy.wait()`](/api/commands/wait) command.                                                                                                                                                                                                                                                                                                                                          |
 | `responseTimeout`       | `30000` | Time, in milliseconds, to wait until a response in a [`cy.request()`](/api/commands/request), [`cy.wait()`](/api/commands/wait), [`cy.fixture()`](/api/commands/fixture), [`cy.setCookie()`](/api/commands/setcookie), [`cy.clearCookie()`](/api/commands/clearcookie), [`cy.clearCookies()`](/api/commands/clearcookies), [`cy.clearAllCookies()`](/api/commands/clearallcookies), and [`cy.screenshot()`](/api/commands/screenshot) commands. |
+| `taskTimeout`           | `60000` | Time, in milliseconds, to wait for a task to finish executing during a [`cy.task()`](/api/commands/task) command.                                                                                                                                                                                                                                                                                                                               |
+| `testTimeout`           | `0`     | Time, in milliseconds, that each test and its hooks can run before Cypress fails them. `0` means no limit. [Read the `testTimeout` notes for how hooks, retries, and pausing count toward the limit.](#testTimeout)                                                                                                                                                                                                                             |
 
 ### Folders / Files
 
@@ -459,6 +460,8 @@ readonly and cannot be changed at run time.
 - `taskTimeout`
 - `testIsolation` - you can only override this option at the suite-specific
   override level
+- `testTimeout` - you can't override this option with `Cypress.config()`
+  while a test is executing
 - `viewportHeight` - you can't override this option with `Cypress.config()`
   while a test is executing
 - `viewportWidth` - you can't override this option with `Cypress.config()`
@@ -482,7 +485,7 @@ Cypress.config('pageLoadTimeout') // => 100000
 
 :::caution
 
-You can't override `blockHosts`, `viewportHeight`, and `viewportWidth` with
+You can't override `blockHosts`, `testTimeout`, `viewportHeight`, and `viewportWidth` with
 `Cypress.config()` while a test is executing, because doing so would affect the
 _next_ test rather than the current one. Set them in
 [test-specific configuration](#Test-specific-Configuration) instead, or use
@@ -1039,6 +1042,56 @@ an [`e2e`](#e2e) or [`component`](#component) testing specific option.
 :::
 
 See the [plugins guide](/app/plugins/plugins-guide) for more information.
+
+### testTimeout
+
+`testTimeout` keeps a hung test or hook from stalling the rest of your run.
+When `testTimeout` is greater than `0`, Cypress fails any test or hook that runs
+past the limit.
+
+Set `testTimeout` in your Cypress configuration to give every test the same
+limit:
+
+:::cypress-config-example
+
+```ts
+{
+  testTimeout: 60000,
+}
+```
+
+:::
+
+To give a suite or a single test its own limit, pass `testTimeout` in its
+[test-specific configuration](#Test-specific-Configuration). A test's value
+takes precedence over its suite's value:
+
+```js title="checkout.cy.js"
+describe('checkout', { testTimeout: 30000 }, () => {
+  it('adds an item to the cart', () => {
+    // ...
+  })
+
+  it('places an order', { testTimeout: 90000 }, () => {
+    // ...
+  })
+})
+```
+
+Cypress times each part of a test separately:
+
+- A test's `beforeEach` hooks and the test itself share one limit.
+- A test's `afterEach` hooks share a second limit, so cleanup still runs after a
+  slow test.
+- Each `before` and `after` hook gets its own limit, read from the enclosing
+  `describe` block or your Cypress configuration, never from a single test's
+  options. A value set with `Cypress.config()` in the support file counts as
+  configuration.
+- A retry starts with fresh limits.
+
+[`cy.pause()`](/api/commands/pause) stops the clock, but pausing in the
+browser's DevTools or at a `debugger` statement doesn't, so the test can fail as
+soon as you continue.
 
 ### trashAssetsBeforeRuns
 
