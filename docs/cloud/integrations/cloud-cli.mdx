@@ -231,7 +231,7 @@ Access ends when your organization removes the add-on or the trial expires, even
 
 :::
 
-Identify the run with `--projectId` and `--runNumber`, or paste a Cypress Cloud run URL with `--runUrl`. The CLI reads only the project and run number from the URL, so you can paste the URL of any page in the run, including a view in its Accessibility report:
+Identify the run with `--projectId` and `--runNumber`, or [pass its URL with `--runUrl`](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL). The URL can point to any page in the run, including a view in its Accessibility report:
 
 ```bash
 cy-cloud accessibility report get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021/accessibility
@@ -265,6 +265,35 @@ Most data commands live under a top-level noun (`org`, `project`, `run`, `spec`,
 | [`cy-cloud cache info`](#cy-cloud-cache-info)                                 | Print the local Test Replay cache location and size.                                     |
 | [`cy-cloud cache clear`](#cy-cloud-cache-clear)                               | Remove everything from the cache.                                                        |
 | [`cy-cloud cache cleanup`](#cy-cloud-cache-cleanup)                           | Delete expired and oversized cache entries.                                              |
+
+### Identify a run or test by its Cypress Cloud URL
+
+Commands that take a run or a test also accept its Cypress Cloud URL in place of the IDs. Copy the URL from your browser or from a CI comment and pass it as-is.
+
+#### Run URLs
+
+Commands that read a run ([`run get`](#cy-cloud-run-get), [`spec list`](#cy-cloud-spec-list), [`test list`](#cy-cloud-test-list), and the [`accessibility`](#Accessibility-and-App-Quality) and [`app-quality`](#cy-cloud-app-quality-config-get) commands) accept `--runUrl` in place of `--projectId` and `--runNumber`:
+
+```bash
+cy-cloud run get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021
+```
+
+The CLI reads only the project ID and run number from the URL, so a URL for any page in the run works, such as its test results or a single spec. Pass either `--runUrl` or `--projectId` with `--runNumber`. Passing `--runUrl` together with `--projectId` or `--runNumber` fails with an error.
+
+#### Test result URLs
+
+Commands that read a single test ([`test get`](#cy-cloud-test-get), [`replay info`](#cy-cloud-replay-info), [`replay timeline`](#cy-cloud-replay-timeline), and the [`replay view`](#cy-cloud-replay-view) subcommands) accept `--testResultUrl` in place of `--testId`:
+
+```bash
+cy-cloud test get --testResultUrl https://cloud.cypress.io/projects/abc123/runs/4021/overview/7c1e9d20-5a3b-4c8d-9e0f-1a2b3c4d5e6f
+```
+
+The CLI reads the test ID from either of these URLs:
+
+- A test opened from a run's **Overview** or **Test Results** page
+- A [Branch Review](/cloud/features/branch-review) page with a test's Test Replay open
+
+Pass either `--testResultUrl` or `--testId`. Passing both fails with an error.
 
 ### Pagination and filtering
 
@@ -380,6 +409,12 @@ Get details for a specific run by project ID and run number:
 cy-cloud run get --projectId <projectId> --runNumber <runNumber>
 ```
 
+Or by its [Cypress Cloud URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL):
+
+```bash
+cy-cloud run get --runUrl <runUrl>
+```
+
 The details surface the commit SHA, per-status test counts, and duration in milliseconds:
 
 ```json
@@ -400,7 +435,7 @@ The details surface the commit SHA, per-status test counts, and duration in mill
 
 ### cy-cloud spec list
 
-List specs for a run, or look up specs by ID. Provide a project ID together with a run number, or one or more spec IDs. Listed by run, specs come back in the order they ran; looked up by `--specId`, they follow the order of the IDs you pass.
+List specs for a run, or look up specs by ID. Provide a project ID together with a run number, a [run URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--runUrl`, or one or more spec IDs. Listed by run, specs come back in the order they ran; looked up by `--specId`, they follow the order of the IDs you pass.
 
 List the failing specs in a run:
 
@@ -429,6 +464,12 @@ Filter to only flaky specs with `--onlyFlaky`. `--onlyFlaky` requires a Cypress 
 
 ```bash
 cy-cloud spec list --projectId <projectId> --runNumber <runNumber> --onlyFlaky
+```
+
+List the failing specs in a run from its URL:
+
+```bash
+cy-cloud spec list --runUrl <runUrl> --status failed
 ```
 
 Or look up specific specs by ID:
@@ -460,7 +501,7 @@ cy-cloud spec get --specId <specId>
 
 ### cy-cloud test list
 
-List tests for a run, or look them up by spec or test ID. As with specs, provide a project ID together with a run number, or narrow with `--specId` or `--testId`. The command returns tests in the order they ran within the run.
+List tests for a run, or look them up by spec or test ID. As with specs, provide a project ID together with a run number or a [run URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--runUrl`, or narrow with `--specId` or `--testId`. The command returns tests in the order they ran within the run.
 
 List the failing tests in a run:
 
@@ -498,6 +539,12 @@ Each test includes its title parts, spec, status, whether Cypress Cloud has flag
 }
 ```
 
+Or list the failing tests in a run from its URL:
+
+```bash
+cy-cloud test list --runUrl <runUrl> --status failed
+```
+
 Or list tests within specific specs:
 
 ```bash
@@ -518,6 +565,12 @@ Get details for a single test, including its error and stack trace:
 
 ```bash
 cy-cloud test get --testId <testId>
+```
+
+Or by its [Cypress Cloud URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL):
+
+```bash
+cy-cloud test get --testResultUrl <testResultUrl>
 ```
 
 The single-test response adds the resolved `attempt` (1-indexed), `runnerId`, and `duration`:
@@ -632,7 +685,7 @@ The test object gains three fields (other fields omitted here):
 
 [Test Replay](/cloud/features/test-replay) captures the commands, network traffic, and console logs for a test. The `replay` commands query that timeline for a single test attempt.
 
-The `replay` commands require you to be [signed in](#Authenticate), even when the test's Test Replay is already in the local [cache](#Test-Replay-Caching).
+Every `replay` command identifies the test with `--testId` or, in its place, a [test result URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) with `--testResultUrl`. The `replay` commands require you to be [signed in](#Authenticate), even when the test's Test Replay is already in the local [cache](#Test-Replay-Caching).
 
 Replay attempts are 1-indexed to match the Cypress Cloud dashboard, where the first run of a test is Attempt 1. When you omit `--attempt`, replay commands default to the last (most recent) attempt, which is the final retry for a test that was retried.
 
@@ -744,7 +797,8 @@ Useful `replay timeline` options:
 
 | Option               | Description                                                               |
 | -------------------- | ------------------------------------------------------------------------- |
-| `--testId`           | The test to replay (required).                                            |
+| `--testId`           | The test to replay. Required unless you pass `--testResultUrl`.           |
+| `--testResultUrl`    | A Cypress Cloud test result URL, in place of `--testId`.                  |
 | `--attempt`          | Attempt number (1-indexed). Defaults to the last (most recent) attempt.   |
 | `--commands`         | Include Cypress command events.                                           |
 | `--network`          | Include network events by type, comma-separated. Defaults to `XHR,Fetch`. |
@@ -807,11 +861,11 @@ You can have multiple replay viewers open at the same time. Identify which to ta
 
 All subcommands provide flags to identify the test result you're interested in.
 
-| Flag              | Description                                                                      |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `--testId`        | A Cypress Cloud test UUID (cannot use with `--testResultUrl`)                    |
-| `--testResultUrl` | A Cypress Cloud URL pointing to desired test result (cannot use with `--testId`) |
-| `--headless`      | Launch headed/headless browser (default: false)                                  |
+| Flag              | Description                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--testId`        | A Cypress Cloud test UUID (cannot use with `--testResultUrl`)                                                    |
+| `--testResultUrl` | A [Cypress Cloud test result URL](#Identify-a-run-or-test-by-its-Cypress-Cloud-URL) (cannot use with `--testId`) |
+| `--headless`      | Launch headed/headless browser (default: false)                                                                  |
 
 :::note
 
