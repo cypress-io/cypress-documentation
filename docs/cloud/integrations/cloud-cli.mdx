@@ -36,6 +36,15 @@ The Cloud CLI removes that round trip. The Cloud CLI exposes the same Cloud data
 - **Grab a failure screenshot.** Save the screenshot Cypress captured at the moment a test failed straight to disk.
 - **Work your accessibility backlog.** Read a run's Cypress Accessibility score and failing rules, list every failing element with the same fields as the [report download](/accessibility/connect-and-extend/download-reports), and check the App Quality configuration the run was processed with.
 
+### Watch the Cloud CLI and Replay View in action
+
+This 10-minute video introduces the Cloud CLI, then demos [`cy-cloud replay view`](#cy-cloud-replay-view): jumping to any moment in a Test Replay, querying an element's markup, rendered state, and accessibility details, and having an AI agent compare a passing run against a failing one to find the root cause of a flaky test.
+
+<DocsVideo
+  src="https://www.youtube.com/embed/yMtdkXVMrYo"
+  title="Unlock Cypress Test Replay with AI agents"
+/>
+
 ## How it works
 
 The CLI authenticates you against Cypress Cloud, then calls the Cypress Cloud API on your behalf. Data you retrieve is scoped to the same organizations, [teams](/cloud/account-management/teams), and projects your Cypress Cloud user can already see. Access follows your role and team assignments, so the CLI never returns a project you could not open in the Cloud UI.
@@ -830,6 +839,8 @@ A test beyond your organization's [data retention](/cloud/account-management/bil
 ### cy-cloud replay view
 
 Launch Test Replay in a browser and inspect your application throughout the test lifecycle. Query for specific elements, accessibility tree state, and generate screenshots.
+
+To see `replay view` used end to end, including an AI agent debugging a flaky test, watch the [Cloud CLI and Replay View video](#Watch-the-Cloud-CLI-and-Replay-View-in-action).
 
 :::note
 
