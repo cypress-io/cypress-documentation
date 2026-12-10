@@ -1,6 +1,6 @@
 ---
 title: 'Install using npm, Yarn, pnpm, or Bun'
-description: 'The fastest way to get Cypress running. Check requirements, install it in your project, and start testing today.'
+description: 'Set up Cypress with your AI coding agent and cypress tap, or install it yourself with npm, Yarn, pnpm, or Bun. Check requirements and run your first test.'
 sidebar_label: Install Cypress
 sidebar_position: 30
 slug: /app/get-started/install-cypress
@@ -10,13 +10,50 @@ slug: /app/get-started/install-cypress
 
 # Installation
 
+Get Cypress running in your project one of two ways:
+
+- [Set up Cypress with your AI coding agent](#Set-up-Cypress-with-your-AI-coding-agent): your agent installs Cypress, writes a first test, and runs the test with [`cypress tap`](/app/tooling/cypress-tap) until it passes.
+- [Install Cypress manually](#Install-Cypress-manually): you run the install and open commands and write your first test in the Cypress App.
+
+## Set up Cypress with your AI coding agent
+
+Any agent that runs shell commands can do this setup, including Claude Code, Grok Build, GitHub Copilot, and Codex CLI. The agent runs the test with [`cypress tap`](/app/tooling/cypress-tap) in a Cypress session with no visible window, reads each failure, and fixes the test in the same loop. No Cypress Cloud account is needed.
+
+1. **Check requirements:** Make sure you meet the [system requirements](#System-requirements), including the [requirements for AI coding agents](#AI-coding-agents).
+
+2. **Install the Cypress AI Skills:** Run the following command in your project root. The [Cypress AI Skills](/app/tooling/ai-skills) teach your agent to write tests that follow Cypress best practices and to drive `cypress tap`.
+
+<PackageManagerTabs exec="skills add cypress-io/ai-toolkit" />
+
+3. **Hand off to your agent:** Start your agent session in your project root and paste the following prompt, which installs Cypress and builds your first test.
+
+<CopyPrompt
+  title="Set up Cypress and run a first test"
+  subtext="Your agent installs Cypress, configures end-to-end testing, and finishes with a first spec that passes."
+  prompt={`Set up Cypress end-to-end testing in this project. Install Cypress as a dev dependency and write a first spec that visits https://example.cypress.io, clicks the "type" link, and checks that the URL includes /commands/actions. Run the spec with cypress tap, following the cypress-tap skill, and fix it until it passes.`}
+/>
+
+4. **Watch the test in the Cypress App:** The agent runs Cypress with no visible window and stops that session when it finishes, so nothing shows on your screen. To see the test run, send the agent the following follow-up prompt.
+
+<CopyPrompt
+  title="Watch your first test in the Cypress App"
+  subtext="Your agent reruns the spec in a headed browser and leaves the Cypress App open so you can step through each command."
+  prompt={`Run the spec again with cypress tap in a headed browser so I can watch it in the Cypress App. Leave the Cypress App open when you're done.`}
+/>
+
+5. **Learn how Cypress works:** Read [How Cypress works](/app/core-concepts/introduction-to-cypress) to understand the test your agent wrote: how Cypress queries elements, chains commands, and retries assertions until your app is ready.
+
+The prompt in step 3 sets up end-to-end testing. For [component testing](/app/component-testing/get-started), ask your agent for component tests of a component in your project instead.
+
+## Install Cypress manually
+
 1. **Check Requirements:** make sure you meet the [system requirements](#System-requirements) including
    operating system, installation of Node.js, and a supported package manager.
 2. **Run in your project root:** The following command installs Cypress locally as a dev dependency for your project.
 
 <CypressInstallCommands />
 
-3. **Open Cypress:** The following command launches the Cypress App so you can choose end-to-end (E2E) or component testing (CT) and start writing tests.
+3. **Open Cypress:** The following command launches the Cypress App. Follow [Open the app](/app/get-started/open-the-app) to choose end-to-end (E2E) or component testing (CT), review the generated configuration, and launch a browser.
 
 <CypressOpenCommands />
 
@@ -197,6 +234,17 @@ from the Electron
 browser](/app/references/migration-guide#Migrating-away-from-the-Electron-browser).
 
 :::
+
+### AI coding agents
+
+To set up Cypress with an AI coding agent, use an agent that runs shell commands in your project, such as Claude Code, Grok Build (previously Cursor), GitHub Copilot, or Codex CLI.
+
+If your agent runs in a cloud sandbox, such as Claude Code on the web, the sandbox also needs:
+
+- On Linux, the `xvfb` package, since the sandbox has no screen
+- Network access to `registry.npmjs.org`, `download.cypress.io`, `cdn.cypress.io`, and `api.cypress.io`, plus the hosts your tests use, such as your app, APIs, and auth services
+
+See [Run Cypress in an AI agent sandbox](/app/tooling/cypress-agent-sandboxes) for how to configure each sandbox.
 
 ### Hardware
 
