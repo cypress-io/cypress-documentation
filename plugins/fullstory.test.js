@@ -70,6 +70,48 @@ describe('consentGate', () => {
     expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
   })
 
+  test('never starts capture while Cloud reports an impersonation session', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    runGate({
+      FS: fs,
+      Osano: osano.Osano,
+      document: { cookie: 'osano_consent=x; cy_impersonating=1' },
+    })
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([])
+  })
+
+  test('honors the env-suffixed impersonation cookie from staging Cloud', () => {
+    const { fs, calls } = fakeFs()
+    runGate({
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document: { cookie: 'cy_impersonating_staging=1' },
+    })
+    expect(calls.slice(1)).toEqual([])
+  })
+
+  test('shuts down when an impersonation session begins mid-page', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    const document = { cookie: '' }
+    runGate({ FS: fs, Osano: osano.Osano, document })
+    document.cookie = 'cy_impersonating=1'
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown']])
+  })
+
+  test('ignores cookies that only contain the name', () => {
+    const { fs, calls } = fakeFs()
+    runGate({
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document: { cookie: 'not_cy_impersonating=1; x=cy_impersonating' },
+    })
+    expect(calls.slice(1)).toEqual([['start']])
+  })
+
   test('never starts capture without Osano', () => {
     const { fs, calls } = fakeFs()
     runGate({ FS: fs })

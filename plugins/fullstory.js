@@ -16,6 +16,10 @@ const FULLSTORY_NAMESPACE = 'FS'
 // load, so without this, fs.js keeps recording after a visitor declines. When
 // osano.js is blocked (by an ad blocker, for example) there's no consent to
 // read, so capture never starts.
+//
+// Cypress Cloud sets a cy_impersonating cookie (cy_impersonating_<env> outside
+// production) on the shared .cypress.io domain while staff impersonate a
+// customer, and nothing is captured while it's present.
 const consentGate = `
 (function () {
   var fs = window[${JSON.stringify(FULLSTORY_NAMESPACE)}];
@@ -26,8 +30,13 @@ const consentGate = `
   var cm = window.Osano && window.Osano.cm;
   if (!cm || !cm.addEventListener || !cm.getConsent) return;
   var state = 'waiting';
+  function impersonating() {
+    var cookie = (window.document && window.document.cookie) || '';
+    return /(?:^|;\\s*)cy_impersonating[^=;]*=/.test(cookie);
+  }
   function apply(consent) {
-    var granted = !!consent && consent.ANALYTICS === 'ACCEPT';
+    var granted =
+      !!consent && consent.ANALYTICS === 'ACCEPT' && !impersonating();
     if (granted && state === 'waiting') {
       fs('start');
       state = 'capturing';

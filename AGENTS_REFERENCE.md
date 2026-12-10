@@ -46,8 +46,11 @@ Three files at the site root index all of that, and none is hand-maintained:
 
 Fullstory records only with the visitor's Osano Analytics consent: the gate in
 `plugins/fullstory.js` starts capture on consent and shuts it down when the
-visitor withdraws it. www.cypress.io runs the same gate in
-`src/utilities/fullstory/consent.ts`; keep the two in step.
+visitor withdraws it. Nothing is captured while Cypress Cloud's
+`cy_impersonating` cookie (`cy_impersonating_<env>` outside production, set on
+the shared `.cypress.io` domain while staff impersonate a customer) is present.
+www.cypress.io runs the same gate in `src/utilities/fullstory/consent.ts`;
+keep the two in step.
 
 The Fullstory account, shared with Cypress Cloud and www.cypress.io, is
 **Private by Default**: text is masked unless the element or an ancestor has
