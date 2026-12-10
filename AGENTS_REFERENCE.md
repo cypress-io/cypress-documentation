@@ -42,6 +42,28 @@ Three files at the site root index all of that, and none is hand-maintained:
 - `/docs-manifest.json` — project metadata (name, repository, license, tags) and
   the machine-readable list of the formats above.
 
+### Fullstory consent and privacy
+
+Fullstory records only with the visitor's Osano Analytics consent: the gate in
+`plugins/fullstory.js` starts capture on consent and shuts it down when the
+visitor withdraws it. www.cypress.io runs the same gate in
+`src/utilities/fullstory/consent.ts`; keep the two in step.
+
+The Fullstory account, shared with Cypress Cloud and www.cypress.io, is
+**Private by Default**: text is masked unless the element or an ancestor has
+`fs-unmask`. `src/theme/Root.tsx` wraps the app in `fs-unmask`, so docs content
+is readable in replays. Anything portaled to `<body>` sits outside that wrapper
+and stays masked, which is what keeps the DocSearch modal's typed queries and
+recent searches out. If two classes apply, the more conservative one wins:
+
+- Put `fs-mask` on any input a reader types into (the plugins-list search) and
+  on anything that repeats what they typed (`src/theme/SearchPage` masks the
+  whole search page, whose heading shows the query).
+- Put `fs-exclude` on anything that holds personal data or free text that must
+  not reach Fullstory in any form; masked elements still upload their clicks.
+- Page URLs aren't covered by these classes. `/search?q=` carries the query,
+  so it needs a URL privacy rule in Fullstory's settings.
+
 ## Adding, moving & removing pages
 
 - **A page is an `.mdx` file under `docs/<section>/`.** Sidebars are
