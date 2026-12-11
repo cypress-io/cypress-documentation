@@ -451,6 +451,24 @@ See [Codex's documentation](https://developers.openai.com/codex/mcp) for more de
 
 If you use an AI client not listed here, refer to its documentation for configuring a remote MCP connection.
 
+### Add the Cloud MCP skill
+
+The [`cypress-cloud-mcp`](/app/tooling/ai-skills#cypress-cloud-mcp) skill
+guides your AI agent on how to use the Cloud MCP tools effectively for specific
+workflows, such as triaging a failed run or finding flaky tests, when you
+prompt for them. The skill follows patterns that keep token usage low, and
+hands off to the `cypress-cloud-cli` skill when an investigation needs Test
+Replay data.
+
+The Cypress plugins in the [Claude plugin directory](https://claude.com/plugins/cypress)
+and the [Cursor Directory](https://cursor.directory/plugins/cypress) include the
+skill. To add it to any other agent, run:
+
+<PackageManagerTabs exec="skills add https://github.com/cypress-io/ai-toolkit --skill cypress-cloud-mcp" />
+
+See [Cypress AI Skills](/app/tooling/ai-skills#Install-Cypress-AI-Skills) for
+other install options.
+
 ## Available tools
 
 Once connected, your AI agent can autonomously use the following tools. You don't call these manually; the agent selects them based on your prompt.
@@ -478,10 +496,6 @@ Some tools are relevant for all Cypress Cloud plans (including free), but some o
 | `submit_mcp_feedback`                     | Shares feedback with Cypress directly from your agentic environment.                                                                                                                                                                                                                                                                                                                           | "Report a bug or request a new MCP feature."                            |
 
 By design, these tools return compact responses to keep token usage and context costs low so just the essentials for the question at hand. When your prompt calls for more, the agent pulls the additional detail it needs, so you get depth on demand rather than paying for it on every call.
-
-### Run Checks
-
-`cypress_get_runs` reports each run's results against any configured [Run Checks](/cloud/features/checks). Each check reports a status, and each of its assertions reports a threshold and how the run measured against it. Listing runs returns only stored results; for a single run, ask your agent to evaluate checks on demand when none are stored yet, which reads the run's Accessibility and UI Coverage data.
 
 ## Writing effective prompts
 
@@ -638,6 +652,8 @@ Cloud MCP and the [Cloud CLI](/cloud/integrations/cloud-cli) both give programma
 - **The Cloud CLI** (`cy-cloud`) is a command-line tool for humans, scripts, and agents that run shell commands. The Cloud CLI returns JSON and provides direct access to Test Replay data, which makes it the best fit for deeper triage from the terminal, automation, custom tooling, and agents that run shell commands.
 
 Many teams use both. If your assistant speaks MCP, connect it to Cloud MCP. If your assistant works through a terminal, or you are scripting, reach for the Cloud CLI. Use both when running agents in your terminal.
+
+Each tool has a matching [Cypress AI Skill](/app/tooling/ai-skills): [`cypress-cloud-mcp`](/app/tooling/ai-skills#cypress-cloud-mcp) for Cloud MCP and [`cypress-cloud-cli`](/app/tooling/ai-skills#cypress-cloud-cli) for the Cloud CLI. With both installed, the Cloud MCP skill hands off to the Cloud CLI skill when a failure needs Test Replay data.
 
 Both are available on every Cypress Cloud plan at no additional cost. See the [Cloud CLI documentation](/cloud/integrations/cloud-cli) for its setup and command reference.
 
