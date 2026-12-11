@@ -12,7 +12,7 @@ sidebar_custom_props: { 'ai_icon': true }
 
 Cypress Cloud's Model Context Protocol (MCP) server connects your AI coding assistants directly to Cypress Cloud, giving them a window into your application's health and stability.
 
-By eliminating the context gap between CI and your editor, you remove the manual triage that makes testing a bottleneck. Cloud MCP gives your AI agent real-time access to your test results. Cloud MCP allows agents to query run statuses, identify flaky tests, and retrieve failure details—including Test Replay links—directly within your agentic workflow.
+By eliminating the context gap between CI and your editor, you remove the manual triage that makes testing a bottleneck. Cloud MCP gives your AI agent real-time access to your test results. Cloud MCP allows agents to query run statuses, identify flaky tests, retrieve failure details (including Test Replay links), and check a test's history across earlier runs, directly within your agentic workflow.
 
 :::note
 
@@ -464,11 +464,12 @@ Some tools are relevant for all Cypress Cloud plans (including free), but some o
 | `cypress_get_projects`                    | Lists all projects in your Org.                                                                                                                                                                                                                                                                                                                                                                | Helping the agent find the correct `projectId` for subsequent queries.  |
 | `cypress_get_runs`                        | Returns run summaries for a project, run URL, or git branch, and can filter by run status. Summaries include run number, status, run URL, tags, test status counts, the commit author, duration, CI build ID, and Run Checks results. Run duration is the wall-clock time in milliseconds from when the run was created to when it completed, so a parallelized run reports its parallel time. | "Does the latest run on main pass its quality gate?"                    |
 | `cypress_get_specs`                       | Returns per-spec results for a run, filterable by status, including each spec's duration in milliseconds, group, and test counts. Returns up to 25 specs per page.                                                                                                                                                                                                                             | "Find my ten slowest specs and tell me which ones to split."            |
-| `cypress_get_tests`                       | Returns per-test results for a run at any status, including skipped and pending, with test and per-attempt durations in milliseconds and a Test Replay link. Filter by test or spec status.                                                                                                                                                                                                    | "List every skipped and pending test in this run, grouped by spec."     |
-| `cypress_get_failed_tests`                | Retrieves attempt details, like the error, stack trace, test and per-attempt durations in milliseconds, and a Test Replay link for debugging. Does not return test artifacts.                                                                                                                                                                                                                  | "Analyze why the checkout test failed in the latest run."               |
-| `cypress_get_flaky_tests`                 | Identifies the flaky tests in a run, with test and per-attempt durations in milliseconds.                                                                                                                                                                                                                                                                                                      | "Are these failures regressions or known flakiness?"                    |
+| `cypress_get_tests`                       | Returns per-test results for a run at any status, including skipped and pending, with test and per-attempt durations in milliseconds, a Test Replay link, and linked Jira issues. Filter by test or spec status.                                                                                                                                                                               | "List every skipped and pending test in this run, grouped by spec."     |
+| `cypress_get_test`                        | Returns one test from a run, with its attempts, errors, durations, Test Replay link, and linked Jira issues. On request, adds the test's history: its 5 most recent results from earlier runs on the run's branch and the default branch, the run where the test's code last changed, and its failure and flaky rates over the last 14 days.                                                   | "Is this checkout failure new on my branch, or does it fail on main?"   |
+| `cypress_get_failed_tests`                | Retrieves attempt details, like the error, stack trace, test and per-attempt durations in milliseconds, and a Test Replay link for debugging, plus linked Jira issues. Does not return test artifacts.                                                                                                                                                                                         | "Analyze why the checkout test failed in the latest run."               |
+| `cypress_get_flaky_tests`                 | Identifies the flaky tests in a run, with test and per-attempt durations in milliseconds and linked Jira issues.                                                                                                                                                                                                                                                                               | "Are these failures regressions or known flakiness?"                    |
 | `cypress_get_test_screenshots`            | Returns the test's screenshots, including failure screenshots and any captured from `cy.screenshot()`. The returned screenshots are from the last attempt by default.                                                                                                                                                                                                                          | "Show me the screenshot from the failed checkout test."                 |
-| `cypress_get_accessibility_report`        | Returns a high-level accessibility report for a run: violation counts by severity, failing rules with element counts, and the top 5 views sorted by failure count.                                                                                                                                                                                                                             | "Summarize accessibility violations for the latest run on this branch." |
+| `cypress_get_accessibility_report`        | Returns a high-level accessibility report for a run: the accessibility score, violation counts by severity, failing rules with element counts, and the top 5 views sorted by failure count.                                                                                                                                                                                                    | "Summarize accessibility violations for the latest run on this branch." |
 | `cypress_get_accessibility_views`         | Returns paginated views from an accessibility report, sorted by number of failing rules.                                                                                                                                                                                                                                                                                                       | "Which pages have the most accessibility failures in this run?"         |
 | `cypress_get_accessibility_rule_failures` | Returns paginated failing DOM elements for a specific accessibility rule, with CSS selector, view, and failure message. Optionally scope to a specific view.                                                                                                                                                                                                                                   | "Show me all color-contrast failures on the checkout page."             |
 | `cypress_get_ui_coverage_report`          | Returns a high-level UI Coverage report for a run: overall coverage score, tested and untested element and link counts, and the top 5 riskiest views sorted by most untested interactive elements.                                                                                                                                                                                             | "Summarize UI Coverage for the latest run on this branch."              |
@@ -516,6 +517,29 @@ To get the most out of Cloud MCP, follow these four principles:
 ### Investigate failing tests and propose fixes
 
 </CopyPrompt>
+
+<CopyPrompt
+  title="Decide whether to rerun CI or fix failing Cypress tests"
+  subtext="Find out whether a rerun is likely to pass before you spend a CI run on it."
+  prompt={`My CI run failed: [Run URL]. Should I rerun CI, or do these failures need a fix? For each failed test, get its previous runs and its failure and flaky rates from Cypress Cloud. Tell me which failures are new on this branch and need a fix, and which are historically problematic and would likely pass on a rerun. For each new failure, name the run where the test's code last changed.`}
+  defaultCollapsed
+>
+
+### Decide whether to rerun CI or fix failing Cypress tests
+
+</CopyPrompt>
+
+<CopyPrompt
+  title="Check linked Jira issues before you commit test changes"
+  subtext="Find Jira issues your change may resolve, and known problems with a test that your local code doesn't show."
+  prompt={`Before I commit, list the Cypress tests I changed on this branch. Get each test's linked Jira issues from Cypress Cloud, then read the issues in Jira. Tell me which open issues my change may fix so I can link them in the PR summary, and whether any issue describes a known problem the test changes should handle or consider.`}
+>
+
+### Check linked Jira issues before you commit test changes
+
+</CopyPrompt>
+
+Cloud MCP returns linked Jira issues when the [Jira integration](/cloud/integrations/jira) is enabled for the project. For each issue, Cloud MCP returns only the issue key, a link to the issue, and whether the issue is closed. To read an issue's details, also set up the [Atlassian MCP](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/) in your AI coding assistant.
 
 <CopyPrompt
   title="Find flaky tests and patterns across recent runs"
