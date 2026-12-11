@@ -246,6 +246,17 @@ Identify the run with `--projectId` and `--runNumber`, or [pass its URL with `--
 cy-cloud accessibility report get --runUrl https://cloud.cypress.io/projects/abc123/runs/4021/accessibility
 ```
 
+## Run Checks
+
+A project can configure [Run Checks](/cloud/features/checks): pass/fail thresholds that measure a run's outcomes. [`run list`](#cy-cloud-run-list) and [`run get`](#cy-cloud-run-get) report each run's check results in a `checks` object, so you can gate automation on them without opening Cypress Cloud. See [`run get`](#cy-cloud-run-get) for a full example.
+
+- `checks.status` reports how far evaluation got: `processing` while a check waits on Accessibility or UI Coverage data, `processed`, `not-configured` when the project has no checks for the run, or `errored`.
+- Each entry in `checks.checks` is one configured check. Its `status` is `passed`, `failed`, `failing` (an assertion already failed while others are still pending, so the check cannot pass later), `pending`, `errored`, or `not-applicable` (the check's include/exclude rules skip this run).
+- Each `assertionResults` entry is one threshold: `threshold`, `comparison` (`atLeast` or `atMost`), and `unit` (`percent` or `count`) describe the gate, and `filter` scopes it to matching views or specs (`null` covers the whole run).
+- `matched` reports what the assertion measured. It's `null` until the assertion is measured, and also when your project can't view the Accessibility or UI Coverage product the assertion checks. Its `mode` is `total` when every matched entity combines into one `measuredValue` held to the threshold once, or `each` when every matched entity is held to the threshold on its own, with `failedCount` reporting how many missed it.
+- `checks` is omitted entirely when Cypress Cloud has stored no results for the run and `run get` was not called with `--evaluateChecks`, or when the run's details are unavailable.
+- Results can change after the run completes: checks stay pending until the run's Accessibility and UI Coverage data finishes processing, and reprocessing the run re-evaluates them.
+
 ## Command reference
 
 Most data commands live under a top-level noun (`org`, `project`, `run`, `spec`, `test`, `replay`, `accessibility`, `app-quality`, `cache`), each with subcommands such as `list` and `get`. For example, `cy-cloud run list` lists runs. Each data command returns JSON on standard output.
@@ -410,6 +421,8 @@ Each run includes its number, branch, timestamps, and status:
 
 `--status` accepts `passed`, `failed`, `running`, `errored`, `timedOut`, `cancelled`, and `noTests` (comma-separate to combine).
 
+A run also carries a `checks` object when Cypress Cloud has stored [Run Checks](#Run-Checks) results for it. `run list` never evaluates checks on demand; use [`run get`](#cy-cloud-run-get) with `--evaluateChecks` for a run's current results.
+
 ### cy-cloud run get
 
 Get details for a specific run by project ID and run number:
@@ -441,6 +454,63 @@ The details surface the commit SHA, per-status test counts, and duration in mill
   "duration": 339000
 }
 ```
+
+Like `run list`, `run get` includes a `checks` object when stored results exist. Pass `--evaluateChecks` to evaluate the checks now if nothing is stored yet — this reads the run's Accessibility and UI Coverage data, so leave it off when you only need the run's status:
+
+```bash
+cy-cloud run get --projectId <projectId> --runNumber <runNumber> --evaluateChecks
+```
+
+```json
+{
+  "runNumber": 4021,
+  "checks": {
+    "status": "processed",
+    "checks": [
+      {
+        "name": "Quality gate",
+        "status": "failed",
+        "assertionResults": [
+          {
+            "type": "run.failedTests.max",
+            "status": "failed",
+            "threshold": 0,
+            "comparison": "atMost",
+            "unit": "count",
+            "filter": null,
+            "matched": {
+              "entity": "test",
+              "count": 421,
+              "mode": "total",
+              "measuredValue": 2
+            }
+          },
+          {
+            "type": "accessibility.score.min",
+            "status": "failed",
+            "threshold": 90,
+            "comparison": "atLeast",
+            "unit": "percent",
+            "filter": {
+              "entity": "view",
+              "pattern": "/checkout",
+              "label": "view pattern `/checkout`"
+            },
+            "matched": {
+              "entity": "view",
+              "count": 3,
+              "mode": "each",
+              "failedCount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+See [Run Checks](#Run-Checks) for what each field means.
 
 ### cy-cloud spec list
 
