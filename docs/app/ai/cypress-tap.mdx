@@ -885,18 +885,18 @@ Cypress it is about to drive.
 Fields arrive as the run progresses, so an agent should treat most of them as
 conditional rather than assuming a fixed shape. In `status`:
 
-| Field                               | Present when                                                                             |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `status`                            | Always                                                                                   |
-| `pid`, `projectRoot`, `testingType` | A Cypress session was found, so every stage except `not connected`                       |
-| `browserAttached`, `browserName`    | The project loaded, so `browser not selected` onwards                                    |
-| `error`                             | Always in `error`; in `failed` when the spec failed to build or threw while loading      |
-| `pluginsError`                      | The plugins process exited after the project loaded, from `browser not selected` onwards |
-| `totalSpecs`                        | A browser is attached, so `spec not selected` onwards                                    |
-| `spec`                              | A spec is selected, so `loading` onwards                                                 |
+| Field                               | Present when                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `status`                            | Always                                                                                     |
+| `pid`, `projectRoot`, `testingType` | A Cypress session was found, so every stage except `not connected`                         |
+| `browserAttached`, `browserName`    | The project loaded, so `browser not selected` onwards                                      |
+| `error`                             | Always in `error`; in `failed` when the spec failed to build or threw while loading        |
+| `pluginsError`                      | The plugins process exited after the project loaded, from `browser not selected` onwards   |
+| `totalSpecs`                        | A browser is attached, so `spec not selected` onwards                                      |
+| `spec`                              | A spec is selected, so `loading` onwards                                                   |
 | `startedAt`                         | `loading` onwards: `null` until the run starts, or when a build failed, the time it failed |
-| `totalTests`, `results`             | The run has started, so `running` onwards                                                |
-| `pinned`                            | A pin created by `cypress tap` is active                                                 |
+| `totalTests`, `results`             | The run has started, so `running` onwards                                                  |
+| `pinned`                            | A pin created by `cypress tap` is active                                                   |
 
 Elsewhere, `sessions` always reports `pid`, `projectRoot`, `testingType`,
 `browserAttached`, `browserName`, and `browserSupported`, using `null` for an
