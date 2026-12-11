@@ -15,7 +15,7 @@ sidebar_custom_props: { 'ai_icon': true, 'new_label': true }
 
 An AI agent can run a Cypress spec and get back pass or fail. What it can't get is everything that makes a failure fixable: the Command Log, the error and code frame, the DOM as it was when the command ran. That detail lives in the Cypress app, where the agent can't reach it.
 
-`cypress tap` is an extension of the cypress CLI that you or an agent run from the terminal to interact with an open-mode Cypress session and read its context. With `cypress tap`, an agent can run a spec and poll its status, then read the failing test's Command Log and error as the Cypress app shows them. The agent can also inspect the DOM of the application under test at the moment a command ran.
+`cypress tap` is an extension of the cypress CLI that you or an agent run from the terminal to interact with an open-mode Cypress session and read its context. With `cypress tap`, an agent can run a spec and wait for its result, then read the failing test's Command Log and error as the Cypress app shows them. The agent can also inspect the DOM of the application under test at the moment a command ran.
 
 With `cypress tap`, an agent verifies its own work as it codes, catching and fixing failures in the same loop that created them.
 
@@ -35,7 +35,7 @@ Any agent that can run shell commands can use `cypress tap`, including Grok Buil
 To get the most out of `cypress tap` with an agent, pair it with the
 [`cypress-tap` skill](/app/tooling/ai-skills#cypress-tap) from the
 [Cypress AI Toolkit](https://github.com/cypress-io/ai-toolkit). The skill tells your
-agent how to drive these commands correctly, such as polling for a real verdict
+agent how to drive these commands correctly, such as waiting for a real verdict
 before trusting a pass or fail, so you don't have to write those instructions
 yourself.
 
@@ -316,19 +316,60 @@ SPECS (2)
 
 Runs (or reruns) a spec by its project-relative path, as listed by the
 [`specs`](#cypress-tap-specs). If no browser is open, Cypress launches
-one. The command requests the spec starts and returns immediately, returning does not mean the run started. Poll the
-[`status`](#cypress-tap-status) command for progress; see [Poll `cypress tap status` for a verdict](#Poll-cypress-tap-status-for-a-verdict).
+one. By default, the command requests the spec and returns immediately, so returning
+does not mean the run started. Poll the [`status`](#cypress-tap-status) command for
+progress; see [Poll `cypress tap status` for a verdict](#Poll-cypress-tap-status-for-a-verdict).
+To block until the spec finishes instead, pass `--wait`.
 
 ```shell title="Command"
 cypress tap run cypress/e2e/login.cy.ts
 ```
 
 ```css title="Output"
-▶ cypress/e2e/login.cy.ts
+● cypress/e2e/login.cy.ts is running
 
-  testing type  e2e
-  browser       Chrome
+use tap status to check progress
 ```
+
+| Option           | Description                                                                                                | Default  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
+| `--wait, -w`     | Blocks until the spec finishes, then reports its result. Exits 0 when the spec passed and 1 when it failed |          |
+| `--wait-timeout` | The longest to wait for the spec to finish, in milliseconds. Requires `--wait`                             | No limit |
+
+#### Wait for the result {#cypress-tap-run-wait}
+
+With `--wait`, `cypress tap run` reports the same fields as
+[`status`](#cypress-tap-status): the verdict, `startedAt`, the test counts, and, when
+the spec could not run, the `error`.
+
+```shell title="Command"
+cypress tap run cypress/e2e/login.cy.ts --wait
+```
+
+```css title="Output"
+● cypress/e2e/login.cy.ts is running
+waiting for it to finish
+
+✖ cypress/e2e/login.cy.ts  (started at 10:15:00 AM)
+✓ 3  ✖ 1  ○ --
+```
+
+`--wait` reports only the run it requested. A verdict still on screen from an
+earlier run is skipped, and when the spec reruns before it finishes, such as when
+you save it, `--wait` reports the rerun's verdict. With `--json`, the output is the
+result alone, without the waiting message.
+
+`cypress tap run --wait` stops without a verdict, exits 1, and prints the reason
+when:
+
+- The spec has not started within a minute of the request.
+- Cypress switches to another spec before this one finishes.
+- The Cypress session stops responding for a minute, or exits.
+- `--wait-timeout` passes before the spec finishes.
+
+A failed spec also exits 1, so read the output to tell the two apart: a failed
+spec prints its result, and a wait that could not finish prints the reason on stderr
+instead of a result.
 
 A file watcher can call `cypress tap run` to rerun a spec when your application
 code changes. See
@@ -627,34 +668,25 @@ SPECS (2)
   cypress/e2e/login.cy.ts
 ```
 
-Pick a spec to run. The command returns as soon as it requests the run, and does not
-wait for the result:
+Pick a spec to run. With `--wait`, the command blocks until the spec finishes and
+reports its result:
 
 ```shell title="Command"
-npx cypress tap run cypress/e2e/checkout.cy.ts
+npx cypress tap run cypress/e2e/checkout.cy.ts --wait
 ```
 
 ```css title="Output"
-▶ cypress/e2e/checkout.cy.ts
+● cypress/e2e/checkout.cy.ts is running
+waiting for it to finish
 
-  testing type  e2e
-  browser       Chrome
-```
-
-Poll `status` until it reports a verdict. `status` always exits 0 for a
-determinable stage, so a poller branches on the output, not the exit code. See [Poll `cypress tap status` for a verdict](#Poll-cypress-tap-status-for-a-verdict) for the traps (stale verdicts, empty specs that still pass, builds that stay loading, and the `error` stage).
-
-```shell title="Command"
-npx cypress tap status
-```
-
-```css title="Output"
-PID   PROJECT        TYPE  BROWSER
-4242  /projects/app  e2e   Chrome
-
-✖ cypress/e2e/checkout.cy.ts  failed
+✖ cypress/e2e/checkout.cy.ts  (started at 10:15:00 AM)
 ✓ 3  ✖ 1  ○ --
 ```
+
+The command exits 0 when the spec passed and 1 when it failed. A spec that passes
+with no tests run still exits 0, so read the counts when it matters that something
+ran. Without `--wait`, the command returns as soon as it requests the run, and you
+poll `status` for the verdict instead; see [Poll `cypress tap status` for a verdict](#Poll-cypress-tap-status-for-a-verdict).
 
 The run failed, so read the spec's reporter overview to find the failing test:
 
@@ -678,7 +710,7 @@ here, debugging is three commands away.
 
 ### Poll cypress tap status for a verdict
 
-`cypress tap run` returns immediately, so you learn a run's outcome by polling its status. Five things to know before you trust what it reports:
+Without `--wait`, `cypress tap run` returns immediately, so you learn a run's outcome by polling its status. [`cypress tap run --wait`](#cypress-tap-run-wait) handles the first two points below for you. Five things to know before you trust what `status` reports:
 
 - Only passed and failed are verdicts. Every other stage (loading, running, and so on) means the run isn't done. Keep polling.
 - Verify that `startedAt` changed. A finished run stays readable until the next one starts, so a passed/failed still carrying the previous run's `startedAt` describes the previous run. Record `startedAt` before you rerun, and wait for a verdict whose startedAt differs.
@@ -814,7 +846,7 @@ npx cypress tap pin --clear
 ⚲ PIN CLEARED
 ```
 
-Fix the code, `cypress tap run` the spec again, and poll `status` until it
+Fix the code and run the spec again with `cypress tap run --wait` until it
 reports `passed`.
 
 ## Use cypress tap with AI agents
@@ -853,18 +885,18 @@ Cypress it is about to drive.
 Fields arrive as the run progresses, so an agent should treat most of them as
 conditional rather than assuming a fixed shape. In `status`:
 
-| Field                               | Present when                                                                             |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `status`                            | Always                                                                                   |
-| `pid`, `projectRoot`, `testingType` | A Cypress session was found, so every stage except `not connected`                       |
-| `browserAttached`, `browserName`    | The project loaded, so `browser not selected` onwards                                    |
-| `error`                             | Always in `error`; in `failed` when the spec failed to build or threw while loading      |
-| `pluginsError`                      | The plugins process exited after the project loaded, from `browser not selected` onwards |
-| `totalSpecs`                        | A browser is attached, so `spec not selected` onwards                                    |
-| `spec`                              | A spec is selected, so `loading` onwards                                                 |
-| `startedAt`                         | `loading` onwards, and `null` until the run starts                                       |
-| `totalTests`, `results`             | The run has started, so `running` onwards                                                |
-| `pinned`                            | A pin created by `cypress tap` is active                                                 |
+| Field                               | Present when                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `status`                            | Always                                                                                     |
+| `pid`, `projectRoot`, `testingType` | A Cypress session was found, so every stage except `not connected`                         |
+| `browserAttached`, `browserName`    | The project loaded, so `browser not selected` onwards                                      |
+| `error`                             | Always in `error`; in `failed` when the spec failed to build or threw while loading        |
+| `pluginsError`                      | The plugins process exited after the project loaded, from `browser not selected` onwards   |
+| `totalSpecs`                        | A browser is attached, so `spec not selected` onwards                                      |
+| `spec`                              | A spec is selected, so `loading` onwards                                                   |
+| `startedAt`                         | `loading` onwards: `null` until the run starts, or when a build failed, the time it failed |
+| `totalTests`, `results`             | The run has started, so `running` onwards                                                  |
+| `pinned`                            | A pin created by `cypress tap` is active                                                   |
 
 Elsewhere, `sessions` always reports `pid`, `projectRoot`, `testingType`,
 `browserAttached`, `browserName`, and `browserSupported`, using `null` for an
@@ -882,7 +914,7 @@ building.
 
 To make your agent use `cypress tap`, the simplest option is to install the
 [`cypress-tap` skill](/app/tooling/ai-skills#cypress-tap) from the Cypress AI
-Toolkit. The skill packages the workflow below, including polling for a real verdict,
+Toolkit. The skill packages the workflow below, including waiting for a real verdict,
 reading results, pinning and inspecting the app, and clearing pins, so your
 agent applies it without you writing the instructions by hand.
 
@@ -914,12 +946,10 @@ Prefer `--json` output.
    `error`, tell me the reason in its `error` field. When you're done,
    stop the session you started by killing its PID.
 2. List runnable specs with `npx cypress tap specs`.
-3. Run the affected spec: `npx cypress tap run <spec-path>`. It returns
-   immediately. Poll `npx cypress tap status --json` until `status` is
-   `passed` or `failed`, and compare `startedAt` to confirm the verdict
-   belongs to your run, not the previous one. Give the poll a timeout, and if
-   it expires while `status` is still `loading`, stop and tell me rather than
-   polling forever.
+3. Run the affected spec with `npx cypress tap run <spec-path> --wait --json`.
+   It blocks until the spec finishes and prints its result, with `status` set to
+   `passed` or `failed`. If it exits 1 without a result, it couldn't finish
+   waiting: tell me the reason it printed rather than retrying in a loop.
 4. Treat `passed` with a `results.passed` of `0` as nothing having run, not as
    a success, and tell me which tests were skipped.
 5. On failure, run `npx cypress tap reporter` for the spec overview, then
@@ -955,7 +985,7 @@ without relaying results back and forth:
 <CopyPrompt
   title="Reproduce a flaky test"
   subtext="Runs one spec repeatedly through cypress tap, since a single green run never proves a flake is gone."
-  prompt={`The [test name] test in [spec path] is flaky. Use cypress tap to run that spec at least 10 times, polling cypress tap status --json for a verdict each time and comparing startedAt so you attribute each verdict to your own run. Record how many runs passed and failed. For every failure, capture the command log with cypress tap reporter --test-id <id> and compare the failing runs against the passing ones to identify what differs, such as timing, network responses, or leftover state.`}
+  prompt={`The [test name] test in [spec path] is flaky. Use cypress tap run --wait --json to run that spec at least 10 times, reading each run's verdict from its output. Record how many runs passed and failed. For every failure, capture the command log with cypress tap reporter --test-id <id> and compare the failing runs against the passing ones to identify what differs, such as timing, network responses, or leftover state.`}
 >
 
 #### Reproduce a flaky test
@@ -965,7 +995,7 @@ without relaying results back and forth:
 <CopyPrompt
   title="Verify a test you just wrote"
   subtext="Has your agent run the test it wrote and confirm it passes for the right reason, rather than because nothing ran."
-  prompt={`You just wrote tests in [spec path]. Use cypress tap to run that spec against my open Cypress session and poll cypress tap status --json until it reports a verdict. Confirm from the results counts that your tests actually ran rather than being skipped, and use cypress tap reporter to show me each test's command log so I can see what it asserted. If anything failed, fix it and rerun.`}
+  prompt={`You just wrote tests in [spec path]. Use cypress tap run --wait --json to run that spec against my open Cypress session and wait for its verdict. Confirm from the results counts that your tests actually ran rather than being skipped, and use cypress tap reporter to show me each test's command log so I can see what it asserted. If anything failed, fix it and rerun.`}
 >
 
 #### Verify a test you just wrote
@@ -1016,8 +1046,8 @@ runs shell commands.
 3. **Your agent** starts a headless session in the background with
    `cypress open --headless --e2e --browser chrome`, if one isn't running, so
    there is something for `cypress tap` to attach to.
-4. **Your agent** runs the same spec with `cypress tap run <spec-path>`, polls
-   `cypress tap status --json` for a verdict, and reads the failure with
+4. **Your agent** runs the same spec with `cypress tap run <spec-path> --wait`,
+   which reports its verdict when it finishes, and reads the failure with
    `cypress tap reporter --test-id <id>` if it is still red.
 5. **Your agent** repeats steps 2 and 4 until the spec passes locally, then
    you push a change you already know works.
@@ -1025,7 +1055,7 @@ runs shell commands.
 <CopyPrompt
   title="Fix a CI failure end to end"
   subtext="Chains Cloud MCP and cypress tap: diagnose from the recorded run, fix, then verify locally before pushing."
-  prompt={`Using Cypress Cloud MCP, find the failing tests in the latest run on this branch. For each failure, read the error and stack trace to work out the cause, then fix the test or the application code. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. After each fix, use cypress tap to run that spec and poll cypress tap status --json until it reports a verdict. Keep going until every spec you touched passes locally, then summarize what you changed and why.`}
+  prompt={`Using Cypress Cloud MCP, find the failing tests in the latest run on this branch. For each failure, read the error and stack trace to work out the cause, then fix the test or the application code. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. After each fix, run that spec with cypress tap run --wait --json and wait for its verdict. Keep going until every spec you touched passes locally, then summarize what you changed and why.`}
 >
 
 #### Fix a CI failure end to end
@@ -1089,21 +1119,17 @@ feed the `specFilepath` straight to `cypress tap run`.
 npx cypress open --headless --e2e --browser chrome
 ```
 
-```shell title="Command"
-npx cypress tap run cypress/e2e/checkout.cy.ts
-```
-
-**5. Poll for the verdict.**
+**5. Wait for the verdict.**
 
 ```shell title="Command"
-npx cypress tap status
+npx cypress tap run cypress/e2e/checkout.cy.ts --wait
 ```
 
 ```css title="Output"
-PID   PROJECT        TYPE  BROWSER
-4242  /projects/app  e2e   Chrome
+● cypress/e2e/checkout.cy.ts is running
+waiting for it to finish
 
-✖ cypress/e2e/checkout.cy.ts  failed
+✖ cypress/e2e/checkout.cy.ts  (started at 10:15:00 AM)
 ✓ 4  ✖ 1  ○ --
 ```
 
@@ -1116,13 +1142,13 @@ fix.
 npx cypress tap reporter --test-id r5
 ```
 
-Repeat steps 4 to 6 until `status` reports `passed`, then push a change you
+Repeat steps 4 to 6 until the run reports `passed`, then push a change you
 already know works.
 
 <CopyPrompt
   title="Reproduce a CI failure locally"
   subtext="Chains the Cloud CLI and cypress tap: pull the failure from CI, rerun that spec against your local session, and iterate until it passes."
-  prompt={`Use the cy-cloud CLI to find the most recent failed run on <branch> for project <projectId> and list its failing tests. For each one, read the error and pull the replay timeline around the failure, then work out the cause and fix the test or the application code. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. After each fix, run that test's specFilepath with cypress tap run, poll cypress tap status --json until it reports a verdict, and read the failure with cypress tap reporter if it is still red. Keep going until every spec you touched passes locally, then summarize what you changed and why.`}
+  prompt={`Use the cy-cloud CLI to find the most recent failed run on <branch> for project <projectId> and list its failing tests. For each one, read the error and pull the replay timeline around the failure, then work out the cause and fix the test or the application code. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. After each fix, run that test's specFilepath with cypress tap run --wait --json, wait for its verdict, and read the failure with cypress tap reporter if it is still red. Keep going until every spec you touched passes locally, then summarize what you changed and why.`}
 >
 
 #### Reproduce a CI failure locally
@@ -1151,7 +1177,7 @@ the run left it, so run a spec that ends on the page you care about, and wait
 for a verdict.
 
 ```shell title="Command"
-npx cypress tap run cypress/e2e/checkout.cy.ts
+npx cypress tap run cypress/e2e/checkout.cy.ts --wait
 ```
 
 **3. Read the element's accessibility node.** Pass the selector Cloud gave you.
@@ -1202,7 +1228,7 @@ alongside its accessibility node.
 <CopyPrompt
   title="Verify an accessibility fix"
   subtext="Pulls failing elements from Cypress Accessibility, then confirms each fix against the accessibility tree the browser actually computes."
-  prompt={`Using Cypress Cloud MCP, get the <rule name> accessibility failures from the latest run on this branch and list the failing elements with their selectors and views. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. For each element, run a spec that reaches its view with cypress tap run, wait for cypress tap status to report a verdict, then read the element with cypress tap aria <selector> and tell me what role, name, and states the browser resolves. Where the accessible name is missing or wrong, fix the markup, rerun the spec, and read it again to confirm the name now resolves.`}
+  prompt={`Using Cypress Cloud MCP, get the <rule name> accessibility failures from the latest run on this branch and list the failing elements with their selectors and views. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. For each element, run a spec that reaches its view with cypress tap run --wait, then read the element with cypress tap aria <selector> and tell me what role, name, and states the browser resolves. Where the accessible name is missing or wrong, fix the markup, rerun the spec, and read it again to confirm the name now resolves.`}
 >
 
 ### Verify an accessibility fix
@@ -1241,12 +1267,13 @@ Together these tools provide the availability for you or an AI agent to fully en
 - **`status` stays `loading` and never reaches a verdict.** First check whether
   `status` includes `pluginsError`; if it does, follow the bullet above.
   Otherwise the spec is still building. A build that fails reports `failed` with the reason in `error`. Give any poll
-  loop a timeout.
+  loop a timeout, or wait with `cypress tap run --wait --wait-timeout <ms>`.
 
 - **A verdict looks wrong, or arrives too fast.** Read `status` before you rerun
   and keep its `startedAt`, then wait for a verdict whose `startedAt` differs. A
   rerun leaves the previous run's verdict readable until the new one starts, and
-  both payloads are otherwise identical.
+  both payloads are otherwise identical. `cypress tap run --wait` makes this check
+  for you.
 
 - **`passed` with nothing having run.** `passed` means the run finished with no
   failures, so an empty spec, or one whose tests were all skipped, reports
