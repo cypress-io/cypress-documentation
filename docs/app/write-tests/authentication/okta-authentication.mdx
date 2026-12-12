@@ -19,7 +19,7 @@ If not already setup, you need to
 [create an Okta application](https://okta.com) within the Okta Developer
 Console. Once you create the Okta application, the Okta Developer Console
 provides a **Client ID**, which you use alongside your **Okta domain** to
-[configure Okta SDKs](https://developer.okta.com/docs/app/sign-into-spa/react/configure-the-sdk/)
+[configure Okta SDKs](https://developer.okta.com/docs/guides/sign-into-spa-redirect/react/main/#configure-your-app)
 as shown in the subsequent sections of this guide.
 
 ## Setting Okta app credentials in Cypress
@@ -443,7 +443,7 @@ Use the `yarn dev:okta` command when starting the
 To validate API requests from the frontend, we install
 [Okta JWT Verifier for Node.js](https://github.com/okta/okta-oidc-js/tree/master/packages/jwt-verifier)
 and configure it using the Okta Domain and Client ID provided after
-[Creating an Okta application](https://developer.okta.com/docs/app/sign-into-spa/react/create-okta-application/).
+[Creating an Okta application](https://developer.okta.com/docs/guides/sign-into-spa-redirect/react/main/#create-an-okta-integration-for-your-app).
 
 ```jsx title="backend/helpers.ts"
 import OktaJwtVerifier from '@okta/jwt-verifier'
