@@ -412,8 +412,8 @@
     },
     "cypress-accessibility-checker": {
       "npm": "cypress-accessibility-checker",
-      "version": "4.0.35",
-      "lastPublished": "2026-11-13T22:55:14.260Z",
+      "version": "4.0.36",
+      "lastPublished": "2026-12-11T21:12:35.353Z",
       "cypressVersion": "^13.2.0 || ^15 || ^16"
     },
     "cypress-duration-metrics": {
@@ -517,9 +517,9 @@
     },
     "Happo": {
       "npm": "happo",
-      "version": "7.11.0",
-      "lastPublished": "2026-12-09T16:48:03.322Z",
-      "cypressVersion": "16.5.0"
+      "version": "7.12.0",
+      "lastPublished": "2026-12-11T19:11:24.087Z",
+      "cypressVersion": "16.5.1"
     },
     "Percy": {
       "npm": "@percy/cypress",
@@ -534,8 +534,8 @@
     },
     "Sauce Labs Visual": {
       "npm": "@saucelabs/cypress-visual-plugin",
-      "version": "0.11.0",
-      "lastPublished": "2026-10-23T17:18:15.798Z",
+      "version": "0.12.0",
+      "lastPublished": "2026-12-11T11:50:13.082Z",
       "cypressVersion": "^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0"
     },
     "TestMu AI SmartUI": {
