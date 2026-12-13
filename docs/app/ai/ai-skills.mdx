@@ -29,6 +29,8 @@ With Cypress AI Skills, your AI agent can:
   in the same loop that wrote them
 - Triage recorded CI failures and flakes from Cypress Cloud without leaving the
   terminal
+- Answer questions about recorded runs, flaky and slow tests, Accessibility, and
+  UI Coverage through Cloud MCP
 - Behave consistently across your team, no matter who writes the prompt
 
 Skills work with any AI coding agent that supports skills or custom
@@ -53,13 +55,20 @@ SOP manual you hand them on day one.
 
 ## Available Cypress skills
 
-Cypress publishes five skills, designed to work together:
-`cypress-author` writes and fixes tests, `cypress-explain` reviews and explains
-them, and `cypress-tap` runs and debugs them against a live Cypress session.
-`cypress-cloud-cli` triages recorded runs and failures in Cypress Cloud, and
-`cypress-docs` grounds them all in official documentation.
+Cypress publishes six skills, designed to work together:
 
-### `cypress-author`: create, update, and fix tests
+- [`cypress-author`](#cypress-author) writes and fixes tests.
+- [`cypress-explain`](#cypress-explain) reviews and explains tests.
+- [`cypress-tap`](#cypress-tap) runs and debugs tests against a live Cypress
+  session.
+- [`cypress-cloud-cli`](#cypress-cloud-cli) triages recorded runs and failures,
+  including Test Replay data, through the Cloud CLI.
+- [`cypress-cloud-mcp`](#cypress-cloud-mcp) answers questions about recorded
+  runs, flaky and slow tests, Accessibility, and UI Coverage through Cloud MCP.
+- [`cypress-docs`](#cypress-docs) grounds the other skills in official
+  documentation.
+
+### `cypress-author`: create, update, and fix tests {#cypress-author}
 
 [`cypress-author`](https://github.com/cypress-io/ai-toolkit/tree/main/skills/cypress-author)
 improves how AI agents create, update, and fix Cypress end-to-end and component
@@ -90,7 +99,7 @@ In practice, that means:
   version and limits suggestions to what is actually available in that Cypress
   version.
 
-### `cypress-explain`: understand and review tests
+### `cypress-explain`: understand and review tests {#cypress-explain}
 
 [`cypress-explain`](https://github.com/cypress-io/ai-toolkit/tree/main/skills/cypress-explain)
 helps you understand, describe, and critique existing tests. Use it when
@@ -195,7 +204,52 @@ For the full CLI reference the skill builds on, including every command, its
 options, and end-to-end triage walkthroughs, see
 [Cloud CLI](/cloud/integrations/cloud-cli).
 
-### `cypress-docs`: look up accurate documentation
+### `cypress-cloud-mcp`: analyze recorded runs and suite health {#cypress-cloud-mcp}
+
+The [`cypress-cloud-mcp`](https://github.com/cypress-io/ai-toolkit/tree/main/skills/cypress-cloud-mcp)
+skill instructs your AI agent on how to use the
+[Cloud MCP](/cloud/integrations/cloud-mcp) tools to answer questions about your
+recorded Cypress Cloud runs and fix what it finds.
+
+The skill needs Cloud MCP connected in your AI agent and the Cloud MCP
+integration enabled for your organization. See
+[Configuring the Cloud MCP](/cloud/integrations/cloud-mcp#Configuring-the-Cloud-MCP)
+for the setup. The Cypress plugins for Claude Code and Grok Build (previously
+Cursor) install Cloud MCP and this skill together.
+
+Beyond what a generic AI agent knows, this skill:
+
+- **Finds runs for your current branch.** The skill reads your branch or commit
+  from local Git and asks you for a run URL when no recorded run matches.
+- **Reuses data it has already fetched.** The skill reuses run and test IDs from
+  earlier responses and requests only the fields it needs, which keeps your AI
+  agent's context small.
+- **Follows a dedicated workflow for each kind of question.**
+  - **Failure triage:** finds the run, collects each failure's error and stack
+    trace, adds the failure screenshot when it helps, traces the failure to
+    your local code, and proposes or applies a fix.
+  - **Flaky tests:** counts how many recent runs each test flaked in, looks for
+    shared error patterns such as the same selector, request, or timeout, and
+    reads the local spec to explain the likely source of nondeterminism with a
+    concrete fix.
+  - **Slow specs and parallelization:** ranks specs by duration, breaks the
+    slowest down by test, and sizes a CI machine count from the total spec time
+    rather than the run's own duration.
+  - **Skipped and pending audits:** separates tests skipped in code from tests
+    that never ran because an earlier failure stopped them.
+  - **Release reports:** ties a run to its commit author, status, specs, and
+    skipped tests, with a failure and flake summary when the run has them.
+  - **Accessibility and UI Coverage:** groups violations by rule and view, and
+    turns the untested elements in your riskiest views into concrete test cases.
+- **Hands off to the Cloud CLI when the investigation needs to go further.**
+  When the error, stack trace, and screenshot don't explain a failure, the skill
+  switches to [`cypress-cloud-cli`](#cypress-cloud-cli) to read the Test Replay
+  timeline, if that skill and the Cloud CLI are installed.
+
+For the full list of Cloud MCP tools and example prompts, see
+[Cloud MCP](/cloud/integrations/cloud-mcp).
+
+### `cypress-docs`: look up accurate documentation {#cypress-docs}
 
 [`cypress-docs`](https://github.com/cypress-io/ai-toolkit/tree/main/skills/cypress-docs)
 gives your AI agent reliable access to accurate, up-to-date Cypress
@@ -240,6 +294,7 @@ Or install each skill individually:
 skills add https://github.com/cypress-io/ai-toolkit --skill cypress-explain
 skills add https://github.com/cypress-io/ai-toolkit --skill cypress-tap
 skills add https://github.com/cypress-io/ai-toolkit --skill cypress-cloud-cli
+skills add https://github.com/cypress-io/ai-toolkit --skill cypress-cloud-mcp
 skills add https://github.com/cypress-io/ai-toolkit --skill cypress-docs`}
 />
 
@@ -279,6 +334,10 @@ gh skill install cypress-io/ai-toolkit cypress-tap
 
 ```bash
 gh skill install cypress-io/ai-toolkit cypress-cloud-cli
+```
+
+```bash
+gh skill install cypress-io/ai-toolkit cypress-cloud-mcp
 ```
 
 ```bash
@@ -438,6 +497,16 @@ reference.
 /cypress-cloud-cli Diagnose why this Cypress Cloud test failed: <test URL>. Inspect its failed attempt and Test Replay timeline, and tell me the most likely root cause.
 ```
 
+### Triage the latest Cloud run on your branch
+
+When your AI agent is connected to [Cloud MCP](/cloud/integrations/cloud-mcp),
+`cypress-cloud-mcp` can find the latest recorded run for your current branch,
+summarize its failures, and connect each one to your local code.
+
+```skill
+/cypress-cloud-mcp Check Cypress Cloud for the latest run on this branch, summarize the failures, and propose fixes.
+```
+
 ### Summarize test coverage in plain language
 
 ```skill
@@ -512,7 +581,8 @@ can extend or complement your agentic workflows:
   after generation to catch assertions your agent might have missed.
 - **[Cloud MCP](/cloud/integrations/cloud-mcp)**: Give your AI agent direct
   access to Cypress Cloud test results and failure data to investigate and fix
-  issues without leaving your coding environment.
+  issues without leaving your coding environment, the server the
+  `cypress-cloud-mcp` skill uses.
 - **[Cloud CLI](/cloud/integrations/cloud-cli)**: Query Cypress Cloud run results
   and Test Replay data as JSON from the terminal, the CLI the `cypress-cloud-cli`
   skill drives for terminal-based agents and your own automation.
