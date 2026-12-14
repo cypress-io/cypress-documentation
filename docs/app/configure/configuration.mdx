@@ -171,7 +171,7 @@ you should understand well. The default values listed here are meaningful.
 | `requestTimeout`        | `5000`  | Time, in milliseconds, to wait for a request to go out in a [`cy.wait()`](/api/commands/wait) command.                                                                                                                                                                                                                                                                                                                                          |
 | `responseTimeout`       | `30000` | Time, in milliseconds, to wait until a response in a [`cy.request()`](/api/commands/request), [`cy.wait()`](/api/commands/wait), [`cy.fixture()`](/api/commands/fixture), [`cy.setCookie()`](/api/commands/setcookie), [`cy.clearCookie()`](/api/commands/clearcookie), [`cy.clearCookies()`](/api/commands/clearcookies), [`cy.clearAllCookies()`](/api/commands/clearallcookies), and [`cy.screenshot()`](/api/commands/screenshot) commands. |
 | `taskTimeout`           | `60000` | Time, in milliseconds, to wait for a task to finish executing during a [`cy.task()`](/api/commands/task) command.                                                                                                                                                                                                                                                                                                                               |
-| `testTimeout`           | `0`     | Time, in milliseconds, that each test and its hooks can run before Cypress fails them. `0` means no limit. [Read the `testTimeout` notes for how hooks, retries, and pausing count toward the limit.](#testTimeout)                                                                                                                                                                                                                             |
+| `testTimeout`           | `0`     | Time, in milliseconds, that a test or hook can run before Cypress fails it. `0` means no limit. [Read the `testTimeout` notes for how hooks, retries, and pausing count toward the limit.](#testTimeout)                                                                                                                                                                                                                                        |
 
 ### Folders / Files
 
@@ -485,9 +485,9 @@ Cypress.config('pageLoadTimeout') // => 100000
 
 :::caution
 
-You can't override `blockHosts`, `testTimeout`, `viewportHeight`, and `viewportWidth` with
-`Cypress.config()` while a test is executing, because doing so would affect the
-_next_ test rather than the current one. Set them in
+You can't override `blockHosts`, `testTimeout`, `viewportHeight`, and
+`viewportWidth` with `Cypress.config()` while a test is executing, because doing
+so would affect the _next_ test rather than the current one. Set them in
 [test-specific configuration](#Test-specific-Configuration) instead, or use
 [`cy.viewport()`](/api/commands/viewport) to change the viewport during a test.
 
