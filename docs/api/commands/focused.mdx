@@ -164,11 +164,11 @@ where focus lands, then press Tab to check that keyboard navigation continues
 from there.
 
 ```javascript
-cy.get('[data-cy="resolve-SR-104"]').click()
-cy.get('[data-cy="resolve-SR-104"]').should('not.exist')
-cy.focused().should('have.attr', 'data-cy', 'urgent-filter')
+cy.get('[data-cy="resolve-urgent-request"]').click()
+cy.get('[data-cy="resolve-urgent-request"]').should('not.exist')
+cy.focused().should('have.attr', 'data-cy', 'urgent-only-filter')
 cy.press(Cypress.Keyboard.Keys.TAB)
-cy.focused().should('have.attr', 'data-cy', 'reset-filters')
+cy.focused().should('have.attr', 'data-cy', 'reset-filters-button')
 ```
 
 #### Move focus to the first invalid field
