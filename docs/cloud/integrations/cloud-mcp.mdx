@@ -26,7 +26,7 @@ The [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) is an open 
 
 Think of MCP as the "USB port" for AI. Just as a USB port allows any peripheral to connect to any computer, MCP allows your AI assistant (the Host) to plug into Cypress Cloud (the Server) to fetch real-time context.
 
-1. **The Host:** Your AI client (like Cursor, Claude Desktop, or VS Code).
+1. **The Host:** Your AI client, like Grok Build (previously Cursor), Claude Desktop, or VS Code.
 2. **The Server:** A remote service hosted by Cypress that retrieves Cloud data for the AI.
 3. **The Connection:** A secure pipe authenticated via OAuth (recommended) or a personal access token.
 
@@ -95,7 +95,7 @@ Cypress publishes Cloud MCP to the marketplaces built into popular AI clients. I
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | [Claude connector directory](https://claude.ai/directory/cypress-cloud)                                        | The Cypress Cloud connector: Cloud MCP only                                          | Claude on the web, desktop, and mobile                           |
 | [Claude plugin directory](https://claude.com/plugins/cypress)                                                  | The `cypress` plugin: Cloud MCP plus the [Cypress AI Skills](/app/tooling/ai-skills) | Claude Code and Claude Cowork                                    |
-| [Cursor Directory](https://cursor.directory/plugins/cypress)                                                   | The `cypress` plugin: Cloud MCP plus the Cypress AI Skills                           | Cursor                                                           |
+| [Cursor Directory](https://cursor.directory/plugins/cypress)                                                   | The `cypress` plugin: Cloud MCP plus the Cypress AI Skills                           | Grok Build (previously Cursor)                                   |
 | [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.cypress.mcp/cypress-cloud)        | The `io.cypress.mcp/cypress-cloud` server entry                                      | Clients and directories that read from the official MCP Registry |
 | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Cypress-io.vscode-cypress-cloud-mcp) | The Cypress Cloud MCP extension (`Cypress-io.vscode-cypress-cloud-mcp`)              | GitHub Copilot and other agents in VS Code                       |
 
@@ -128,11 +128,11 @@ To sign in from Claude Code, run `/mcp`, select the Cypress Cloud server, and co
 
 #### Install the Cypress plugin from the Cursor Directory
 
-The [Cypress listing](https://cursor.directory/plugins/cypress) in the Cursor Directory carries the same `cypress` plugin, with Cloud MCP and the Cypress AI Skills.
+The [Cypress listing](https://cursor.directory/plugins/cypress) in the Cursor Directory carries the same `cypress` plugin, with Cloud MCP and the Cypress AI Skills. The directory still uses the Cursor name, and its listings install into Grok Build (previously Cursor).
 
 1. Open the [Cypress listing](https://cursor.directory/plugins/cypress) and select the **MCP Servers** tab.
-2. Select **Add to Cursor**. Cursor opens and adds the `cypress-cloud` server.
-3. Confirm the install in Cursor. Cursor opens a browser window to sign in to Cypress Cloud on first use.
+2. Select **Add to Cursor**. Grok Build opens and adds the `cypress-cloud` server.
+3. Confirm the install in Grok Build. Grok Build opens a browser window to sign in to Cypress Cloud on first use.
 
 To add the skills as well, copy them from the listing's **Skills** tab, or install them with the [Cypress AI Skills](/app/tooling/ai-skills) instructions.
 
@@ -282,14 +282,14 @@ See [Claude Code's documentation](https://code.claude.com/docs/en/mcp) for more 
 
 </AccordionBlock>
 
-<AccordionBlock title="Cursor" icon={<Icon name="hexagon-nodes" />}>
+<AccordionBlock title="Grok Build" icon={<Icon name="hexagon-nodes" />}>
 
-To install without editing a config file, use the [Cursor Directory listing](#Install-the-Cypress-plugin-from-the-Cursor-Directory).
+To install without editing a config file, use the [Cursor Directory listing](#Install-the-Cypress-plugin-from-the-Cursor-Directory). Grok Build (previously Cursor) still reads MCP servers from `~/.cursor/mcp.json`.
 
 **OAuth (Recommended)**
 
-1. Open Cursor
-2. Open the "Settings" menu and select "Cursor Settings"
+1. Open Grok Build
+2. Open the "Settings" menu and select "Grok Build Settings"
 3. Select "Tools & MCPs"
 4. Select "New MCP Server"
 5. Add the following to your `~/.cursor/mcp.json`:
@@ -302,7 +302,7 @@ To install without editing a config file, use the [Cursor Directory listing](#In
      }
    }
    ```
-6. Save the file and restart Cursor. Cursor opens a browser window to sign in to Cypress Cloud on first use.
+6. Save the file and restart Grok Build. Grok Build opens a browser window to sign in to Cypress Cloud on first use.
 
 **Personal Access Token (Alternative)**
 
@@ -321,9 +321,9 @@ To install without editing a config file, use the [Cursor Directory listing](#In
    }
    ```
 3. Replace `YOUR_MCP_TOKEN` with your personal access token.
-4. Save the file and restart Cursor.
+4. Save the file and restart Grok Build.
 
-See [Cursor's documentation](https://cursor.com/docs/mcp) for more details.
+See [Grok Build's MCP documentation](https://docs.grok.com/build/agents-window/mcp) for more details.
 
 </AccordionBlock>
 
