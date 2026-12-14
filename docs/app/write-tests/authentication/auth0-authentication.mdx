@@ -224,7 +224,7 @@ describe('Auth0', function () {
     cy.intercept('POST', '/graphql').as('createBankAccount')
 
     cy.env(['AUTH0_USERNAME', 'AUTH0_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ AUTH0_USERNAME: username, AUTH0_PASSWORD: password }) => {
         cy.loginToAuth0(username, password)
       }
     )
@@ -353,82 +353,8 @@ Cypress.Commands.add('loginByAuth0Api', (username, password) => {
   const audience = Cypress.expose('auth0_audience')
   const scope = Cypress.expose('auth0_scope')
 
-  cy.env(['AUTH0_CLIENT_SECRET']).then(({ client_secret }) => {
-    cy.request({
-      method: 'POST',
-      url: `https://${Cypress.expose('auth0_domain')}/oauth/token`,
-      body: {
-        grant_type: 'password',
-        username,
-        password,
-        audience,
-        scope,
-        client_id,
-        client_secret,
-      },
-    }).then(({ body }) => {
-      const claims = jwt.decode(body.id_token)
-      const {
-        nickname,
-        name,
-        picture,
-        updated_at,
-        email,
-        email_verified,
-        sub,
-        exp,
-      } = claims
-
-      const item = {
-        body: {
-          ...body,
-          decodedToken: {
-            claims,
-            user: {
-              nickname,
-              name,
-              picture,
-              updated_at,
-              email,
-              email_verified,
-              sub,
-            },
-            audience,
-            client_id,
-          },
-        },
-        expiresAt: exp,
-      }
-
-      window.localStorage.setItem('auth0Cypress', JSON.stringify(item))
-
-      cy.visit('/')
-    })
-  })
-})
-```
-
-</TabItem>
-<TabItem value="cypress/support/commands.ts">
-
-```ts
-declare global {
-  namespace Cypress {
-    interface Chainable {
-      loginByAuth0Api(username: string, password: string): Chainable<void>
-    }
-  }
-}
-
-Cypress.Commands.add(
-  'loginByAuth0Api',
-  (username: string, password: string) => {
-    cy.log(`Logging in as ${username}`)
-    const client_id = Cypress.expose('auth0_client_id')
-    const audience = Cypress.expose('auth0_audience')
-    const scope = Cypress.expose('auth0_scope')
-
-    cy.env(['AUTH0_CLIENT_SECRET']).then(({ client_secret }) => {
+  cy.env(['AUTH0_CLIENT_SECRET']).then(
+    ({ AUTH0_CLIENT_SECRET: client_secret }) => {
       cy.request({
         method: 'POST',
         url: `https://${Cypress.expose('auth0_domain')}/oauth/token`,
@@ -479,7 +405,85 @@ Cypress.Commands.add(
 
         cy.visit('/')
       })
-    })
+    }
+  )
+})
+```
+
+</TabItem>
+<TabItem value="cypress/support/commands.ts">
+
+```ts
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      loginByAuth0Api(username: string, password: string): Chainable<void>
+    }
+  }
+}
+
+Cypress.Commands.add(
+  'loginByAuth0Api',
+  (username: string, password: string) => {
+    cy.log(`Logging in as ${username}`)
+    const client_id = Cypress.expose('auth0_client_id')
+    const audience = Cypress.expose('auth0_audience')
+    const scope = Cypress.expose('auth0_scope')
+
+    cy.env(['AUTH0_CLIENT_SECRET']).then(
+      ({ AUTH0_CLIENT_SECRET: client_secret }) => {
+        cy.request({
+          method: 'POST',
+          url: `https://${Cypress.expose('auth0_domain')}/oauth/token`,
+          body: {
+            grant_type: 'password',
+            username,
+            password,
+            audience,
+            scope,
+            client_id,
+            client_secret,
+          },
+        }).then(({ body }) => {
+          const claims = jwt.decode(body.id_token)
+          const {
+            nickname,
+            name,
+            picture,
+            updated_at,
+            email,
+            email_verified,
+            sub,
+            exp,
+          } = claims
+
+          const item = {
+            body: {
+              ...body,
+              decodedToken: {
+                claims,
+                user: {
+                  nickname,
+                  name,
+                  picture,
+                  updated_at,
+                  email,
+                  email_verified,
+                  sub,
+                },
+                audience,
+                client_id,
+              },
+            },
+            expiresAt: exp,
+          }
+
+          window.localStorage.setItem('auth0Cypress', JSON.stringify(item))
+
+          cy.visit('/')
+        })
+      }
+    )
   }
 )
 ```
@@ -498,7 +502,7 @@ describe('Auth0', function () {
   beforeEach(function () {
     cy.task('db:seed')
     cy.env(['AUTH0_USERNAME', 'AUTH0_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ AUTH0_USERNAME: username, AUTH0_PASSWORD: password }) => {
         cy.loginByAuth0Api(username, password)
       }
     )
@@ -817,17 +821,19 @@ Cypress.Commands.add('loginByAuth0Api', (username, password) => {
   cy.request('https://ipv4.icanhazip.com')
     .its('body')
     .then((ip) => {
-      cy.env(['AUTH0_MGMT_API_TOKEN']).then(({ token }) => {
-        cy.request({
-          method: 'DELETE',
-          url: `https://${Cypress.expose(
-            'auth0_domain'
-          )}/api/v2/anomaly/blocks/ips/${ip}`,
-          auth: {
-            bearer: token,
-          },
-        })
-      })
+      cy.env(['AUTH0_MGMT_API_TOKEN']).then(
+        ({ AUTH0_MGMT_API_TOKEN: token }) => {
+          cy.request({
+            method: 'DELETE',
+            url: `https://${Cypress.expose(
+              'auth0_domain'
+            )}/api/v2/anomaly/blocks/ips/${ip}`,
+            auth: {
+              bearer: token,
+            },
+          })
+        }
+      )
     })
 
   // ... remaining loginByAuth0Api command
@@ -853,17 +859,19 @@ Cypress.Commands.add(
     cy.request('https://ipv4.icanhazip.com')
       .its('body')
       .then((ip) => {
-        cy.env(['AUTH0_MGMT_API_TOKEN']).then(({ token }) => {
-          cy.request({
-            method: 'DELETE',
-            url: `https://${Cypress.expose(
-              'auth0_domain'
-            )}/api/v2/anomaly/blocks/ips/${ip}`,
-            auth: {
-              bearer: token,
-            },
-          })
-        })
+        cy.env(['AUTH0_MGMT_API_TOKEN']).then(
+          ({ AUTH0_MGMT_API_TOKEN: token }) => {
+            cy.request({
+              method: 'DELETE',
+              url: `https://${Cypress.expose(
+                'auth0_domain'
+              )}/api/v2/anomaly/blocks/ips/${ip}`,
+              auth: {
+                bearer: token,
+              },
+            })
+          }
+        )
       })
 
     // ... remaining loginByAuth0Api command
