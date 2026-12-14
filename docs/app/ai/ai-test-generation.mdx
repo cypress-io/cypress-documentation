@@ -348,7 +348,7 @@ Reference values with the `{{placeholder}}` syntax and pass them through the `pl
 ```typescript
 describe('Campaign Management', () => {
   it('creates multiple campaigns with different discount percentages', () => {
-    cy.env(['ADMIN_PASSWORD']).then(({ adminPassword }) => {
+    cy.env(['ADMIN_PASSWORD']).then(({ ADMIN_PASSWORD: adminPassword }) => {
       const campaigns = [
         { name: 'Fall Sale', discountPct: 10 },
         { name: 'Spring Sale', discountPct: 15 },
@@ -418,7 +418,7 @@ The string `"hunter2"` is part of your test code, so this feature does not affec
 To keep sensitive values out of your step strings entirely, use placeholders:
 
 ```javascript
-cy.env(['USER_PASSWORD']).then(({ userPassword }) => {
+cy.env(['USER_PASSWORD']).then(({ USER_PASSWORD: userPassword }) => {
   cy.prompt(['type {{password}} in the password field'], {
     placeholders: { password: userPassword },
   })

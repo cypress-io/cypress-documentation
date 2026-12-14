@@ -162,7 +162,7 @@ describe('Okta', function () {
   beforeEach(function () {
     cy.task('db:seed')
     cy.env(['OKTA_USERNAME', 'OKTA_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ OKTA_USERNAME: username, OKTA_PASSWORD: password }) => {
         cy.loginByOkta(username, password)
       }
     )
@@ -381,7 +381,7 @@ describe('Okta', function () {
   beforeEach(function () {
     cy.task('db:seed')
     cy.env(['OKTA_USERNAME', 'OKTA_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ OKTA_USERNAME: username, OKTA_PASSWORD: password }) => {
         cy.loginByOktaApi(username, password)
       }
     )

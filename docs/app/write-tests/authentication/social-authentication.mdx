@@ -294,13 +294,27 @@ Cypress.Commands.add(
           'MICROSOFT_USERNAME',
           'MICROSOFT_PASSWORD',
           'MICROSOFT_NAME',
-        ]).then(({ microsoftUsername, microsoftPassword, microsoftName }) => {
-          logIntoMicrosoft(microsoftUsername, microsoftPassword, microsoftName)
-        })
+        ]).then(
+          ({
+            MICROSOFT_USERNAME: microsoftUsername,
+            MICROSOFT_PASSWORD: microsoftPassword,
+            MICROSOFT_NAME: microsoftName,
+          }) => {
+            logIntoMicrosoft(
+              microsoftUsername,
+              microsoftPassword,
+              microsoftName
+            )
+          }
+        )
         break
       case 'google':
         cy.env(['GOOGLE_USERNAME', 'GOOGLE_PASSWORD', 'GOOGLE_NAME']).then(
-          ({ googleUsername, googlePassword, googleName }) => {
+          ({
+            GOOGLE_USERNAME: googleUsername,
+            GOOGLE_PASSWORD: googlePassword,
+            GOOGLE_NAME: googleName,
+          }) => {
             logIntoGoogle(googleUsername, googlePassword, googleName)
           }
         )
@@ -310,9 +324,15 @@ Cypress.Commands.add(
           'FACEBOOK_USERNAME',
           'FACEBOOK_PASSWORD',
           'FACEBOOK_NAME',
-        ]).then(({ facebookUsername, facebookPassword, facebookName }) => {
-          logIntoFacebook(facebookUsername, facebookPassword, facebookName)
-        })
+        ]).then(
+          ({
+            FACEBOOK_USERNAME: facebookUsername,
+            FACEBOOK_PASSWORD: facebookPassword,
+            FACEBOOK_NAME: facebookName,
+          }) => {
+            logIntoFacebook(facebookUsername, facebookPassword, facebookName)
+          }
+        )
         break
       default:
         throw new Error('no social provider configured!')
@@ -386,7 +406,11 @@ Cypress.Commands.add(
               'MICROSOFT_PASSWORD',
               'MICROSOFT_NAME',
             ]).then(
-              ({ microsoftUsername, microsoftPassword, microsoftName }) => {
+              ({
+                MICROSOFT_USERNAME: microsoftUsername,
+                MICROSOFT_PASSWORD: microsoftPassword,
+                MICROSOFT_NAME: microsoftName,
+              }) => {
                 logIntoMicrosoft(
                   microsoftUsername,
                   microsoftPassword,
@@ -397,7 +421,11 @@ Cypress.Commands.add(
             break
           case 'google':
             cy.env(['GOOGLE_USERNAME', 'GOOGLE_PASSWORD', 'GOOGLE_NAME']).then(
-              ({ googleUsername, googlePassword, googleName }) => {
+              ({
+                GOOGLE_USERNAME: googleUsername,
+                GOOGLE_PASSWORD: googlePassword,
+                GOOGLE_NAME: googleName,
+              }) => {
                 logIntoGoogle(googleUsername, googlePassword, googleName)
               }
             )
@@ -407,9 +435,19 @@ Cypress.Commands.add(
               'FACEBOOK_USERNAME',
               'FACEBOOK_PASSWORD',
               'FACEBOOK_NAME',
-            ]).then(({ facebookUsername, facebookPassword, facebookName }) => {
-              logIntoFacebook(facebookUsername, facebookPassword, facebookName)
-            })
+            ]).then(
+              ({
+                FACEBOOK_USERNAME: facebookUsername,
+                FACEBOOK_PASSWORD: facebookPassword,
+                FACEBOOK_NAME: facebookName,
+              }) => {
+                logIntoFacebook(
+                  facebookUsername,
+                  facebookPassword,
+                  facebookName
+                )
+              }
+            )
             break
           default:
             throw new Error('no social provider configured!')
@@ -420,19 +458,23 @@ Cypress.Commands.add(
           cy.visit('http://localhost:3000')
           switch (SOCIAL_PROVIDER) {
             case 'microsoft':
-              cy.env(['MICROSOFT_NAME']).then(({ microsoftName }) => {
-                cy.get('h6.dropdown-header').should('contain', microsoftName)
-              })
+              cy.env(['MICROSOFT_NAME']).then(
+                ({ MICROSOFT_NAME: microsoftName }) => {
+                  cy.get('h6.dropdown-header').should('contain', microsoftName)
+                }
+              )
               break
             case 'google':
-              cy.env(['GOOGLE_NAME']).then(({ googleName }) => {
+              cy.env(['GOOGLE_NAME']).then(({ GOOGLE_NAME: googleName }) => {
                 cy.get('h6.dropdown-header').should('contain', googleName)
               })
               break
             case 'facebook':
-              cy.env(['FACEBOOK_NAME']).then(({ facebookName }) => {
-                cy.get('h6.dropdown-header').should('contain', facebookName)
-              })
+              cy.env(['FACEBOOK_NAME']).then(
+                ({ FACEBOOK_NAME: facebookName }) => {
+                  cy.get('h6.dropdown-header').should('contain', facebookName)
+                }
+              )
               break
             default:
               throw new Error('no social provider configured!')

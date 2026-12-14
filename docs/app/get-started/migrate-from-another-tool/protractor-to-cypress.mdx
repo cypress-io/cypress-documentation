@@ -1071,7 +1071,7 @@ You can use your own custom commands in any of your tests:
 
 ```js
 it('should display the username of a logged in user', () => {
-  cy.env(['PASSWORD']).then(({ password }) => {
+  cy.env(['PASSWORD']).then(({ PASSWORD: password }) => {
     cy.login('Matt', password)
   })
   cy.get('.username').contains('Matt')

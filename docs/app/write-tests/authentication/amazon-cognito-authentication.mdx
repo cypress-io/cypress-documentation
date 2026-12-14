@@ -317,7 +317,7 @@ describe('Cognito, cy.origin() login', function () {
 
     // login via Amazon Cognito via cy.origin()
     cy.env(['AWS_COGNITO_USERNAME', 'AWS_COGNITO_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ AWS_COGNITO_USERNAME: username, AWS_COGNITO_PASSWORD: password }) => {
         cy.loginByCognito(username, password)
       }
     )
@@ -569,7 +569,7 @@ describe('Cognito, programmatic login', function () {
 
     // Programmatically login via Amazon Cognito API
     cy.env(['AWS_COGNITO_USERNAME', 'AWS_COGNITO_PASSWORD']).then(
-      ({ username, password }) => {
+      ({ AWS_COGNITO_USERNAME: username, AWS_COGNITO_PASSWORD: password }) => {
         cy.loginByCognitoApi(username, password)
       }
     )
