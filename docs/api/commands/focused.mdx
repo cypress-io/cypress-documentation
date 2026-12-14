@@ -155,6 +155,22 @@ cy.press(Cypress.Keyboard.Keys.TAB)
 cy.focused().should('have.attr', 'data-cy', 'dialog-first-field')
 ```
 
+#### Move focus when an action removes the focused element
+
+When an action removes the element that has focus, such as resolving the only
+request in a filtered list, focus falls back to the document's `<body>`, and a
+keyboard user loses their place. If your app moves focus to a nearby control instead, assert
+where focus lands, then press Tab to check that keyboard navigation continues
+from there.
+
+```javascript
+cy.get('[data-cy="resolve-urgent-request"]').click()
+cy.get('[data-cy="resolve-urgent-request"]').should('not.exist')
+cy.focused().should('have.attr', 'data-cy', 'urgent-only-filter')
+cy.press(Cypress.Keyboard.Keys.TAB)
+cy.focused().should('have.attr', 'data-cy', 'reset-filters-button')
+```
+
 #### Move focus to the first invalid field
 
 If your app moves focus to the first invalid field when a form fails
