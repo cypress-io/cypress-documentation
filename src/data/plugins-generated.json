@@ -107,8 +107,8 @@
     },
     "eslint-plugin-cypress": {
       "npm": "eslint-plugin-cypress",
-      "version": "7.2.1",
-      "lastPublished": "2026-12-08T19:45:41.391Z",
+      "version": "7.3.0",
+      "lastPublished": "2026-12-15T02:56:17.387Z",
       "cypressVersion": "^16.5.1"
     },
     "TypeScript": {
@@ -487,8 +487,8 @@
     },
     "@reportportal/agent-js-cypress": {
       "npm": "@reportportal/agent-js-cypress",
-      "version": "5.5.4",
-      "lastPublished": "2026-05-26T15:36:17.688Z",
+      "version": "5.6.0",
+      "lastPublished": "2026-12-14T09:48:21.750Z",
       "cypressVersion": "^15.1.0"
     },
     "@qualflare/cypress": {
@@ -511,14 +511,14 @@
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "8.0.3",
-      "lastPublished": "2026-12-06T17:27:08.597Z",
+      "version": "8.0.4",
+      "lastPublished": "2026-12-14T10:12:35.011Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
       "npm": "happo",
-      "version": "7.12.0",
-      "lastPublished": "2026-12-11T19:11:24.087Z",
+      "version": "7.12.1",
+      "lastPublished": "2026-12-14T15:06:51.258Z",
       "cypressVersion": "16.5.1"
     },
     "Percy": {
@@ -582,8 +582,8 @@
     },
     "@chromatic-com/cypress": {
       "npm": "@chromatic-com/cypress",
-      "version": "1.1.1",
-      "lastPublished": "2026-12-10T12:35:14.324Z",
+      "version": "1.1.2",
+      "lastPublished": "2026-12-14T09:20:33.999Z",
       "cypressVersion": ">=15.10.0"
     },
     "cypress-ntlm-auth": {
