@@ -257,6 +257,8 @@ A project can configure [Run Checks](/cloud/features/checks): pass/fail threshol
 - `checks` is omitted entirely when Cypress Cloud has stored no results for the run and `run get` was not called with `--evaluateChecks`, or when the run's details are unavailable.
 - Results can change after the run completes: checks stay pending until the run's Accessibility and UI Coverage data finishes processing, and reprocessing the run re-evaluates them.
 
+To fail a CI job on the same results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI). To ask an AI coding assistant the same question, use the [Cloud MCP](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP), where `evaluate_checks` matches `--evaluateChecks`. To read the thresholds the checks use, run [`app-quality config get`](#cy-cloud-app-quality-config-get).
+
 ## Command reference
 
 Most data commands live under a top-level noun (`org`, `project`, `run`, `spec`, `test`, `replay`, `accessibility`, `app-quality`, `cache`), each with subcommands such as `list` and `get`. For example, `cy-cloud run list` lists runs. Each data command returns JSON on standard output.
@@ -1694,6 +1696,7 @@ The Cloud CLI communicates with the Cypress Cloud API at `https://cloud-api.cypr
 ## See also
 
 - [Cloud MCP: Agentic debugging](/cloud/integrations/cloud-mcp)
+- [Run Checks](/cloud/features/checks): the pass/fail gates `run list` and `run get` report
 - [Cypress AI Skills](/app/tooling/ai-skills): the `cypress-cloud-cli` skill drives this CLI for your agent
 - [cypress tap: live Cypress app context in your terminal](/app/tooling/cypress-tap)
 - [Test Replay](/cloud/features/test-replay)

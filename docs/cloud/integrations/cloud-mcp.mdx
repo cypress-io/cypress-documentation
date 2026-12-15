@@ -497,6 +497,12 @@ Some tools are relevant for all Cypress Cloud plans (including free), but some o
 
 By design, these tools return compact responses to keep token usage and context costs low so just the essentials for the question at hand. When your prompt calls for more, the agent pulls the additional detail it needs, so you get depth on demand rather than paying for it on every call.
 
+### Read Run Checks results with Cloud MCP
+
+`cypress_get_runs` includes each run's [Run Checks](/cloud/features/checks) results: every check's status, and each assertion's result against its threshold. Listing runs returns only the results Cypress Cloud has stored. For a single run, set `evaluate_checks` (with `project_id` and `run_number`, or with `run_url`) to evaluate the checks now when nothing is stored yet. Evaluating reads the run's Accessibility and UI Coverage data, so leave it off when you poll a run for its status. Use the `fields` option to return only the `checks` you need.
+
+Check results can change after a run completes. A check stays pending until the run's Accessibility and UI Coverage reports finish processing, and reprocessing the run evaluates the checks again. To read the thresholds a project has saved, use [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) in the Cloud CLI. To fail a CI job on the results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI).
+
 ## Writing effective prompts
 
 To get the most out of Cloud MCP, follow these four principles:
@@ -735,6 +741,7 @@ Alternatively, use [this feedback form](https://on.cypress.io/mcp-feedback) to s
 ## See also
 
 - [Cloud CLI](/cloud/integrations/cloud-cli)
+- [Run Checks](/cloud/features/checks) - the pass/fail gates `cypress_get_runs` reports
 - [Recording Cloud Runs](/cloud/features/recorded-runs)
 - [Cypress AI](/cloud/features/cypress-ai-features)
 - [cy.prompt()](/api/commands/prompt)
