@@ -22,14 +22,7 @@ _Released Dec 15, 2026_
 
 **Features:**
 
-- Added the [`testTimeout`](/app/references/configuration#Timeouts) configuration option, which fails a test or hook that runs longer than the given number of milliseconds. It defaults to `0`, which sets no limit, and you can set it globally, for a suite or for a single test.
-  - A test's `beforeEach` hooks and the test itself share one limit.
-  - Its `afterEach` hooks share a second limit of the same length, so cleanup still runs after a test that ran out of time.
-  - Each `before` and `after` hook has its own limit, taken from its suite or the global configuration. A limit set on a single test does not apply to these hooks.
-  - Retries start with fresh limits.
-  - [`cy.pause()`](/api/commands/pause) stops the clock. Pausing in DevTools or at a `debugger` statement does not, so the test can fail as soon as you continue.
-
-  When the limit runs out, the test or hook fails with an error that names the limit. Addressed in [#35669](https://github.com/cypress-io/cypress/pull/35669).
+- Added the [`testTimeout`](/app/references/configuration#testTimeout) configuration option, which fails a test or hook that runs longer than the given number of milliseconds. It defaults to `0`, which sets no limit, and you can set it globally, for a suite or for a single test. When the limit runs out, the test or hook fails with an error that names the limit. Addressed in [#35669](https://github.com/cypress-io/cypress/pull/35669).
 
 **Bugfixes:**
 
