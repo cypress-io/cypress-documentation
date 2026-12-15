@@ -227,13 +227,13 @@ To revoke a personal access token, find it under **Personal access token** and s
 
 ### Set up the Cloud CLI in an AI agent sandbox
 
-Set up the Cloud CLI in your AI agent's sandbox, so the agent reads your Cypress Cloud runs, failures, and Test Replays on its own while it works on a fix. Agents such as Claude Code on the web and Grok Build Cloud Agents (previously Cursor Cloud) run in a sandbox: a fresh container for each session, with no browser for the [OAuth sign-in](#OAuth-recommended). Many sandboxes also block network traffic by default.
+Set up the Cloud CLI in your AI agent's sandbox, so the agent reads your Cypress Cloud runs, failures, and Test Replays on its own while it works on a fix. Agents such as Claude Code on the web and Grok Build Cloud Agents (previously Cursor Cloud) run in a sandbox: an isolated container or virtual machine with no browser for the [OAuth sign-in](#OAuth-recommended). Most agents start each session from a fresh copy of the sandbox, and many sandboxes block network traffic by default.
 
-Configure these once in the sandbox's environment settings, and every new session in that environment can use the Cloud CLI. In Claude Code on the web, these settings are the cloud environment's network access, environment variables, and setup script.
+Configure the sandbox's environment settings once, and the Cloud CLI works in every new session that uses that environment. In Claude Code on the web, the settings below are the cloud environment's network access, environment variables, and setup script.
 
 1. **Allow the Cypress Cloud hosts.** The Cloud CLI calls the Cypress Cloud API at `cloud-api.cypress.io`, and sign-in uses `cloud.cypress.io`. Add both hosts to the sandbox's allowed network hosts.
-2. **Store a personal access token as `CYPRESS_CLOUD_TOKEN`.** [Generate a personal access token](#Personal-access-token) and save the token in the sandbox's environment variables under the name `CYPRESS_CLOUD_TOKEN`. The Cloud CLI reads the variable on every command, so the agent never runs `cy-cloud login`.
-3. **Install the Cloud CLI in the setup script.** A sandbox starts each session from a fresh container, so a global install in the setup script puts `cy-cloud` on the `PATH` before the agent starts:
+2. **Store a personal access token as `CYPRESS_CLOUD_TOKEN`.** [Generate a personal access token](#Personal-access-token) and save the token in the sandbox's environment variables under the name `CYPRESS_CLOUD_TOKEN`. The Cloud CLI reads the variable on every command, so the agent doesn't need to run `cy-cloud login`.
+3. **Install the Cloud CLI in the setup script.** A global install in the setup script puts `cy-cloud` on the `PATH` before each session starts:
 
    ```shell title="Setup script"
    npm install --global @cypress/cloud@latest
@@ -245,7 +245,7 @@ Configure these once in the sandbox's environment settings, and every new sessio
 
 :::caution
 
-Every command that runs in the sandbox can read `CYPRESS_CLOUD_TOKEN`, including the agent and your tests, and so can anyone else who uses the same environment. Give the token a short expiration, share the environment only with people who can already see your Cypress Cloud data, and [revoke the token](#Revoke-access) when the sandbox no longer needs it.
+Every command that runs in the sandbox can read `CYPRESS_CLOUD_TOKEN`, including the agent and your tests. In an environment that other people also use, those people can read the token too. Give the token a short expiration, share the environment only with people who can already see your Cypress Cloud data, and [revoke the token](#Revoke-access) when the sandbox no longer needs it.
 
 :::
 
