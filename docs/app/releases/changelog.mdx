@@ -29,7 +29,7 @@ _Released Dec 15, 2026_
   - Retries start with fresh limits.
   - [`cy.pause()`](/api/commands/pause) stops the clock. Pausing in DevTools or at a `debugger` statement does not, so the test can fail as soon as you continue.
 
-  When the limit runs out, the running command fails in the Command Log with an error that names the limit and the hook or test. Addressed in [#35669](https://github.com/cypress-io/cypress/pull/35669).
+  When the limit runs out, the test or hook fails with an error that names the limit. Addressed in [#35669](https://github.com/cypress-io/cypress/pull/35669).
 
 **Bugfixes:**
 
