@@ -300,7 +300,7 @@ const config = {
         // or Cloud needs the attributes from
         // conversionLinkAttributes(href, SURFACES.announcement) written into
         // the <a>.
-        content: `Run Checks: pass/fail quality gates for all Cloud users. <a href="https://docs.cypress.io/cloud/features/checks?utm_source=website_banner&utm_medium=announcement-bar">Read the docs</a>`,
+        content: `Run Checks: pass/fail quality gates for all Cloud users. <a href="https://docs.cypress.io/cloud/features/checks?utm_source=docs.cypress.io&utm_medium=announcement-bar">Read the docs</a>`,
         isCloseable: true,
       },
       footer: {
