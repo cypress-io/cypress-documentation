@@ -225,6 +225,32 @@ To revoke a personal access token, find it under **Personal access token** and s
   alt="Personal access token section of Cloud CLI access with Regenerate token and Revoke token actions"
 />
 
+### Set up the Cloud CLI in an AI agent sandbox
+
+Set up the Cloud CLI in your AI agent's sandbox, so the agent reads your Cypress Cloud runs, failures, and Test Replays on its own while it works on a fix. Agents such as Claude Code on the web and Grok Build Cloud Agents (previously Cursor Cloud) run in a sandbox: a fresh container for each session, with no browser for the [OAuth sign-in](#OAuth-recommended). Many sandboxes also block network traffic by default.
+
+Configure these once in the sandbox's environment settings, and every new session in that environment can use the Cloud CLI. In Claude Code on the web, these settings are the cloud environment's network access, environment variables, and setup script.
+
+1. **Allow the Cypress Cloud hosts.** The Cloud CLI calls the Cypress Cloud API at `cloud-api.cypress.io`, and sign-in uses `cloud.cypress.io`. Add both hosts to the sandbox's allowed network hosts.
+2. **Store a personal access token as `CYPRESS_CLOUD_TOKEN`.** [Generate a personal access token](#Personal-access-token) and save the token in the sandbox's environment variables under the name `CYPRESS_CLOUD_TOKEN`. The Cloud CLI reads the variable on every command, so the agent never runs `cy-cloud login`.
+3. **Install the Cloud CLI in the setup script.** A sandbox starts each session from a fresh container, so a global install in the setup script puts `cy-cloud` on the `PATH` before the agent starts:
+
+   ```shell title="Setup script"
+   npm install --global @cypress/cloud@latest
+   ```
+
+   To skip the install, have the agent run each command through `npx` instead, such as `npx @cypress/cloud run list`. `npx` downloads the Cloud CLI the first time a session uses it.
+
+4. **Check the sign-in from a session.** Run [`cy-cloud status`](#cy-cloud-status) and confirm it reports `"authenticated": true` with `"method": "pat"`.
+
+:::caution
+
+Every command that runs in the sandbox can read `CYPRESS_CLOUD_TOKEN`, including the agent and your tests, and so can anyone else who uses the same environment. Give the token a short expiration, share the environment only with people who can already see your Cypress Cloud data, and [revoke the token](#Revoke-access) when the sandbox no longer needs it.
+
+:::
+
+Each new session also starts with an empty Cloud CLI cache, so the agent downloads Test Replay data again. See [Test Replay caching](#Test-Replay-Caching) for how to keep the cache between sessions, and [Run Cypress in an AI agent sandbox](/app/tooling/cypress-agent-sandboxes) to run your specs in the same sandbox.
+
 ## Accessibility and App Quality
 
 The `accessibility` and `app-quality` commands read [Cypress Accessibility](/accessibility/get-started/introduction) results and [App Quality configuration](/accessibility/configuration/overview) for runs Cypress Cloud has already processed. Like every other command, they are read-only and scoped to the projects you can access.
