@@ -10,6 +10,9 @@
 const FULLSTORY_HOST = 'fullstory.com'
 const FULLSTORY_SCRIPT = 'edge.fullstory.com/s/fs.js'
 const FULLSTORY_NAMESPACE = 'FS'
+// Dispatched on window when the consent gate restarts capture. Keep in step
+// with RESTART_EVENT in fullstory-client.js.
+const RESTART_EVENT = 'fullstory:restarted'
 
 // Capture follows the visitor's Osano Analytics choice, including a change
 // mid-session: Osano's own script blocking only takes effect on the next page
@@ -43,6 +46,11 @@ const consentGate = `
     } else if (granted && state === 'stopped') {
       fs('restart');
       state = 'capturing';
+      // A restart begins a new session without the page properties sent on
+      // load. fullstory-client.js listens and sends them again.
+      if (window.dispatchEvent && window.CustomEvent) {
+        window.dispatchEvent(new window.CustomEvent(${JSON.stringify(RESTART_EVENT)}));
+      }
     } else if (!granted && state === 'capturing') {
       fs('shutdown');
       state = 'stopped';

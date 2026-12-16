@@ -128,6 +128,31 @@ describe('consentGate', () => {
     expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
   })
 
+  test('announces a restart so the page properties can be sent to the new session', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    const events = []
+    class CustomEvent {
+      constructor(type) {
+        this.type = type
+      }
+    }
+    runGate({
+      FS: fs,
+      Osano: osano.Osano,
+      CustomEvent,
+      dispatchEvent: (event) => events.push(event.type),
+    })
+    expect(events).toEqual([])
+
+    osano.save(DENY)
+    expect(events).toEqual([])
+
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
+    expect(events).toEqual(['fullstory:restarted'])
+  })
+
   test('ignores cookies that only contain the name', () => {
     const { fs, calls } = fakeFs()
     runGate({
