@@ -501,7 +501,7 @@ By design, these tools return compact responses to keep token usage and context 
 
 `cypress_get_runs` includes each run's [Run Checks](/cloud/features/checks) results: every check's status, and each assertion's result against its threshold. Listing runs returns only the results Cypress Cloud has stored. For a single run, set `evaluate_checks` (with `project_id` and `run_number`, or with `run_url`) to evaluate the checks now when nothing is stored yet. Evaluating reads the run's Accessibility and UI Coverage data, so leave it off when you poll a run for its status. Use the `fields` option to return only the `checks` you need.
 
-Check results can change after a run completes. A check stays pending until the run's Accessibility and UI Coverage reports finish processing, and reprocessing the run evaluates the checks again. To read the thresholds a project has saved, use [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) in the Cloud CLI. To fail a CI job on the results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI).
+Check results can change after a run completes. A check stays pending until the run's Accessibility and UI Coverage reports finish processing, and reprocessing the run evaluates the checks again. To read the thresholds a project has saved, use [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) in the Cloud CLI, which requires Cypress Accessibility or UI Coverage. To fail a CI job on the results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI).
 
 ## Writing effective prompts
 

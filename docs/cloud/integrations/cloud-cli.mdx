@@ -257,7 +257,7 @@ A project can configure [Run Checks](/cloud/features/checks): pass/fail threshol
 - `checks` is omitted entirely when Cypress Cloud has stored no results for the run and `run get` was not called with `--evaluateChecks`, or when the run's details are unavailable.
 - Results can change after the run completes: checks stay pending until the run's Accessibility and UI Coverage data finishes processing, and reprocessing the run re-evaluates them.
 
-To fail a CI job on the same results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI). To ask an AI coding assistant the same question, use the [Cloud MCP](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP), where `evaluate_checks` matches `--evaluateChecks`. To read the thresholds the checks use, run [`app-quality config get`](#cy-cloud-app-quality-config-get).
+To fail a CI job on the same results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI). To ask an AI coding assistant the same question, use the [Cloud MCP](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP), where `evaluate_checks` matches `--evaluateChecks`. To read the thresholds the checks use, run [`app-quality config get`](#cy-cloud-app-quality-config-get) (requires Cypress Accessibility or UI Coverage).
 
 ## Command reference
 
