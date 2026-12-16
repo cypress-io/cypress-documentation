@@ -70,6 +70,99 @@ describe('consentGate', () => {
     expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
   })
 
+  test('never starts capture while Cloud reports an impersonation session', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    runGate({
+      FS: fs,
+      Osano: osano.Osano,
+      document: { cookie: 'osano_consent=x; cy_impersonating=1' },
+    })
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([])
+  })
+
+  test('honors the env-suffixed impersonation cookie from staging Cloud', () => {
+    const { fs, calls } = fakeFs()
+    runGate({
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document: { cookie: 'cy_impersonating_staging=1' },
+    })
+    expect(calls.slice(1)).toEqual([])
+  })
+
+  test('shuts down when an impersonation session begins mid-page', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    const document = { cookie: '' }
+    runGate({ FS: fs, Osano: osano.Osano, document })
+    document.cookie = 'cy_impersonating=1'
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown']])
+  })
+
+  test('shuts down when impersonation begins in another tab and this one is shown or focused again', () => {
+    const { fs, calls } = fakeFs()
+    const listeners = { visibilitychange: [], focus: [] }
+    const document = {
+      cookie: '',
+      addEventListener: (name, listener) => listeners[name].push(listener),
+    }
+    const window = {
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document,
+      addEventListener: (name, listener) => listeners[name].push(listener),
+    }
+    runGate(window)
+    expect(calls.slice(1)).toEqual([['start']])
+
+    document.cookie = 'cy_impersonating=1'
+    listeners.visibilitychange.forEach((listener) => listener())
+    listeners.focus.forEach((listener) => listener())
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown']])
+
+    document.cookie = ''
+    listeners.focus.forEach((listener) => listener())
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
+  })
+
+  test('announces a restart so the page properties can be sent to the new session', () => {
+    const { fs, calls } = fakeFs()
+    const osano = fakeOsano(ACCEPT)
+    const events = []
+    class CustomEvent {
+      constructor(type) {
+        this.type = type
+      }
+    }
+    runGate({
+      FS: fs,
+      Osano: osano.Osano,
+      CustomEvent,
+      dispatchEvent: (event) => events.push(event.type),
+    })
+    expect(events).toEqual([])
+
+    osano.save(DENY)
+    expect(events).toEqual([])
+
+    osano.save(ACCEPT)
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
+    expect(events).toEqual(['fullstory:restarted'])
+  })
+
+  test('ignores cookies that only contain the name', () => {
+    const { fs, calls } = fakeFs()
+    runGate({
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document: { cookie: 'not_cy_impersonating=1; x=cy_impersonating' },
+    })
+    expect(calls.slice(1)).toEqual([['start']])
+  })
+
   test('never starts capture without Osano', () => {
     const { fs, calls } = fakeFs()
     runGate({ FS: fs })

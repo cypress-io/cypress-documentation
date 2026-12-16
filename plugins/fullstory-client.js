@@ -55,18 +55,33 @@ function afterTitleUpdate(callback) {
   requestAnimationFrame(() => requestAnimationFrame(callback))
 }
 
+function sendPageProperties(pathname) {
+  afterTitleUpdate(() => {
+    // A second navigation before the frames ran sends its own properties.
+    if (window.location.pathname !== pathname) return
+    if (typeof window.FS !== 'function') return
+    window.FS('setProperties', {
+      type: 'page',
+      properties: pageProperties(pathname),
+    })
+  })
+}
+
 export function onRouteDidUpdate({ location, previousLocation }) {
   if (typeof window.FS !== 'function') return
   if (previousLocation && previousLocation.pathname === location.pathname) {
     return
   }
-  afterTitleUpdate(() => {
-    // A second navigation before the frames ran sends its own properties.
-    if (window.location.pathname !== location.pathname) return
-    if (typeof window.FS !== 'function') return
-    window.FS('setProperties', {
-      type: 'page',
-      properties: pageProperties(location.pathname),
-    })
-  })
+  sendPageProperties(location.pathname)
+}
+
+// The consent gate in fullstory.js restarts capture after a visitor withdraws
+// and renews Analytics consent. The new session has no page properties until
+// the next navigation, so send the current page's again. Keep the event name
+// in step with RESTART_EVENT in fullstory.js.
+const RESTART_EVENT = 'fullstory:restarted'
+if (typeof window !== 'undefined') {
+  window.addEventListener(RESTART_EVENT, () =>
+    sendPageProperties(window.location.pathname)
+  )
 }
