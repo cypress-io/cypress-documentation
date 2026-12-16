@@ -49,8 +49,9 @@ Fullstory records only with the visitor's Osano Analytics consent: the gate in
 visitor withdraws it. Nothing is captured while Cypress Cloud's
 `cy_impersonating` cookie (`cy_impersonating_<env>` outside production, set on
 the shared `.cypress.io` domain while staff impersonate a customer) is present.
-www.cypress.io runs the same gate in `src/utilities/fullstory/consent.ts`;
-keep the two in step.
+Impersonation starts in another tab and fires no Osano event, so the gate also
+rechecks when the tab is shown or focused again. www.cypress.io runs the same
+gate in `src/utilities/fullstory/consent.ts`; keep the two in step.
 
 The Fullstory account, shared with Cypress Cloud and www.cypress.io, is
 **Private by Default**: text is masked unless the element or an ancestor has

@@ -102,6 +102,32 @@ describe('consentGate', () => {
     expect(calls.slice(1)).toEqual([['start'], ['shutdown']])
   })
 
+  test('shuts down when impersonation begins in another tab and this one is shown or focused again', () => {
+    const { fs, calls } = fakeFs()
+    const listeners = { visibilitychange: [], focus: [] }
+    const document = {
+      cookie: '',
+      addEventListener: (name, listener) => listeners[name].push(listener),
+    }
+    const window = {
+      FS: fs,
+      Osano: fakeOsano(ACCEPT).Osano,
+      document,
+      addEventListener: (name, listener) => listeners[name].push(listener),
+    }
+    runGate(window)
+    expect(calls.slice(1)).toEqual([['start']])
+
+    document.cookie = 'cy_impersonating=1'
+    listeners.visibilitychange.forEach((listener) => listener())
+    listeners.focus.forEach((listener) => listener())
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown']])
+
+    document.cookie = ''
+    listeners.focus.forEach((listener) => listener())
+    expect(calls.slice(1)).toEqual([['start'], ['shutdown'], ['restart']])
+  })
+
   test('ignores cookies that only contain the name', () => {
     const { fs, calls } = fakeFs()
     runGate({

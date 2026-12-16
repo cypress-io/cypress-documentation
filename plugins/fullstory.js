@@ -50,6 +50,16 @@ const consentGate = `
   }
   cm.addEventListener('osano-cm-consent-saved', apply);
   apply(cm.getConsent());
+  // Impersonation starts in Cloud, in another tab, so it never fires an Osano
+  // event here. Rechecking when this tab is shown or focused again shuts
+  // capture down as soon as the staff member comes back to it.
+  function recheck() {
+    apply(cm.getConsent());
+  }
+  if (window.document && window.document.addEventListener) {
+    window.document.addEventListener('visibilitychange', recheck);
+  }
+  if (window.addEventListener) window.addEventListener('focus', recheck);
 })();
 `
 
