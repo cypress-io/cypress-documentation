@@ -1278,23 +1278,23 @@ syncing and the initial selection.
 
 ### Package-manager commands
 
-**Never hand-write npm/Yarn/pnpm/Bun tab sets.** Generate them with
+**Never hand-write npm/Yarn/pnpm/Bun/vlt tab sets.** Generate them with
 `<PackageManagerTabs>` (globally available, no import), which renders the
 command for every supported package manager in the canonical order
-(**npm → Yarn → pnpm → Bun**) with the shared `groupId="package-manager"` so
+(**npm → Yarn → pnpm → Bun → vlt**) with the shared `groupId="package-manager"` so
 the reader's choice syncs site-wide. Give it exactly one of three props,
 matching how the command is executed:
 
 ```mdx
-<!-- Add a dependency: npm install / yarn add / pnpm add / bun add -->
+<!-- Add a dependency: npm install / yarn add / pnpm add / bun add / vlt install -->
 
 <PackageManagerTabs install="cypress" dev />
 
-<!-- Run an installed dependency's binary: npx / yarn / pnpm / bunx -->
+<!-- Run an installed dependency's binary: npx / yarn / pnpm / bunx / vlx -->
 
 <PackageManagerTabs run="cypress open" />
 
-<!-- Download and run a one-off command: npx / yarn dlx / pnpm dlx / bunx -->
+<!-- Download and run a one-off command: npx / yarn dlx / pnpm dlx / bunx / vlx -->
 
 <PackageManagerTabs exec="skills add cypress-io/ai-toolkit" />
 ```
@@ -1318,7 +1318,7 @@ rather than re-authoring: `<CypressInstallCommands />`, `<CypressOpenCommands />
 Only fall back to explicit `<Tabs groupId="package-manager">` + `<TabItem>`s
 when the per-manager commands differ irregularly and can't be generated (e.g.
 `npm ci --foreground-scripts` vs `yarn install --frozen-lockfile`). Keep the
-canonical tab order and labels (`npm`, `Yarn`, `pnpm`, `Bun`) when you do.
+canonical tab order and labels (`npm`, `Yarn`, `pnpm`, `Bun`, `vlt`) when you do.
 
 ### TypeScript / JavaScript examples
 
