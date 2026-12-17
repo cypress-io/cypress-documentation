@@ -17,7 +17,7 @@ interface CypressCommandTabsProps {
 
 /**
  * Renders a Cypress command across the supported package managers (npm, Yarn,
- * pnpm, and Bun) as a synced tab group, so a single source command stays DRY.
+ * pnpm, Bun, and vlt) as a synced tab group, so a single source command stays DRY.
  * Shorthand for `<PackageManagerTabs run="cypress …" />`.
  */
 const CypressCommandTabs: React.FC<CypressCommandTabsProps> = ({
