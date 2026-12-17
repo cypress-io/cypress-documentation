@@ -1,0 +1,537 @@
+---
+title: 'cy.getByText()'
+description: Get DOM elements by their text in Cypress.
+sidebar_label: getByText
+slug: /api/commands/getbytext
+sidebar_custom_props: { 'new_label': true }
+---
+
+<ProductHeading product="app" />
+
+# getByText
+
+Get every DOM element whose own text matches.
+
+An element's own text is the text directly inside the element. Text inside a
+child element belongs to the child. In `<button>Save <b>draft</b></button>`, the
+`<button>` holds the text "Save" and the `<b>` holds the text "draft".
+`cy.getByText('draft')` yields the `<b>`, not the `<button>`.
+
+Two kinds of element get special handling:
+
+- `cy.getByText()` skips the text inside `<script>` and `<style>` elements,
+  because the browser never shows that text.
+- `cy.getByText()` matches a submit, button, or reset `<input>` by its `value`,
+  because the `value` is the text the button shows.
+
+To match text split across elements, such as "Save draft" in the button above,
+use [`cy.contains()`](/api/commands/contains) instead. See
+[how `cy.getByText()` differs from `cy.contains()`](#How-cygetByText-differs-from-cycontains).
+
+## Syntax
+
+```javascript
+.getByText(text)
+.getByText(text, options)
+
+// ---or---
+
+cy.getByText(text)
+cy.getByText(text, options)
+```
+
+### Usage
+
+<Icon name="check-circle" color="green" /> **Correct Usage**
+
+```javascript
+cy.getByText('Order placed') // Yield every element with the text "Order placed"
+cy.get('form').getByText('Submit') // Yield the matching elements inside <form>
+```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.getByText('') // Errors, the text can't be blank
+cy.title().getByText('Home') // Errors, 'title' does not yield DOM element
+cy.getByText('Save', { selector: 'button' }) // Errors, narrow with .filter()
+```
+
+### Arguments
+
+<Icon name="angle-right" /> **text _(String, Number, RegExp, Function)_**
+
+The text to find. Before comparing, `cy.getByText()` trims each element's own
+text and replaces each run of whitespace, including line breaks and
+non-breaking spaces, with a single space.
+
+- A string or number must match the whole text, with the same case, unless
+  `exact` is `false`.
+- A regular expression is tested against the text.
+- A function receives the text and the element, and returns `true` for a match.
+
+<Icon name="angle-right" /> **options _(Object)_**
+
+Pass in an options object to change the default behavior of `cy.getByText()`.
+
+| Option             | Default                                                                        | Description                                                                                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exact`            | `true`                                                                         | When `true`, a string must match the whole text, with the same case. When `false`, a string [matches any text that contains it](#Match-part-of-the-text-with-exact-false), in any case. A regular expression or a function ignores `exact`. |
+| `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow).        |
+| `log`              | `true`                                                                         | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                         |
+| `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByText()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                            |
+
+`cy.getByText()` throws an error for any other option. The error for an option
+from Testing Library, such as `selector` or `normalizer`, names what to use
+instead. See
+[how to migrate from Testing Library](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+
+<HeaderYields />
+
+- `cy.getByText()` yields every matching element, in document order.
+- `cy.getByText()` is a query, and it is _safe_ to chain further commands.
+
+## Examples
+
+### Text
+
+#### Find an element by its text
+
+```html title="index.html"
+<main>
+  <h1>Order summary</h1>
+  <p>Order placed</p>
+</main>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Order summary').should('match', 'h1')
+cy.getByText('Order placed').should('match', 'p')
+
+// Neither matches: a string matches the whole text, case-sensitively
+cy.getByText('Order').should('not.exist')
+cy.getByText('order placed').should('not.exist')
+```
+
+Line breaks and extra spaces in the markup don't affect the match.
+
+{/* prettier-ignore */}
+```html title="index.html"
+<p>
+  Your order
+  has   shipped
+</p>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Your order has shipped').should('match', 'p')
+```
+
+#### Match an element's own text, not its children's
+
+When the words you search for are split between a parent and a child, neither
+element matches.
+
+```html title="index.html"
+<button>Save <b>draft</b></button>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Save').should('match', 'button')
+cy.getByText('draft').should('match', 'b')
+
+// The words are split between the <button> and the <b>
+cy.getByText('Save draft').should('not.exist')
+cy.contains('Save draft').should('match', 'button')
+```
+
+See
+[what the `cy.getByText()` error looks like](#What-a-cygetByText-error-looks-like)
+when the text is split like this.
+
+#### Find a button `<input>` by its value
+
+```html title="index.html"
+<input type="submit" value="Place order" />
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Place order').click()
+```
+
+#### Get every element with the text
+
+`cy.getByText()` yields every match, like [`cy.get()`](/api/commands/get).
+Assert on the number of matches, or pick one with
+[`.first()`](/api/commands/first), [`.last()`](/api/commands/last), or
+[`.eq()`](/api/commands/eq).
+
+```html title="index.html"
+<section>
+  <h2>Subtotal</h2>
+  <p>Total</p>
+</section>
+<section>
+  <h2>Shipping</h2>
+  <p>Total</p>
+</section>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Total').should('have.length', 2)
+cy.getByText('Total').last().prev().should('have.text', 'Shipping')
+```
+
+### Partial and pattern matches
+
+#### Match part of the text with `exact: false`
+
+Pass `exact: false` to match any element whose text contains the string,
+ignoring case.
+
+```html title="index.html"
+<p>Order placed</p>
+<p>Order Placed Today</p>
+<p>Order shipped</p>
+```
+
+```javascript title="spec.cy.js"
+// Yields the first two paragraphs
+cy.getByText('order placed', { exact: false }).should('have.length', 2)
+```
+
+#### Match text with a regular expression
+
+Pass a regular expression to match a pattern. A regular expression matches
+anywhere in the text unless you anchor it with `^` and `$`. `exact` has no
+effect on a regular expression. To ignore case, add the `i` flag.
+
+```html title="index.html"
+<p>1 item in your cart</p>
+<p>3 items in your cart</p>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText(/^\d+ items? in your cart$/).should('have.length', 2)
+cy.getByText(/^3 ITEMS/i).should('have.text', '3 items in your cart')
+```
+
+#### Match text with a function
+
+A function receives two arguments: the element's own text, already trimmed and
+collapsed, and the element. Return `true` to match the element.
+
+```html title="index.html"
+<p>Pay $20.00</p>
+<p>Pay $120.00</p>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText(
+  (text) => text.startsWith('Pay') && Number(text.replace(/[^\d.]/g, '')) > 100
+).should('have.text', 'Pay $120.00')
+```
+
+### Hidden elements
+
+#### Keep only the visible text matches
+
+`cy.getByText()` matches elements whether or not they are visible, including
+elements with `display: none`. Chain `.filter(':visible')` to keep only the
+matches on screen.
+
+```html title="index.html"
+<p>Saved</p>
+<p style="display: none">Saved</p>
+```
+
+```javascript title="spec.cy.js"
+// Both paragraphs match
+cy.getByText('Saved').should('have.length', 2)
+
+// Only the shown paragraph is visible
+cy.getByText('Saved').filter(':visible').should('have.length', 1)
+```
+
+To find elements the way assistive technology does, use
+[`cy.getByRole()`](/api/commands/getbyrole) with a `name`. By default,
+`cy.getByRole()` skips elements hidden from the accessibility tree.
+
+### Scope
+
+#### Search inside another element
+
+When chained off a command that yields DOM elements, `cy.getByText()` searches
+inside those elements. `cy.getByText()` matches their descendants only, never
+the subject elements themselves.
+
+```html title="index.html"
+<form>
+  <button>Submit</button>
+</form>
+<footer>
+  <button>Submit</button>
+</footer>
+```
+
+```javascript title="spec.cy.js"
+cy.get('form').getByText('Submit').should('have.length', 1).click()
+```
+
+#### Act inside a dialog with `.within()`
+
+Inside a [`.within()`](/api/commands/within) callback, `cy.getByText()` searches
+only the `.within()` subject.
+
+```html title="index.html"
+<button>Delete</button>
+<dialog open>
+  <button>Cancel</button>
+  <button>Delete</button>
+</dialog>
+```
+
+```javascript title="spec.cy.js"
+cy.get('dialog').within(() => {
+  cy.getByText('Delete').click()
+})
+```
+
+#### Narrow the results with `.filter()` and `.not()`
+
+`cy.getByText()` matches on text only. To narrow the results to elements that
+match a selector, chain [`.filter()`](/api/commands/filter), or chain
+[`.not()`](/api/commands/not) to leave matches out.
+
+```javascript
+// Only <button> elements with the text "Save"
+cy.getByText('Save').filter('button')
+
+// Every element with the text "Save", except those inside a <nav>
+cy.getByText('Save').not('nav *')
+```
+
+### Waiting for elements
+
+#### Wait for text to appear
+
+`cy.getByText()` retries until a matching element exists and every chained
+assertion passes, so it waits for a message that renders after a save.
+
+```javascript
+cy.getByText('Save').click()
+cy.getByText('Changes saved').should('be.visible')
+```
+
+#### Assert text doesn't exist
+
+`cy.getByText()` retries a negative assertion too, until the element is gone.
+
+```javascript
+cy.getByText('Loading…').should('not.exist')
+```
+
+### Options
+
+#### Find elements inside shadow DOM with `includeShadowDom`
+
+By default, `cy.getByText()` doesn't search inside shadow roots. Pass
+`includeShadowDom: true` to search open shadow roots, including nested ones. To
+search shadow roots in every query, set the
+[`includeShadowDom` configuration option](/app/references/configuration#Global).
+
+```javascript
+cy.getByText('Checkout', { includeShadowDom: true }).click()
+```
+
+To search one shadow root only, chain `cy.getByText()` off
+[`.shadow()`](/api/commands/shadow):
+
+```javascript
+cy.get('checkout-panel').shadow().getByText('Checkout')
+```
+
+### TypeScript
+
+#### Type the yielded element
+
+Pass a type argument to type the yielded element.
+
+```typescript
+cy.getByText<HTMLButtonElement>('Save').then(($button) => {
+  // $button is typed as JQuery<HTMLButtonElement>
+  expect($button[0].disabled).to.eq(false)
+})
+```
+
+## Notes
+
+### What a `cy.getByText()` error looks like
+
+When no element matches before the timeout, the error says what text it looked
+for and where. When the text is on the page but split across elements, the
+error points to `cy.contains()`:
+
+```text
+Timed out retrying after 4000ms: Expected to find an element with the text "Save draft", but never did.
+
+The text is on the page, but split across more than one element, such as a `<b>` inside a `<button>`. `cy.getByText()` matches the text of one element at a time, not counting the text of its children. To match text across elements, use `cy.contains()`.
+
+https://on.cypress.io/getbytext
+```
+
+### How `cy.getByText()` differs from `cy.contains()`
+
+`cy.getByText()` and `cy.contains()` both find elements by their text. The two
+commands differ in four ways:
+
+- **Own text or all text.** `cy.getByText()` compares the text directly inside
+  each element. `cy.contains()` compares all of an element's text, including
+  the text of its children, so `cy.contains()` matches text split across
+  elements.
+- **Every match or one.** `cy.getByText()` yields every matching element.
+  `cy.contains()` yields only the first matching element.
+- **Whole text or part.** A string passed to `cy.getByText()` must match the
+  whole text unless `exact` is `false`. A string passed to `cy.contains()`
+  matches any element whose text contains it, with the same case unless
+  `matchCase` is `false`.
+- **Selector.** `cy.contains()` accepts a selector to narrow the search, such as
+  `cy.contains('button', 'Save')`. With `cy.getByText()`, chain
+  [`.filter()`](#Narrow-the-results-with-filter-and-not) instead.
+
+### Text in the document `<head>` doesn't match
+
+Text in the document `<head>`, such as the page `<title>`, never matches. A query
+that searches the whole page starts at the `<body>`. A query searches the whole
+page when chained off `cy`, [`cy.window()`](/api/commands/window), or
+[`cy.document()`](/api/commands/document) outside a `.within()` callback, or
+when run inside `.within()` on the document. To assert on the page title, use
+[`cy.title()`](/api/commands/title).
+
+### Rename an existing `getByText` custom command
+
+If your project already defines its own `getByText` with
+`Cypress.Commands.add()` or `Cypress.Commands.addQuery()`, that call throws an
+error, because `getByText` is a built-in Cypress query. Rename your command,
+or remove it and use the built-in `cy.getByText()`.
+
+### How to migrate from Testing Library `findByText()` to `cy.getByText()`
+
+`cy.getByText()` does what the `findByText()` and `findAllByText()` queries from
+[Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
+do, without a plugin. Both match an element's own text, trim and collapse
+whitespace, skip `<script>` and `<style>`, and match a button `<input>` by its
+value. Most calls translate by renaming the query.
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByText('Order placed').should('be.visible')
+cy.findByText(/order placed/i).should('be.visible')
+cy.findByText('order', { exact: false }).should('be.visible')
+cy.findAllByText('Total').should('have.length', 2)
+cy.findByText('Save', { selector: 'button' }).click()
+```
+
+<Badge type="success">After: `cy.getByText()`</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByText('Order placed').should('be.visible')
+cy.getByText(/order placed/i).should('be.visible')
+cy.getByText('order', { exact: false }).should('be.visible')
+cy.getByText('Total').should('have.length', 2)
+cy.getByText('Save').filter('button').click()
+```
+
+Keep these differences in mind as you migrate:
+
+- **Every match, not one.** `findByText()` fails when more than one element
+  matches. `cy.getByText()` yields every match, like `findAllByText()`. To act
+  on one element, narrow the text or chain [`.first()`](/api/commands/first).
+- **Options with a chained equivalent.** `cy.getByText()` accepts `exact`,
+  `includeShadowDom`, `log`, and `timeout`. Four other Testing Library
+  options throw an error that names the replacement:
+  - `selector` becomes a chained [`.filter()`](/api/commands/filter).
+  - `ignore` becomes a chained [`.not()`](/api/commands/not). An `ignore`
+    that only lists `<script>` and `<style>` needs no `.not()`, since
+    `cy.getByText()` always skips them.
+  - `normalizer` becomes a regular expression as the text, such as
+    `/^order placed$/i`.
+  - `container` becomes chaining off that element, or
+    [`.within()`](/api/commands/within).
+
+When no other Testing Library queries remain in your tests, remove
+`@testing-library/cypress` from your dependencies, its import from your support
+file, and its entry in the `types` of your `tsconfig.json`.
+
+<CopyPrompt
+  title="Migrate from Testing Library findByText() to cy.getByText()"
+  subtext="Move your text queries to the built-in cy.getByText() and get a list of the calls that need a decision."
+  defaultCollapsed
+  excludeFromLlmExport
+  prompt={`Migrate this project's Cypress tests from Testing Library's findByText() and findAllByText() queries to the built-in cy.getByText() query. First read https://docs.cypress.io/api/commands/getbytext.md, then work through these steps:
+
+1. Find every cy.findByText() and cy.findAllByText() call in the Cypress specs, custom commands, and support files. If the project defines its own getByText custom command, stop and tell me, since it conflicts with the built-in query.
+
+2. Replace each call with cy.getByText(), keeping the text, the command it's chained from, and the exact, timeout, and log options as they are.
+
+3. Replace the selector option with a chained .filter() and the ignore option with a chained .not(), as the page describes. Replace the container option by chaining cy.getByText() off that element.
+
+4. Don't translate a normalizer option. List each one with its spec file and line, and suggest a regular expression that matches the same text.
+
+5. Run the migrated specs. cy.getByText() yields every match rather than failing on more than one, so list any test whose behavior changed because the query now finds several elements, with its spec file and line.
+
+6. If no other Testing Library queries remain, remove @testing-library/cypress from package.json, its import from the support file, and its entry in the types of tsconfig.json. Keep it if any other Testing Library query, such as findByLabelText(), is still in use.
+
+7. Flag any option or pattern with no direct equivalent instead of guessing.
+
+Finish with a summary of what changed and the list of calls that need a decision.`}
+/>
+
+## Rules
+
+<HeaderRequirements />
+
+- `cy.getByText()` can be chained off of `cy` or off a command that yields DOM
+  element(s).
+
+<HeaderAssertions />
+
+- `cy.getByText()` automatically [retries](/app/core-concepts/retry-ability)
+  until the element(s)
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+- `cy.getByText()` automatically [retries](/app/core-concepts/retry-ability)
+  until all chained assertions have passed.
+
+<HeaderTimeouts />
+
+- `cy.getByText()` can time out waiting for the element(s) to
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+- `cy.getByText()` can time out waiting for assertions you've added to pass.
+
+## Command Log
+
+**_Find a button by its text_**
+
+```javascript
+cy.getByText('Save changes').click()
+```
+
+The Command Log shows a `getByText` row with the text and any options, followed
+by the `click`. When clicking on the `getByText` command within the command log,
+the console outputs the text, the options, the element the query was applied
+to, the yielded element(s), and the number of elements found.
+
+## History
+
+| Version                                    | Changes                        |
+| ------------------------------------------ | ------------------------------ |
+| [16.7.0](/app/references/changelog#16-7-0) | `cy.getByText()` command added |
+
+## See also
+
+- [`cy.contains()`](/api/commands/contains)
+- [`.filter()`](/api/commands/filter)
+- [`cy.get()`](/api/commands/get)
+- [`cy.getByRole()`](/api/commands/getbyrole)
+- [`.within()`](/api/commands/within)
