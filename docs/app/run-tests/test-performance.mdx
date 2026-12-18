@@ -124,11 +124,11 @@ Open the **UI Coverage** tab on any run. In the **Tested elements** section, sor
 
 ### Parallel machine balance
 
-If you're running tests in parallel and your total run time isn't improving as expected when you add machines, open the **Machines** view in Cypress Cloud on any recorded run. The **Machines** view charts spec files by the machine that executed them, showing which specs each machine ran and how long each took. An unbalanced distribution (one machine idle while another is still running long specs) is the most common reason parallelization underperforms. See [Parallelization](#Parallelization) for how to act on what you find.
+If you're running tests in parallel and your total run time isn't improving as expected when you add machines, open any recorded run in Cypress Cloud and sort its **Specs** tab by **Machine**. The **Machines** view charts spec files by the machine that executed them, showing which specs each machine ran and how long each took. An unbalanced distribution (one machine idle while another is still running long specs) is the most common reason parallelization underperforms. See [Parallelization](#Parallelization) for how to act on what you find.
 
 <DocsImage
   src="/img/app/parallelization/machines-view.png"
-  alt="Machines view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by machine, showing 2 machines that each ran 10 specs, with a banner estimating the time that 5 more machines would save"
 />
 
 ### CPU and memory in CI
@@ -865,7 +865,7 @@ Serial test runs have a ceiling. Once your suite exceeds 10-15 minutes, the righ
 cypress run --record --key=<record-key> --parallel
 ```
 
-From the [Kitchen Sink example](/cloud/features/smart-orchestration/parallelization#Example): a 1:51 serial run became a 59-second run by adding a second machine, a 53% reduction.
+From the [Kitchen Sink example](/cloud/features/smart-orchestration/parallelization#Example): a 1:43 serial run became a 48-second run by adding a second machine, a 53% reduction.
 
 For large suites, 4-8 machines typically brings runs under 10 minutes. Diminishing returns set in when per-spec overhead (browser launch, video encoding) dominates over actual test time.
 
@@ -873,7 +873,7 @@ To evaluate whether your machines are being used efficiently, use the [Machines 
 
 <DocsImage
   src="/img/app/parallelization/machines-view.png"
-  alt="Machines view in Cypress Cloud showing the Machines tab with the Machines view"
+  alt="Cypress Cloud Specs tab sorted by machine, showing 2 machines that each ran 10 specs, with a banner estimating the time that 5 more machines would save"
 />
 
 If you don't record to Cypress Cloud, `cypress run` also runs specs in parallel without it. [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) runs specs across several Cypress processes on one machine that has spare CPU cores and memory. [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) splits specs across CI machines in fixed shares, without the load balancing Cypress Cloud provides. See [Run Cypress tests in parallel](/app/guides/parallelization) to compare the options.

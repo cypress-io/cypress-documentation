@@ -144,116 +144,134 @@ which sends back one spec at a time to each application to run.
 
 ## Example
 
-The examples below are from a run of our
+The examples below come from two runs of the
 [Kitchen Sink Example](https://github.com/cypress-io/cypress-example-kitchensink)
-project. You can see the results of this run on
-[Cypress Cloud](https://cloud.cypress.io/projects/4b7344/runs/2929/specs).
+project, recorded with GitHub Actions on the same commit. See the results in
+Cypress Cloud for the
+[run on 1 machine](https://cloud.cypress.io/projects/4b7344/runs/36576/specs)
+and the
+[run on 2 machines](https://cloud.cypress.io/projects/4b7344/runs/36579/specs).
 
 ### Without parallelization
 
-In this example, a single machine runs all spec files serially. Below is an
-example `.circleci/config.yml` using the
-[Cypress CircleCI Orb](https://github.com/cypress-io/circleci-orb):
+In this example, a single machine runs all spec files serially. Below is a
+trimmed `.github/workflows/single.yml` using the
+[Cypress GitHub Action](https://github.com/cypress-io/github-action):
 
-```yaml title=".circleci/config.yml"
-version: 2.1
-orbs:
-  cypress: cypress-io/cypress@6
-workflows:
-  build:
-    jobs:
-      - cypress/run:
-          start-command: 'npm run start'
-          cypress-command: 'npx cypress run --record --browser chrome'
+```yaml title=".github/workflows/single.yml"
+name: Cypress Tests
+on: push
+jobs:
+  cypress-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cypress-io/github-action@v7
+        with:
+          start: npm start
+          record: true
+        env:
+          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
 ```
 
-Cypress runs all 19 spec files one by one alphabetically. The run takes **1:51** to
-complete all of the tests.
+Cypress runs all 20 spec files one by one alphabetically. The run takes **1:43**
+to complete all of the tests.
 
 ```text
-1x-chrome, Machine #1
+Machine #1, 20 specs
 --------------------------
--- actions.cy.js (14s)
+-- todo.cy.js (2s)
+-- actions.cy.js (13s)
 -- aliasing.cy.js (1s)
--- assertions.cy.js (1s)
+-- assertions.cy.js (3s)
 -- connectors.cy.js (2s)
 -- cookies.cy.js (2s)
--- cypress_api.cy.js (3s)
--- files.cy.js (2s)
--- local_storage.cy.js (1s)
+-- cypress_api.cy.js (2s)
+-- files.cy.js (1s)
 -- location.cy.js (1s)
--- misc.cy.js (4s)
--- navigation.cy.js (3s)
--- network_requests.cy.js (3s)
--- querying.cy.js (1s)
--- spies_stubs_clocks.cy.js (1s)
+-- misc.cy.js (1s)
+-- navigation.cy.js (2s)
+-- network_requests.cy.js (2s)
+-- querying.cy.js (2s)
+-- spies_stubs_clocks.cy.js (4s)
+-- storage.cy.js (2s)
 -- traversal.cy.js (4s)
--- utilities.cy.js (3s)
+-- utilities.cy.js (2s)
 -- viewport.cy.js (3s)
--- waiting.cy.js (5s)
+-- waiting.cy.js (4s)
 -- window.cy.js (1s)
 ```
 
 :::info
 
-Notice that when adding up the spec's run times (**0:55**), they add up to less
-than the total time for the run to complete (**1:51**) . There is extra time in
-the run for each spec: starting the browser, encoding and uploading the video to
-the dashboard, requesting the next spec to run.
+The spec durations add up to about **1:02**, less than the **1:43** the run
+takes to complete. The difference is the work around each spec: launching the
+browser, uploading results to Cypress Cloud, and requesting the next spec to
+run.
 
 :::
 
 ### With parallelization
 
-When we run the same tests with parallelization, Cypress uses its
+With parallelization, Cypress uses its
 [load balance strategy](/cloud/features/smart-orchestration/load-balancing#Balance-strategy)
-to order to specs to run based on the spec's previous run history. During the
-same CI run as above, we ran _all_ tests again, but this time with
-parallelization across 2 machines. By adding `parallelism: 2` and the
-`--parallel` flag to the `.circleci/config.yml`:
+to order the specs based on their previous run history. On the same commit, the
+project ran _all_ tests again, this time across 2 machines. The workflow runs
+two copies of the job with a `matrix` and adds `parallel: true`, which passes
+`--parallel` to `cypress run`:
 
-```yaml title=".circleci/config.yml"
-version: 2.1
-orbs:
-  cypress: cypress-io/cypress@6
-workflows:
-  build:
-    jobs:
-      - cypress/run:
-          parallelism: 2
-          start-command: 'npm run start'
-          cypress-command: 'npx cypress run --record --parallel --browser chrome'
+```yaml title=".github/workflows/parallel.yml"
+name: Cypress Tests
+on: push
+jobs:
+  cypress-run:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        containers: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cypress-io/github-action@v7
+        with:
+          start: npm start
+          record: true
+          parallel: true
+          group: 'Parallel 2x'
+        env:
+          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
 ```
 
-The parallel run finished in **59 seconds**.
+The parallel run finishes in **48 seconds**.
 
 ```text nowrap
-2x-chrome, Machine #1, 9 specs            2x-chrome, Machine #2, 10 specs
+Machine #1, 10 specs                      Machine #2, 10 specs
 --------------------------------          -----------------------------------
--- actions.cy.js (14s)                    -- waiting.cy.js (6s)
--- traversal.cy.js (4s)                   -- navigation.cy.js (3s)
--- misc.cy.js (4s)                        -- utilities.cy.js (3s)
--- cypress_api.cy.js (4s)                 -- viewport.cy.js (4s)
--- cookies.cy.js (3s)                     -- network_requests.cy.js (3s)
--- files.cy.js (3s)                       -- connectors.cy.js (2s)
--- location.cy.js (2s)                    -- assertions.cy.js (1s)
--- querying.cy.js (2s)                    -- aliasing.cy.js (1s)
--- location.cy.js (1s)                    -- spies_stubs_clocks.cy.js (1s)
-                                          -- window.cy.js (1s)
+-- actions.cy.js (13s)                    -- waiting.cy.js (4s)
+-- spies_stubs_clocks.cy.js (4s)          -- traversal.cy.js (4s)
+-- viewport.cy.js (3s)                    -- assertions.cy.js (3s)
+-- navigation.cy.js (2s)                  -- utilities.cy.js (2s)
+-- todo.cy.js (2s)                        -- cookies.cy.js (2s)
+-- storage.cy.js (2s)                     -- querying.cy.js (2s)
+-- connectors.cy.js (1s)                  -- cypress_api.cy.js (2s)
+-- misc.cy.js (1s)                        -- network_requests.cy.js (2s)
+-- aliasing.cy.js (1s)                    -- files.cy.js (1s)
+-- window.cy.js (1s)                      -- location.cy.js (1s)
 ```
 
-The difference in running times and machines used is very clear when looking at
-the [Machines View](#Machines-View) on Cypress Cloud. Notice how the run
-parallelized across 2 machines automatically ran all specs based on their
-duration, while the run without parallelization did not.
+Each machine starts with its longest specs, so the two machines finish at about
+the same time. The [Machines View](#Machines-View) in Cypress Cloud shows the
+difference: the first run's 20 specs line up on one machine, while the second
+run splits them across 2 machines.
 
 <DocsImage
   src="/img/app/parallelization/1-vs-2-machines.png"
-  alt="Without parallelization vs parallelizing across 2 machines"
+  alt="Two Cypress Cloud spec groups compared: 20 specs on 1 machine finishing in 1:43, and the same 20 specs on 2 machines finishing in 0:48"
 />
 
-Parallelizing our tests across 2 machines saved us almost 50% of the total run
-time, and we can further decrease the build time by adding more machines.
+Parallelizing across 2 machines cut the run time by more than half, from 1:43
+to 48 seconds. For this run, Cypress Cloud estimates that 5 more machines would
+save another 35 seconds.
 
 ## Grouping test runs
 
@@ -275,7 +293,7 @@ parallelization.
 
 <DocsImage
   src="/img/app/parallelization/machines-view-grouping-expanded.png"
-  alt="Machines view grouping expanded"
+  alt="Cypress Cloud Machines view for one run with four groups, Linux chrome, Linux firefox, Windows chrome, and Windows firefox, each listing its own machines and a recommendation for how many machines to add"
 />
 
 :::info
@@ -344,12 +362,14 @@ configuration for the project.
 
 :::
 
-Labeling these groups in this manner helps up later when we review our test runs
-in Cypress Cloud, as shown below:
+Group labels like these make each group easy to find when you review the run in
+Cypress Cloud. Each collapsed group shows its label, the number of machines it
+ran on, and its duration. In the Kitchen Sink run below, the groups are labeled
+by operating system and browser:
 
 <DocsImage
   src="/img/app/parallelization/timeline-collapsed.png"
-  alt="Timeline view with grouping and parallelization"
+  alt="Cypress Cloud Specs tab for a run with four collapsed groups: Linux chrome on 2 machines in 0:56, Linux firefox on 2 machines in 0:37, Windows chrome on 1 machine in 1:59, and Windows firefox on 1 machine in 1:33"
 />
 
 ### Grouping by spec context
@@ -727,40 +747,43 @@ Here, `completedGroupCount` is the number of groups that have actually _finished
 
 ## Visualizing parallelization and groups in Cypress Cloud
 
-You can see the result of each spec file that ran within
-[Cypress Cloud](/cloud/get-started/introduction) in the run's **Specs** tab. Cypress
-Cloud visualizes specs within a **Timeline**, **Bar Chart**, and **Machines** view.
+The run's **Specs** tab in [Cypress Cloud](/cloud/get-started/introduction)
+shows the result of each spec file that ran. The **Sort** menu next to **Views**
+orders the specs three ways: by **Start time** (the Timeline View), by
+**Duration** (the Bar Chart View), and by **Machine** (the Machines View). When
+Cypress Cloud estimates that a group would finish sooner on more machines, or
+that the group used more machines than it needed, a banner above the group says
+so.
 
 ### Timeline View
 
-The Timeline View charts your spec files as they ran relative to each other.
-The Timeline View is especially helpful when you want to visualize how your tests ran
-chronologically across all available machines.
+Sorting by **Start time** charts your spec files as they ran relative to each
+other. The Timeline View shows how your tests ran chronologically across all
+available machines.
 
 <DocsImage
   src="/img/app/parallelization/timeline-view-small.png"
-  alt="Timeline view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by start time, with each spec's bar placed where it ran on the run's timeline and a banner estimating the time that 5 more machines would save"
 />
 
 ### Bar Chart View
 
-The Bar Chart View visualizes the **duration** of your spec files relative to
-each other.
+Sorting by **Duration** lists your spec files from longest to shortest, with
+bars that compare their durations.
 
 <DocsImage
   src="/img/app/parallelization/bar-chart-view.png"
-  alt="Bar Chart view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by duration, listing the longest spec first with bars sized by each spec's duration"
 />
 
 ### Machines View
 
-The Machines View charts spec files by the machines that executed them. The Machines
-View shows the contribution of each machine to the overall
-test run.
+Sorting by **Machine** charts spec files by the machines that executed them. The
+Machines View shows the contribution of each machine to the overall test run.
 
 <DocsImage
   src="/img/app/parallelization/machines-view.png"
-  alt="Machines view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by machine, showing 2 machines that each ran 10 specs, with a banner estimating the time that 5 more machines would save"
 />
 
 ## Next Steps
