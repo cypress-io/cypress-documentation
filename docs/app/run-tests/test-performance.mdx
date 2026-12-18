@@ -855,7 +855,7 @@ Self-healing surfaces as a visible tag in the Command Log and in your Cypress Cl
 
 ## Speeding up tests in CI
 
-Single-machine, serial test runs have a ceiling. Once your suite exceeds 10-15 minutes, the right lever is distributing the work across multiple machines.
+Serial test runs have a ceiling. Once your suite exceeds 10-15 minutes, the right lever is running specs in parallel, across several CI machines or across several workers on one machine.
 
 ### Parallelization
 
@@ -875,6 +875,8 @@ To evaluate whether your machines are being used efficiently, use the [Machines 
   src="/img/app/parallelization/machines-view.png"
   alt="Machines view in Cypress Cloud showing the Machines tab with the Machines view"
 />
+
+If you don't record to Cypress Cloud, `cypress run` also runs specs in parallel without it. [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) runs specs across several Cypress processes on one machine that has spare CPU cores and memory. [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) splits specs across CI machines in fixed shares, without the load balancing Cypress Cloud provides. See [Run Cypress tests in parallel](/app/guides/parallelization) to compare the options.
 
 ### Allocate enough CI machine resources
 
