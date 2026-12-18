@@ -120,9 +120,9 @@ machine's report files as CI artifacts and merge them in a later job. See
 
 Shards come with tradeoffs that grow with the suite. Cypress fixes each shard's
 specs before the run starts, so the machine that gets the slowest specs
-finishes last while the others sit idle. Each machine's results land in a
-separate report that you merge yourself, and nothing tells you whether you run
-too many machines or too few.
+finishes last, and every run pays for the other machines to sit idle until it
+does. Nothing shows whether adding or removing machines would make runs faster
+or cheaper.
 [Cypress Cloud parallelization](/cloud/features/smart-orchestration/parallelization)
 is designed to solve these tradeoffs. Add `--record --parallel` to the same
 `cypress run` command on every machine:
