@@ -32,7 +32,7 @@ CI strategies when using parallelization.
 
 <DocsImage
   src="/img/app/parallelization/parallelization-diagram.png"
-  alt="Parallelization Diagram"
+  alt="Four spec files run one after another on a single CI machine in 12.5 minutes, compared with Cypress parallelization spreading the same specs across 3 CI machines in 5 minutes"
 />
 
 ## Splitting up your test suite
@@ -139,7 +139,7 @@ which sends back one spec at a time to each application to run.
 
 <DocsImage
   src="/img/app/parallelization/parallelization-overview.png"
-  alt="Parallelization Overview"
+  alt="Cypress parallelization orchestrator sending login, widget, and search spec files to 3 CI machines by estimated duration, each running cypress run --record --parallel and linked by the shared CI build ID xyz-123"
 />
 
 ## Example
@@ -310,19 +310,19 @@ more.
 ### Grouping by browser
 
 You can test your application against different browsers and view the results
-under a single run within Cypress Cloud. Below, we name our groups the same name
-as the browser being tested:
+under a single run within Cypress Cloud. Below, each group is named for the
+operating system and browser it tests:
 
-The first group can be called `Windows/Chrome 69`.
+The first group can be called `Windows/Chrome`.
 
 ```shell
-cypress run --record --group Windows/Chrome-69 --browser chrome
+cypress run --record --group Windows/Chrome --browser chrome
 ```
 
-The second group can be called `Mac/Chrome 70`.
+The second group can be called `macOS/Chrome`.
 
 ```shell
-cypress run --record --group Mac/Chrome-70 --browser chrome
+cypress run --record --group macOS/Chrome --browser chrome
 ```
 
 The third group can be called `Linux/Firefox`.
@@ -331,7 +331,10 @@ The third group can be called `Linux/Firefox`.
 cypress run --record --group Linux/Firefox --browser firefox
 ```
 
-<DocsImage src="/img/app/parallelization/browser.png" alt="browser" />
+<DocsImage
+  src="/img/app/parallelization/browser.png"
+  alt="One CI run grouped by browser: Windows/Chrome and macOS/Chrome each passed 2 specs, and Linux/Firefox failed 1 of its 2 specs, so the run failed"
+/>
 
 ### Grouping to label parallelization
 
@@ -396,7 +399,10 @@ The last group can be called `package/guest`:
 cypress run --record --group package/guest --spec 'cypress/e2e/packages/guest/**/*'
 ```
 
-<DocsImage src="/img/app/parallelization/monorepo.png" alt="monorepo" />
+<DocsImage
+  src="/img/app/parallelization/monorepo.png"
+  alt="One CI run grouped by package: package/admin passed 3 specs, package/customer passed 2, and package/guest passed 1, so the run passed"
+/>
 
 This pattern is especially useful for projects in a monorepo. You can assign
 each segment of the monorepo its own group and parallelize larger segments to
