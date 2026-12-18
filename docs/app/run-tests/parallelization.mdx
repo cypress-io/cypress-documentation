@@ -12,18 +12,20 @@ slug: /app/guides/parallelization
 
 Running specs in parallel cuts the time a suite takes, so you get test results
 sooner on your own computer and in Continuous Integration (CI). `cypress run`
-runs specs in parallel in three ways: across several Cypress processes on one
-machine, across CI machines that each run a fixed share of the specs, and
-across CI machines that Cypress Cloud keeps evenly loaded. Each option works
-alone, and you can combine them.
+has two options built in: `--workers` runs specs across several Cypress
+processes on one machine, and `--shard` splits specs across CI machines in
+fixed shares. For teams that run large suites in CI,
+[Cypress Cloud](/cloud/get-started/introduction) balances specs across machines
+using the durations of past runs, and shows every machine's results in one run.
+Each option works alone, and you can combine them.
 
 ## Choose how to run Cypress specs in parallel
 
-| Option                                                                                              | Where specs run                          | How Cypress splits specs                                                                                    | Needs Cypress Cloud |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------- |
-| [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                         | No                  |
-| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share of the specs, assigned in order by path                                     | No                  |
-| [`--record --parallel`](/app/references/command-line#cypress-run-parallel)                          | Several CI machines                      | Cypress Cloud hands each machine its next spec, using the durations of past runs to keep every machine busy | Yes                 |
+| Option                                                                                              | Where specs run                          | How Cypress splits specs                                                                                    | Where results appear                                             | Needs Cypress Cloud |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------- |
+| [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                         | One summary on the machine                                       | No                  |
+| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share of the specs, assigned in order by path                                     | A separate report on each machine                                | No                  |
+| [`--record --parallel`](/app/references/command-line#cypress-run-parallel)                          | Several CI machines                      | Cypress Cloud hands each machine its next spec, using the durations of past runs to keep every machine busy | One run in Cypress Cloud, with Test Replay and machine analytics | Yes                 |
 
 Choose by where your specs run and whether you record to Cypress Cloud:
 
@@ -31,8 +33,9 @@ Choose by where your specs run and whether you record to Cypress Cloud:
   own computer or a large CI runner.
 - Use `--shard` to split a suite across CI machines without Cypress Cloud. Each
   machine reports its own results.
-- Use `--record --parallel` to split a recorded run across CI machines. Cypress
-  Cloud balances the specs and shows every machine's results in one run.
+- Use `--record --parallel` to split a suite across CI machines with Cypress
+  Cloud. Cypress Cloud balances the specs by their past durations, shows every
+  machine's results in one run, and recommends how many machines to use.
 
 Cypress splits a run by spec file, never within one, with every option. A spec
 file's tests always run in order, in one browser.
@@ -115,21 +118,49 @@ machine's report files as CI artifacts and merge them in a later job. See
 
 ## Balance specs across CI machines with Cypress Cloud
 
-`--record --parallel` records the run to Cypress Cloud, and Cypress Cloud hands
-each machine its next spec as the machine becomes free. Cypress Cloud predicts
-each spec's duration from past runs and
-[load balances](/cloud/features/smart-orchestration/load-balancing) the specs
-so every machine finishes at around the same time. Every machine's results
-appear in one run, and features such as
-[Test Replay](/cloud/features/test-replay),
-[Spec Prioritization](/cloud/features/smart-orchestration/spec-prioritization),
-and [Auto Cancellation](/cloud/features/smart-orchestration/run-cancellation)
-work across the whole run.
+Shards come with tradeoffs that grow with the suite. Cypress fixes each shard's
+specs before the run starts, so the machine that gets the slowest specs
+finishes last while the others sit idle. Each machine's results land in a
+separate report that you merge yourself, and nothing tells you whether you run
+too many machines or too few.
+[Cypress Cloud parallelization](/cloud/features/smart-orchestration/parallelization)
+is designed to solve these tradeoffs. Add `--record --parallel` to the same
+`cypress run` command on every machine:
 
 <CypressCommandTabs command="run --record --key=abc123 --parallel" />
 
-See [Parallelize tests in Cypress Cloud](/cloud/features/smart-orchestration/parallelization)
-to set it up.
+Cypress Cloud then runs the suite across the machines:
+
+- **Balances specs by duration**: Cypress Cloud hands each machine its next
+  spec as the machine becomes free, and predicts each spec's duration from past
+  runs, so every machine finishes at around the same time. See
+  [Load balancing](/cloud/features/smart-orchestration/load-balancing).
+- **Shows every machine in one run**: Every machine's test results,
+  screenshots, videos, and [Test Replay](/cloud/features/test-replay)
+  recordings appear in one run, with no reports to merge.
+- **Recommends the number of machines**: The
+  [Machines view](/cloud/features/smart-orchestration/parallelization#Machines-View)
+  shows the work each machine did. Cypress Cloud estimates the time that more
+  machines would save, and flags a run that uses more machines than it needs.
+- **Surfaces failures sooner**: On Business and Enterprise plans,
+  [Spec Prioritization](/cloud/features/smart-orchestration/spec-prioritization)
+  runs the specs that failed last time first, and
+  [Auto Cancellation](/cloud/features/smart-orchestration/run-cancellation)
+  cancels the run once failures reach a threshold you set.
+
+To see these features on a real project, explore the
+[Cypress Real World App's runs in Cypress Cloud](https://cloud.cypress.io/projects/7s5okt).
+
+<DocsImage
+  src="/img/app/parallelization/machines-view.png"
+  alt="Cypress Cloud Machines view for a run that spread 6 specs across 6 machines, with a bar for each machine's work and a banner saying the run used 2 more machines than necessary"
+/>
+
+:::tip
+
+<CloudFreePlan />
+
+:::
 
 ## Combine Cypress workers with shards or Cypress Cloud
 
