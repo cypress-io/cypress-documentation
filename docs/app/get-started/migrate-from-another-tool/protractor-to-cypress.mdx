@@ -560,7 +560,9 @@ cy.get('form').find('input').should('not.have.class', 'disabled')
 <Badge type="danger">Before: Protractor</Badge>
 
 ```javascript
-expect(element(by.tagName('textarea'))).getAttribute('value')).toBe('foo bar baz')
+expect(element(by.tagName('textarea')).getAttribute('value')).toBe(
+  'foo bar baz'
+)
 ```
 
 <Badge type="success">After: Cypress</Badge>
