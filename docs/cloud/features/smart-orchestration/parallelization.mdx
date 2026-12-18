@@ -100,13 +100,8 @@ Firefox job, still record separate runs.
 cypress run --record --parallel --workers 4
 ```
 
-The run's **Specs** tab labels the workers. A group that ran on one machine
-reads "on 4 workers", and its rows in the [Machines View](#Machines-View) read
-"Worker 1" to "Worker 4". A group that ran on several machines reads, for
-example, "on 3 machines · 12 workers", and its rows read "Machine 2 · Worker 3".
-Cypress Cloud leaves groups that used workers out of its parallelization
-recommendations. Like any parallel run, the run waits for the
-[Run Completion Delay](#Run-Completion-Delay) before it completes.
+The [Machines View](#Machines-View) shows the specs each worker ran. Cypress
+Cloud doesn't recommend a machine count for groups that use workers.
 
 ## CI parallelization interactions
 
