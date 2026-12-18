@@ -14,16 +14,18 @@ Running specs in parallel cuts the time a suite takes, so you get test results
 sooner on your own computer and in Continuous Integration (CI). `cypress run`
 runs specs in parallel in three ways: across several Cypress processes on one
 machine, across CI machines that each run a fixed share of the specs, and
-across CI machines that Cypress Cloud keeps evenly loaded. Each option works on
-its own, and you can combine them.
+across CI machines that Cypress Cloud keeps evenly loaded. Each option works
+alone, and you can combine them.
 
 ## Choose how to run Cypress specs in parallel
 
-| Option                                                                                              | Where specs run                          | How specs are split                                                                                         | Needs Cypress Cloud |
+| Option                                                                                              | Where specs run                          | How Cypress splits specs                                                                                    | Needs Cypress Cloud |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------- |
 | [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                         | No                  |
-| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share: the specs sorted by path and dealt out in turn                             | No                  |
+| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share of the specs, assigned in order by path                                     | No                  |
 | [`--record --parallel`](/app/references/command-line#cypress-run-parallel)                          | Several CI machines                      | Cypress Cloud hands each machine its next spec, using the durations of past runs to keep every machine busy | Yes                 |
+
+Choose by where your specs run and whether you record to Cypress Cloud:
 
 - Use `--workers` when one machine has spare CPU cores and memory, such as your
   own computer or a large CI runner.
@@ -43,7 +45,7 @@ Each worker runs its own browser.
 <CypressCommandTabs command="run --workers 4" />
 
 Each worker takes the next spec as soon as it finishes one, so a slow spec
-doesn't hold up the rest. Cypress starts no more workers than there are specs.
+doesn't delay the rest. Cypress starts no more workers than there are specs.
 
 Each spec's output prints as one block when the spec finishes, so output from
 different workers never interleaves. Specs finish in a different order from run
@@ -75,14 +77,15 @@ cypress run --shard 3/3 # on the third machine
 ```
 
 Every machine computes the same split from the spec list alone, so the machines
-never talk to each other. Cypress sorts the specs by path and deals them out to
-the shards in turn. With six specs, `--shard 1/2` runs the 1st, 3rd, and 5th
-specs by path, and `--shard 2/2` runs the 2nd, 4th, and 6th. Give every machine
+never talk to each other. Cypress sorts the specs by path and assigns them to
+the shards one at a time, in order. With six specs, `--shard 1/2` runs the
+first, third, and fifth specs by path, and `--shard 2/2` runs the second,
+fourth, and sixth. Give every machine
 the same spec files and the same `--spec` value, so every machine starts from
 the same list. A shard left with no specs passes.
 
-The split is fixed before the run starts, so each machine runs its whole share
-even when another machine finishes first. Specs of similar durations keep the
+Cypress fixes the split before the run starts, so each machine runs its whole
+share even when another machine finishes first. Specs of similar durations keep the
 machines finishing at around the same time.
 
 A CI matrix runs one shard per job. In GitHub Actions:
@@ -155,7 +158,7 @@ See
 [Record a Cypress Cloud run that uses workers](/cloud/features/smart-orchestration/parallelization#Record-a-Cypress-Cloud-run-that-uses-workers)
 for how Cypress Cloud shows the workers.
 
-`--shard` can't be combined with `--record`, since Cypress Cloud already splits a
+You can't combine `--shard` with `--record`, since Cypress Cloud already splits a
 recorded run across machines.
 
 ## Prepare a Cypress suite for parallel runs
@@ -190,6 +193,8 @@ spec needs with unique names, or pick a test account per worker from
 second, and so on. See [`workerIndex`](/app/references/configuration#workerIndex).
 
 ### Keep each worker's output files apart
+
+Check these files when you run with `--workers`:
 
 - **Downloads**: With two or more workers, each worker saves downloads to its
   own `worker-<n>` subfolder
@@ -229,6 +234,8 @@ Keep these behaviors in mind when you run with `--workers`:
 
 ## Troubleshoot Cypress runs that use workers
 
+These problems are the most common when you start running specs with workers:
+
 - **A worker exits early.** Cypress prints a warning such as
   `Worker 2 exited early (code 1); the other workers ran its share of the specs.`
   The other workers run the specs that worker would have run. When a worker
@@ -240,8 +247,8 @@ Keep these behaviors in mind when you run with `--workers`:
   [Choose the number of Cypress workers for a machine](#Choose-the-number-of-Cypress-workers-for-a-machine).
 - **Tests fail only in parallel.** Specs likely share data or depend on each
   other. See [Prepare a Cypress suite for parallel runs](#Prepare-a-Cypress-suite-for-parallel-runs).
-- **Cypress rejects the flags.** `--workers` can't be combined with `--no-exit`,
-  and `--shard` can't be combined with `--record`. See the
+- **Cypress rejects the flags.** You can't combine `--workers` with `--no-exit`,
+  or `--shard` with `--record`. See the
   [CLI errors](/app/references/error-messages#CLI-Errors).
 
 ## See also

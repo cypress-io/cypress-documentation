@@ -253,7 +253,7 @@ cypress run [options]
 | `--reporter`, `-r`             | [Specify a Mocha reporter](#cypress-run-reporter-lt-reporter-gt)                                                                                                                              |
 | `--reporter-options`, `-o`     | [Specify Mocha reporter options](#cypress-run-reporter-lt-reporter-gt)                                                                                                                        |
 | `--runner-ui`                  | [Displays the Cypress Runner UI. Useful for when Test Replay is enabled and you would still like the Cypress Runner UI to be displayed for screenshots and video](#cypress-run-runner-ui)     |
-| `--shard`                      | [Run one share of the specs, such as `2/4` for the 2nd of 4 machines](#cypress-run-shard-lt-index-gt-lt-total-gt)                                                                             |
+| `--shard`                      | [Run one share of the specs, such as `2/4` for the second of four machines](#cypress-run-shard-lt-index-gt-lt-total-gt)                                                                       |
 | `--spec`, `-s`                 | [Specify the spec files to run](#cypress-run-spec-lt-spec-gt)                                                                                                                                 |
 | `--tag`, `-t`                  | [Identify a run with a tag or tags](#cypress-run-tag-lt-tag-gt)                                                                                                                               |
 | `--workers`                    | [Run specs across several Cypress processes on this machine](#cypress-run-workers-lt-n-gt)                                                                                                    |
@@ -612,14 +612,14 @@ cypress run --shard 2/3 # on the second machine
 cypress run --shard 3/3 # on the third machine
 ```
 
-Cypress sorts the specs by path and deals them out to the shards in turn, so
-every machine computes the same split without talking to the others. Give every
+Cypress sorts the specs by path and assigns them to the shards one at a time,
+in order, so every machine computes the same split without talking to the others. Give every
 machine the same spec files and the same `--spec` value. A shard left with no
 specs passes. The run header shows a `Shard:` row with the share that machine
 runs, such as `1 of 2 (3 of 6 specs)`.
 
-`--shard` combines with [`--workers`](#cypress-run-workers-lt-n-gt) and can't be
-combined with [`--record`](#cypress-run-record-key-lt-record-key-gt). To split a
+`--shard` combines with [`--workers`](#cypress-run-workers-lt-n-gt), but you can't
+combine it with [`--record`](#cypress-run-record-key-lt-record-key-gt). To split a
 recorded run across machines, use [`--parallel`](#cypress-run-parallel) instead.
 See
 [Split specs across CI machines with Cypress shards](/app/guides/parallelization#Split-specs-across-CI-machines-with-Cypress-shards)
@@ -738,7 +738,7 @@ combined [exit code](#Exit-code).
 `--workers` combines with [`--shard`](#cypress-run-shard-lt-index-gt-lt-total-gt)
 and with [`--record`](#cypress-run-record-key-lt-record-key-gt). With
 `--record`, every worker records as its own machine in one Cypress Cloud run,
-and `--parallel` is optional on one machine. `--workers` can't be combined with
+and `--parallel` is optional on one machine. You can't combine `--workers` with
 [`--no-exit`](#cypress-run-no-exit).
 
 Every worker runs `setupNodeEvents`, and a plugin can read

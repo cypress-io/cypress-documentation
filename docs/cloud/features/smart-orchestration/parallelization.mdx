@@ -80,8 +80,8 @@ your project to record, check out our
 [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) runs
 specs in several Cypress processes on one machine. With `--record`, every
 worker records as its own machine in one run and gets its specs from Cypress
-Cloud, so Cypress Cloud balances the specs across the workers as it does across
-machines.
+Cloud, so Cypress Cloud balances the specs across the workers the same way as
+across machines.
 
 On one machine, `--parallel` is optional, and the run needs no CI build ID:
 
@@ -91,8 +91,8 @@ cypress run --record --workers 4
 
 To join several CI machines that each run workers into one run, add
 `--parallel`, `--group`, or `--ci-build-id`. Cypress then links the machines by
-their [CI build ID](#Linking-CI-machines-for-parallelization-or-grouping), as it
-does without workers. Without one of those flags, each machine records its own
+their [CI build ID](#Linking-CI-machines-for-parallelization-or-grouping), the
+same way as without workers. Without one of those flags, each machine records its own
 run, so separate CI jobs that add `--workers`, such as a Chrome job and a
 Firefox job, still record separate runs.
 

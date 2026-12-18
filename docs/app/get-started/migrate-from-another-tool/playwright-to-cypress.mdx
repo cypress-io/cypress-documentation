@@ -1620,8 +1620,8 @@ playwright test --shard=3/4 # Machine 3
 playwright test --shard=4/4 # Machine 4
 ```
 
-Cypress has the same two options, and the flags carry over. Cypress splits a
-run by spec file, so each spec's tests run in order in one worker.
+Cypress splits a run by spec file, so each spec's tests run in order in one
+worker. Otherwise, Cypress has the same two options, and the flags carry over:
 
 - `--workers` runs specs across several Cypress processes on one machine.
 - `--shard` splits specs across CI machines, with the index counting from `1`.
