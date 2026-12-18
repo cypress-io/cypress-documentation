@@ -139,7 +139,7 @@ To add the skills as well, copy them from the listing's **Skills** tab, or insta
 
 #### Install the Cypress plugin in ChatGPT or Codex
 
-The [Cypress listing](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed) in the ChatGPT plugin directory installs one plugin into both ChatGPT and Codex. The plugin bundles the `cypress-cloud` server and five Cypress AI Skills: [`cypress-author`](/app/tooling/ai-skills#cypress-author), [`cypress-explain`](/app/tooling/ai-skills#cypress-explain), [`cypress-tap`](/app/tooling/ai-skills#cypress-tap), [`cypress-cloud-mcp`](/app/tooling/ai-skills#cypress-cloud-mcp), and [`cypress-docs`](/app/tooling/ai-skills#cypress-docs). ChatGPT can then write, fix, and explain Cypress tests, answer questions from the Cypress documentation, and read your recorded runs in Cypress Cloud.
+The [Cypress plugin](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed) in the ChatGPT directory installs one plugin into both ChatGPT and Codex. The plugin bundles the `cypress-cloud` MCP and the Cypress AI Skills. ChatGPT can then write, fix, and explain Cypress tests, answer questions from the Cypress documentation, and read your recorded runs in Cypress Cloud.
 
 **ChatGPT**
 
@@ -156,7 +156,7 @@ Start a new chat or session after installing, so Codex loads the plugin's skills
 
 ChatGPT and Codex use the plugin when a prompt is about Cypress, such as `Why did my latest Cypress Cloud run fail?`. To call it explicitly, type `@Cypress` in your prompt.
 
-The Cloud MCP connection is read-only, and the plugin sees only the projects your Cypress Cloud account can see. The `cypress-tap` skill drives a local Cypress session, so it works only in a client with terminal access, such as the Codex CLI, and needs Cypress installed in your project. See [Cypress TAP](/app/tooling/cypress-tap) for its requirements. In a ChatGPT workspace, an admin may need to allow the plugin before members can install it.
+The Cloud MCP connection is read-only, and the plugin sees only the projects your Cypress Cloud account can see. The `cypress-tap` skill drives a local Cypress session, so it works only in a client with terminal access, such as the Codex CLI, and needs Cypress installed in your project. See [`cypress tap`](/app/tooling/cypress-tap) for its requirements. In a ChatGPT workspace, an admin may need to allow the plugin before members can install it.
 
 To disconnect Cypress Cloud, open **Settings** > **Plugins** in ChatGPT, select the Cypress plugin, and select **Disconnect**.
 
