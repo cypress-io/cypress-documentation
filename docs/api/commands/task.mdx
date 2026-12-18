@@ -413,7 +413,9 @@ Keep these behaviors in mind:
 
 - The store starts empty each time the config process starts, such as at the
   beginning of every `cypress run`.
-- Machines running specs in parallel each have their own config process, so
+- Machines running specs in parallel each have their own config process, and
+  so does each worker with
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), so
   they don't share values.
 - A spec that reads a value another spec wrote only passes when the specs run
   in that order. Use a store for values you can recreate when they're missing,

@@ -1,6 +1,6 @@
 ---
 title: Parallelize tests in Cypress Cloud
-description: Run tests in parallel across multiple machines to save time and money in Continuous Integration.
+description: Run recorded Cypress tests in parallel across CI machines and workers, with Cypress Cloud balancing specs and showing every machine's results in one run.
 sidebar_label: Parallelization
 sidebar_position: 20
 ---
@@ -15,10 +15,11 @@ many virtual machines can save your team time and money when running tests in
 Continuous Integration (CI).
 
 Cypress can run recorded tests in parallel across multiple machines, with
-Cypress Cloud balancing the specs across them. Cypress can also run specs in
-parallel without Cypress Cloud, on one machine or split across several. See
-[Choose how to run Cypress specs in parallel](#Choose-how-to-run-Cypress-specs-in-parallel)
-to compare the options.
+Cypress Cloud balancing the specs across them and showing every machine's
+results in one run. Cypress can also run specs in parallel without Cypress
+Cloud, on one machine with `--workers` or split across CI machines with
+`--shard`. See [Run Cypress tests in parallel](/app/guides/parallelization) to
+compare the options.
 
 This guide assumes you already have your project running and
 [recording](/cloud/get-started/setup#Setup) within Continuous Integration.
@@ -33,38 +34,6 @@ CI strategies when using parallelization.
   src="/img/app/parallelization/parallelization-diagram.png"
   alt="Parallelization Diagram"
 />
-
-## Choose how to run Cypress specs in parallel
-
-`cypress run` has three ways to run specs in parallel, and each one fits a
-different setup:
-
-| Option                                                                                              | Where specs run                          | How specs are split                                                                                                        | Needs Cypress Cloud |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| [`--parallel`](/app/references/command-line#cypress-run-parallel)                                   | Several CI machines                      | Cypress Cloud hands each machine its next spec, using [load balancing](/cloud/features/smart-orchestration/load-balancing) | Yes                 |
-| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share: the specs sorted by path and dealt out in turn                                            | No                  |
-| [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                                        | No                  |
-
-- `--parallel` suits recorded runs. Cypress Cloud hands out specs as machines
-  become free and shows every machine's results in one run.
-- `--shard` splits a suite across CI machines when you don't record to Cypress
-  Cloud. Each machine reports its own results. The split is fixed before the run
-  starts, so each machine runs its whole share even when another machine
-  finishes first.
-- `--workers` runs several specs at once on a single machine that has spare CPU
-  cores and memory, such as a large CI runner or your own computer.
-
-`--workers` combines with either of the others. With `--shard`, each machine runs
-its share across several workers. With `--record`, every worker joins one
-parallel Cypress Cloud run, as if each worker were its own machine, so
-`--parallel` is optional:
-
-```shell
-cypress run --record --workers 4
-```
-
-`--shard` and `--record` can't be combined, since Cypress Cloud already splits a
-recorded run across machines.
 
 ## Splitting up your test suite
 
@@ -105,6 +74,39 @@ your project to record, check out our
 [setup guide](/cloud/get-started/setup#Setup).
 
 :::
+
+## Record a Cypress Cloud run that uses workers
+
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) runs
+specs in several Cypress processes on one machine. With `--record`, every
+worker records as its own machine in one run and gets its specs from Cypress
+Cloud, so Cypress Cloud balances the specs across the workers as it does across
+machines.
+
+On one machine, `--parallel` is optional, and the run needs no CI build ID:
+
+```shell
+cypress run --record --workers 4
+```
+
+To join several CI machines that each run workers into one run, add
+`--parallel`, `--group`, or `--ci-build-id`. Cypress then links the machines by
+their [CI build ID](#Linking-CI-machines-for-parallelization-or-grouping), as it
+does without workers. Without one of those flags, each machine records its own
+run, so separate CI jobs that add `--workers`, such as a Chrome job and a
+Firefox job, still record separate runs.
+
+```shell
+cypress run --record --parallel --workers 4
+```
+
+The run's **Specs** tab labels the workers. A group that ran on one machine
+reads "on 4 workers", and its rows in the [Machines View](#Machines-View) read
+"Worker 1" to "Worker 4". A group that ran on several machines reads, for
+example, "on 3 machines · 12 workers", and its rows read "Machine 2 · Worker 3".
+Cypress Cloud leaves groups that used workers out of its parallelization
+recommendations. Like any parallel run, the run waits for the
+[Run Completion Delay](#Run-Completion-Delay) before it completes.
 
 ## CI parallelization interactions
 

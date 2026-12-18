@@ -1206,8 +1206,11 @@ on('after:spec', (spec, results) => {
 
 :::
 
-Cypress keeps each worker's downloads apart on its own: each worker saves
-downloads to a `worker-<n>` subfolder of the [`downloadsFolder`](#Downloads).
+Cypress keeps each worker's downloads apart on its own: with two or more
+workers, each worker saves downloads to a `worker-<n>` subfolder of the
+[`downloadsFolder`](#Downloads). See
+[Prepare a Cypress suite for parallel runs](/app/guides/parallelization#Prepare-a-Cypress-suite-for-parallel-runs)
+for the other ways workers share or keep state.
 
 ### Test files not found when using `spec` parameter
 

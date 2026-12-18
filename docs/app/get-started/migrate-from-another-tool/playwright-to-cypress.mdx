@@ -222,9 +222,9 @@ section covers the most common translations.
 | `--quiet`                          | `--quiet`                                                                                                                        |
 | `--retries=2`                      | `--config retries=2`                                                                                                             |
 | `--reporter=html`                  | `--reporter html`                                                                                                                |
-| `--shard=1/4`                      | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
-| `--fully-parallel`                 | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
-| `--workers=4`                      | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
+| `--shard=1/4`                      | [`--shard 1/4`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)                                          |
+| `--fully-parallel`                 | No equivalent. Cypress runs specs in parallel, and each spec's tests in order                                                    |
+| `--workers=4`                      | [`--workers 4`](/app/references/command-line#cypress-run-workers-lt-n-gt)                                                        |
 | `--trace on`                       | `--record` automatically records [Test Replay](/cloud/features/test-replay)                                                      |
 
 ### Passing environment variables
@@ -1620,19 +1620,32 @@ playwright test --shard=3/4 # Machine 3
 playwright test --shard=4/4 # Machine 4
 ```
 
-Cypress parallelizes tests across machines through
-[Cypress Cloud](/cloud/get-started/introduction), which distributes specs dynamically based
-on historical run durations. Cloud parallelization requires a Cypress Cloud account.
+Cypress has the same two options, and the flags carry over. Cypress splits a
+run by spec file, so each spec's tests run in order in one worker.
 
-- Parallelization happens in CI through Cypress Cloud.
-- Cypress Cloud distributes specs dynamically based on historical run data.
-- No manual sharding required.
+- `--workers` runs specs across several Cypress processes on one machine.
+- `--shard` splits specs across CI machines, with the index counting from `1`.
+
+<Badge type="success">After: Cypress</Badge>
+
+```shell
+cypress run --shard 2/4 --workers 4 # Machine 2
+cypress run --shard 3/4 --workers 4 # Machine 3
+cypress run --shard 4/4 --workers 4 # Machine 4
+```
+
+Cypress Cloud adds a third option. With `--record --parallel`, Cypress Cloud
+hands each machine its next spec, based on historical run durations, instead
+of a split fixed before the run starts.
 
 <Badge type="success">After: Cypress Cloud</Badge>
 
 ```shell
 cypress run --record --parallel
 ```
+
+See [Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
 
 ### Smart Orchestration in Cypress Cloud
 

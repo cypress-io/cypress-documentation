@@ -220,21 +220,23 @@ To record tests:
 
 ### Run tests in parallel
 
-Cypress can run tests in parallel across multiple machines, cutting your total
-run time roughly in proportion to the number of machines.
+Cypress can run tests in parallel on one CI machine, across several CI
+machines, or both, cutting your total run time.
 
-Refer to your CI provider's documentation on how to set up
-multiple machines to run in your CI environment.
+- [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) runs
+  specs across several Cypress processes on one machine.
+- [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
+  splits specs across CI machines without Cypress Cloud.
+- [`--parallel`](/app/references/command-line#cypress-run-parallel) splits a
+  recorded run across CI machines, with
+  [Cypress Cloud](/cloud/get-started/introduction) load-balancing the specs.
 
-Once multiple machines are available within your CI environment, you can pass
-the [--parallel](/app/references/command-line#cypress-run-parallel) flag to
-have your tests run in parallel. Parallelization requires recording to
-[Cypress Cloud](/cloud/get-started/introduction), which load-balances specs
-across your machines.
+Refer to your CI provider's documentation on how to set up multiple machines to
+run in your CI environment.
 
 <CypressCommandTabs command="run --record --key=abc123 --parallel" />
 
-[Read the full guide on parallelization.](/cloud/features/smart-orchestration/parallelization)
+[Read the full guide on running tests in parallel.](/app/guides/parallelization)
 
 ## Cypress Docker Images
 

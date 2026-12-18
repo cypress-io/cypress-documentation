@@ -41,6 +41,15 @@ hand-maintained spec lists or manual resharding. Duration is even predicted
 separately per browser, so runs stay balanced when the same spec behaves
 differently across Chrome, Firefox, Edge, or Electron.
 
+[`cypress run --shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
+also splits specs across CI machines, without Cypress Cloud, but its split is
+fixed before the run starts: each machine runs every spec in its share, dealt
+out by path, however long those specs take. Load balancing hands out specs as
+machines become free and uses each spec's past durations, so a machine that
+draws the slow specs doesn't hold up the run. See
+[Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
+
 ## How it works
 
 ### Balance strategy
@@ -220,6 +229,8 @@ it. A few practices help Cypress balance your runs as efficiently as possible:
 - [Parallelization](/cloud/features/smart-orchestration/parallelization): Run
   spec files simultaneously across machines and visualize the results in Cypress
   Cloud.
+- [Run Cypress tests in parallel](/app/guides/parallelization): Compare
+  running specs in parallel with workers, shards, and Cypress Cloud.
 - [Smart Orchestration Overview](/cloud/features/smart-orchestration/overview):
   See how load balancing fits alongside Cypress Cloud's other orchestration
   features.
