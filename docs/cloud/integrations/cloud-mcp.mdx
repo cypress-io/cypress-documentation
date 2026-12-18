@@ -93,6 +93,7 @@ Cypress publishes Cloud MCP to the marketplaces built into popular AI clients. I
 
 | Where Cypress is listed                                                                                        | What it installs                                                                     | Works with                                                       |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed)       | The Cypress plugin: Cloud MCP plus the Cypress AI Skills                             | ChatGPT and Codex                                                |
 | [Claude connector directory](https://claude.ai/directory/cypress-cloud)                                        | The Cypress Cloud connector: Cloud MCP only                                          | Claude on the web, desktop, and mobile                           |
 | [Claude plugin directory](https://claude.com/plugins/cypress)                                                  | The `cypress` plugin: Cloud MCP plus the [Cypress AI Skills](/app/tooling/ai-skills) | Claude Code and Claude Cowork                                    |
 | [Cursor Directory](https://cursor.directory/plugins/cypress)                                                   | The `cypress` plugin: Cloud MCP plus the Cypress AI Skills                           | Grok Build (previously Cursor)                                   |
@@ -135,6 +136,29 @@ The [Cypress listing](https://cursor.directory/plugins/cypress) in the Cursor Di
 3. Confirm the install in Grok Build. Grok Build opens a browser window to sign in to Cypress Cloud on first use.
 
 To add the skills as well, copy them from the listing's **Skills** tab, or install them with the [Cypress AI Skills](/app/tooling/ai-skills) instructions.
+
+#### Install the Cypress plugin in ChatGPT or Codex
+
+The [Cypress plugin](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed) in the ChatGPT directory installs one plugin into both ChatGPT and Codex. The plugin bundles the `cypress-cloud` MCP and the Cypress AI Skills. ChatGPT can then write, fix, and explain Cypress tests, answer questions from the Cypress documentation, and read your recorded runs in Cypress Cloud.
+
+**ChatGPT**
+
+1. Sign in to ChatGPT and open the [Cypress listing](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed), or select **Plugins** in the sidebar and search for `Cypress`.
+2. Select **Install plugin**, then **Connect**.
+3. Sign in to Cypress Cloud in the window that opens.
+
+**Codex**
+
+- **Codex app:** open the **Plugins** tab, search for `Cypress`, and install the plugin from its details page.
+- **Codex CLI:** run `codex`, enter `/plugins`, find the Cypress plugin, and install it.
+
+Start a new chat or session after installing, so Codex loads the plugin's skills and tools. Codex asks you to sign in to Cypress Cloud when you connect the plugin or the first time it calls a Cloud MCP tool.
+
+ChatGPT and Codex use the plugin when a prompt is about Cypress, such as `Why did my latest Cypress Cloud run fail?`. To call it explicitly, type `@Cypress` in your prompt.
+
+The Cloud MCP connection is read-only, and the plugin sees only the projects your Cypress Cloud account can see. The `cypress-tap` skill drives a local Cypress session, so it works only in a client with terminal access, such as the Codex CLI, and needs Cypress installed in your project. See [`cypress tap`](/app/tooling/cypress-tap) for its requirements. In a ChatGPT workspace, an admin may need to allow the plugin before members can install it.
+
+To disconnect Cypress Cloud, open **Settings** > **Plugins** in ChatGPT, select the Cypress plugin, and select **Disconnect**.
 
 #### Install the Cypress Cloud MCP extension for VS Code
 
@@ -407,7 +431,7 @@ See [GitHub Copilot's documentation](https://docs.github.com/en/copilot/how-tos/
 
 <AccordionBlock title="OpenAI Codex CLI" icon={<Icon name="openai" />}>
 
-Codex stores MCP configuration in `~/.codex/config.toml`, which the CLI and Codex IDE extension share.
+Codex stores MCP configuration in `~/.codex/config.toml`, which the CLI and Codex IDE extension share. To add Cloud MCP and the Cypress AI Skills together without editing the file, [install the Cypress plugin](#Install-the-Cypress-plugin-in-ChatGPT-or-Codex) instead.
 
 **OAuth (Recommended)**
 
@@ -460,9 +484,9 @@ prompt for them. The skill follows patterns that keep token usage low, and
 hands off to the `cypress-cloud-cli` skill when an investigation needs Test
 Replay data.
 
-The Cypress plugins in the [Claude plugin directory](https://claude.com/plugins/cypress)
-and the [Cursor Directory](https://cursor.directory/plugins/cypress) include the
-skill. To add it to any other agent, run:
+The Cypress plugins in the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b20372606608191ad078aa3e1e177ed),
+the [Claude plugin directory](https://claude.com/plugins/cypress), and the
+[Cursor Directory](https://cursor.directory/plugins/cypress) include the skill. To add it to any other agent, run:
 
 <PackageManagerTabs exec="skills add https://github.com/cypress-io/ai-toolkit --skill cypress-cloud-mcp" />
 
