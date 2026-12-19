@@ -278,6 +278,11 @@ Each rule is a hard convention. See the linked section for the how and why.
   run `npm run lint:pronouns -- <file>`.
 - Plain words over formal ones: not `leverage`, `utilize`, or `in order to`.
 - Cut filler. `please`, `note that`, and hedges that carry no information.
+- Call Cypress and well-written tests **flake-resistant**, never `flake-free`,
+  `flakeless`, or `zero flake`. No tool rules out flake, so a promise that it
+  never happens reads as marketing and breaks the first time a reader sees one.
+  A measured result stays literal, such as a Run Check that allows zero flaky
+  tests ([details](./AGENTS_REFERENCE.md#word-choice)).
 - Don't use minimizing words like "simply", "just", "easy", or "obviously" in
   instructions. They undermine a reader who is struggling and add nothing; state
   the step plainly instead. Don't tell the reader a feature is easy or fast,

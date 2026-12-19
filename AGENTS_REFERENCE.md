@@ -331,6 +331,15 @@ same change. `## See also` always stays as it is.
   the page doesn't back reads as marketing. Show the thing and let a short
   example carry it. This is the same instinct as saying what something does
   rather than what it lets the reader do.
+- **Say "flake-resistant", not "flake-free".** Cypress's architecture and
+  retry-ability make tests resistant to flake, but no tool guarantees a suite
+  never flakes, and Cypress Cloud ships
+  [flaky test management](./docs/cloud/features/flaky-test-management.mdx) because
+  flake still happens. Write "fast, consistent, and flake-resistant tests",
+  not "flake-free tests", and the same for `flakeless`, `zero flake`, and
+  `no more flaky tests`. The exception is a literal, measured result: a Run
+  Check named "Checkout stays flake-free" that asserts `run.flakyTests.max` is
+  `0` describes exactly what it enforces.
 - **Write "accessibility", not "a11y"**, in prose. The abbreviation stays wherever
   it is part of a real name rather than a stand-in for the word: the
   `data-a11y-ignore` attribute, the `checkA11y()` command from `cypress-axe`, a
