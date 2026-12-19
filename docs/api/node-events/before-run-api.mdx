@@ -13,7 +13,10 @@ The `before:run` event fires before a run starts. When running cypress via
 
 The event fires each time `cypress run` executes. As a result, if running
 your specs in [parallel](/cloud/features/smart-orchestration/parallelization), the
-event fires once for each machine that runs the tests.
+event fires once for each machine that runs the tests. With
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+event fires once per machine, not once per worker, and no worker starts a spec
+until every `before:run` handler finishes.
 
 ## Syntax
 
@@ -129,6 +132,7 @@ before any spec starts. Pass `expectedGroupCount` so the call is safe from every
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [16.6.0](/app/references/changelog)        | With `--workers`, fires once per machine before any worker starts a spec.                                                                                                                    |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
 
 ## See also

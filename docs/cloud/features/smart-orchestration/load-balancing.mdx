@@ -41,6 +41,15 @@ hand-maintained spec lists or manual resharding. Duration is even predicted
 separately per browser, so runs stay balanced when the same spec behaves
 differently across Chrome, Firefox, Edge, or Electron.
 
+[`cypress run --shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
+also splits specs across CI machines, without Cypress Cloud, but it fixes the
+split before the run starts: each machine runs every spec in its share, assigned
+in order by path, however long those specs take. Load balancing hands out specs
+as machines become free and uses each spec's past durations, so a machine that
+gets the slowest specs doesn't delay the whole run. See
+[Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
+
 ## How it works
 
 ### Balance strategy
@@ -158,7 +167,7 @@ failures don't skew the numbers.)
 
 ### Machines View
 
-Open any run, select the **Specs** tab, and switch to the
+Open any run, select the **Specs** tab, and sort by **Machine** to see the
 [Machines View](/cloud/features/smart-orchestration/parallelization#Machines-View).
 When load balancing is working well, every machine finishes at roughly the
 same time. If one machine finishes in 3 minutes while another runs for 12, a
@@ -167,7 +176,7 @@ until that imbalance is resolved.
 
 <DocsImage
   src="/img/app/parallelization/machines-view.png"
-  alt="Machines view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by machine, showing 2 machines that each ran 10 specs, with a banner estimating the time that 5 more machines would save"
 />
 
 ### Bar Chart and Timeline Views
@@ -179,7 +188,7 @@ shows machines running in parallel versus sitting idle.
 
 <DocsImage
   src="/img/app/parallelization/timeline-view-small.png"
-  alt="Timeline view with parallelization"
+  alt="Cypress Cloud Specs tab sorted by start time, with each spec's bar placed where it ran on the run's timeline and a banner estimating the time that 5 more machines would save"
 />
 
 ## Getting the most out of load balancing
@@ -220,6 +229,8 @@ it. A few practices help Cypress balance your runs as efficiently as possible:
 - [Parallelization](/cloud/features/smart-orchestration/parallelization): Run
   spec files simultaneously across machines and visualize the results in Cypress
   Cloud.
+- [Run Cypress tests in parallel](/app/guides/parallelization): Compare
+  running specs in parallel with workers, shards, and Cypress Cloud.
 - [Smart Orchestration Overview](/cloud/features/smart-orchestration/overview):
   See how load balancing fits alongside Cypress Cloud's other orchestration
   features.
