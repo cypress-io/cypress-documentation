@@ -1149,6 +1149,20 @@
           ],
           "badge": "vendor",
           "vendor": "Chromatic"
+        },
+        {
+          "name": "Snapvisor",
+          "description": "Visual regression testing for Cypress tests, with screenshot diffs reviewed in the Snapvisor app.",
+          "link": "https://snapvisor.io/cypress",
+          "keywords": [
+            "screenshots",
+            "visual regression",
+            "visual testing",
+            "ci"
+          ],
+          "badge": "vendor",
+          "vendor": "Snapvisor",
+          "npm": "@snapvisor/cypress"
         }
       ]
     },
