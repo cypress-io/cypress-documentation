@@ -12,7 +12,6 @@ sidebar_custom_props: { 'new_label': true }
 
 Get every DOM element whose label matches the text you pass.
 
-A label is the text a user reads to know what a form field is for.
 `cy.getByLabelText()` looks for an element's label in four places:
 
 - a `<label>` whose `for` attribute names the element's `id`
@@ -127,9 +126,32 @@ cy.getByLabelText('Shipping address').type('12 Harbour Street')
 cy.getByLabelText('Close dialog').click()
 ```
 
+#### Match `aria-labelledby` over an element's `<label>`
+
 An element's `aria-labelledby` replaces its `<label>`. Assistive technology
-reads the element the same way. When none of the ids in `aria-labelledby`
-exists on the page, `cy.getByLabelText()` uses the `<label>` instead.
+reads the element the same way. In the example below, the first input's label
+is "Billing ZIP code", and "ZIP code" no longer matches it.
+
+When none of the ids in `aria-labelledby` exists on the page,
+`cy.getByLabelText()` uses the `<label>` instead. The second input's
+`aria-labelledby` names an id that isn't on the page, so its label is "Shipping
+ZIP code".
+
+```html title="index.html"
+<label for="billing-zip">ZIP code</label>
+<span id="billing-zip-label">Billing ZIP code</span>
+<input id="billing-zip" aria-labelledby="billing-zip-label" />
+
+<label for="shipping-zip">Shipping ZIP code</label>
+<input id="shipping-zip" aria-labelledby="shipping-zip-label" />
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Billing ZIP code').type('94107')
+cy.getByLabelText('ZIP code').should('not.exist')
+
+cy.getByLabelText('Shipping ZIP code').type('10001')
+```
 
 #### Match a `<label>` without the controls inside it
 
@@ -274,14 +296,15 @@ elements themselves.
 cy.get('#shipping').getByLabelText('Name').type('Ada Lovelace')
 ```
 
-The label itself can sit outside the search scope. A field inside the scope
-still matches when its `<label>`, or the element its `aria-labelledby` names, is
-elsewhere on the page.
+Only the field has to be inside `#shipping`. The field's `<label>`, or the
+element its `aria-labelledby` points to, can be anywhere on the page.
 
 #### Fill in a field inside a dialog with `.within()`
 
 Inside a [`.within()`](/api/commands/within) callback, `cy.getByLabelText()`
-searches only the `.within()` subject.
+searches for fields only inside the `.within()` subject. As with chaining, the
+field's `<label>`, or the element its `aria-labelledby` points to, can be
+anywhere on the page.
 
 ```html title="index.html"
 <label>Reason <input /></label>
