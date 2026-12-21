@@ -1,6 +1,6 @@
 ---
 title: 'Drive Cypress with AI agents using cypress tap'
-description: 'Let Cursor, Claude Code, or any AI agent run your Cypress tests from the terminal, read the failures, and verify fixes against a live Cypress session.'
+description: 'Let Grok Build (previously Cursor), Claude Code, or any AI agent run your Cypress tests from the terminal, read the failures, and verify fixes against a live Cypress session.'
 sidebar_label: 'cypress tap'
 sidebar_position: 20
 slug: /app/tooling/cypress-tap
@@ -25,8 +25,8 @@ keep working while the agent runs specs and reads failures. When you want to
 see what the agent sees, start a headed session instead and follow each run,
 pin, and snapshot in the Cypress app.
 
-Any agent that can run shell commands can use `cypress tap`, including Cursor, Claude
-Code, GitHub Copilot, Windsurf, and Codex CLI.
+Any agent that can run shell commands can use `cypress tap`, including Grok Build
+(previously Cursor), Claude Code, GitHub Copilot, Windsurf, and Codex CLI.
 
 `cypress tap` is completely free: it ships with the Cypress App you already have, so there is no Cypress Cloud account to create, no plan to buy, and nothing extra to install.
 
@@ -897,7 +897,7 @@ gh skill install cypress-io/ai-toolkit cypress-tap
 ```
 
 Alternatively, add instructions to the file your agent reads:
-`AGENTS.md` for Cursor, Codex CLI, and most others, `CLAUDE.md` for Claude
+`AGENTS.md` for Grok Build, Codex CLI, and most others, `CLAUDE.md` for Claude
 Code, or `.github/copilot-instructions.md` for GitHub Copilot. An instructions file allows
 you to write your own instructions and workflows for your agent.
 
@@ -1304,7 +1304,7 @@ Cypress does capture telemetry specifically around the usage of the CLI to infor
 ## See also
 
 - [Run cypress in an AI agent sandbox](/app/tooling/cypress-agent-sandboxes):
-  set up Claude Code on the web or Cursor Cloud
+  set up Claude Code on the web or Grok Build Cloud Agents
 - [Cypress AI Skills](/app/tooling/ai-skills): teach your agent to write and
   review Cypress tests
 - [Cloud MCP](/cloud/integrations/cloud-mcp): give your agent access to

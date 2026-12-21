@@ -51,7 +51,7 @@ The name of the `method` on the `object` to be wrapped.
 - `cy.spy()` is _synchronous_ and returns a value (the spy) instead of a
   Promise-like chain-able object. You can alias the spy.
 - `cy.spy()` returns a
-  [Sinon.js spy](https://sinonjs.org/releases/v8/spies/). `cy.spy()` supports
+  [Sinon.js spy](https://sinonjs.org/concepts/spies/). `cy.spy()` supports
   all methods found on Sinon.JS spies.
 
 ## Examples
@@ -121,7 +121,7 @@ The command log shows the following:
 #### Automatic reset/restore between tests
 
 `cy.spy()` creates spies in a
-[sandbox](https://sinonjs.org/releases/v8/sandbox/), so all spies created
+[sandbox](https://sinonjs.org/concepts/sandboxes/), so all spies created
 are automatically reset/restored between tests without you having to explicitly
 reset/restore them.
 

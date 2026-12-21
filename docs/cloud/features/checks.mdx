@@ -27,16 +27,32 @@ Run Checks don't change how your tests run or how Cypress Cloud generates report
 
 />
 
-### Early Access notes
+### Where Run Check results appear
 
-Run Checks have launched as **Early Access** with a **gradual rollout** starting November 5, 2026. There are no limitations on usage and we expect no breaking changes, but Checks do not yet flow into all the usual places your Cypress test results appear, as outlined below. If a feature is not active yet that you are interested in, please reach out to your usual Cypress point of contact. We appreciate feedback and requests.
+Each surface reads the same check results, so pick the one that matches where you work:
 
-Check results appear on the run's page, in its **Properties** tab, in the
-project's runs list, and through the [Results API](#Using-check-results-in-CI)
-(`getCheckResults()`). Support in [Cypress Cloud webhooks](/cloud/integrations/webhooks)
-is planned soon.
+| Surface                                                                           | Best for                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Cloud CLI](/cloud/integrations/cloud-cli#Run-Checks)                             | Terminal and scripted triage. `cy-cloud run get` returns each assertion's threshold and result as JSON, with the measured value when the assertion measures one combined value, and `--evaluateChecks` evaluates a run that has no stored results. |
+| [Cloud MCP](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP) | Asking an AI coding assistant whether a run passes its gates. `cypress_get_runs` returns each check and assertion result, and `evaluate_checks` evaluates a single run on demand.                                                                  |
+| Cypress Cloud                                                                     | Reading a run's results in the **Properties** tab of the run page and in the project's runs list.                                                                                                                                                  |
+| [GitHub commit statuses](/cloud/guides/report-run-checks-github)                  | Blocking a pull request. A CI step posts each check as a status.                                                                                                                                                                                   |
+| [Results API](#Using-check-results-in-CI)                                         | Failing a CI job or a deploy. `getCheckResults()` waits for evaluation to finish and returns each threshold and status, without the measured value.                                                                                                |
+| [Webhooks](#Receive-check-results-in-webhooks)                                    | Acting on results from your own endpoint, with no CI step. Payloads include each assertion's measured value.                                                                                                                                       |
 
-Run Checks are **not** yet included in automated [Slack](/cloud/integrations/slack) notifications or [GitHub](/cloud/integrations/github#Pull-request-comments) pull request comments, and they don't push to GitHub status checks automatically. To report them as commit statuses today, follow [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
+Run Checks are not included in automated [Slack](/cloud/integrations/slack) notifications or [GitHub](/cloud/integrations/github#Pull-request-comments) pull request comments, and they don't push to GitHub status checks automatically. To report them as commit statuses, follow [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
+
+## Follow a Run Check from definition to tuning
+
+A Run Check moves through five stages. Each stage has a place to read or change it, so you can see where a check stands without opening Cypress Cloud.
+
+| Stage    | What happens                                                                                                                                                                                                                                        | Where to work with it                                                                                                                                                                                                                                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Define   | You save checks in the project's App Quality configuration, or send a run its own configuration through the [Runtime Configuration API](/cloud/features/runtime-configuration).                                                                     | Read the saved configuration with [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) (requires Cypress Accessibility or UI Coverage). [Manage App Quality configuration with AI agents](/cloud/guides/app-quality-config-with-ai-agents) keeps the configuration in your repository. |
+| Record   | `cypress run --record` sends the run, with the branch and [run tags](/app/references/command-line#cypress-run-tag-lt-tag-gt) that each check's rules match.                                                                                         | Cypress Cloud                                                                                                                                                                                                                                                                                                                        |
+| Evaluate | Cypress Cloud evaluates the checks after the run completes, and each assertion settles as its report finishes processing. Reprocessing or regenerating a run evaluates the checks again. See [How checks are evaluated](#How-checks-are-evaluated). | Cypress Cloud                                                                                                                                                                                                                                                                                                                        |
+| Read     | The results appear on every surface in [Where Run Check results appear](#Where-Run-Check-results-appear), and they can change until processing finishes.                                                                                            | [Cloud CLI](/cloud/integrations/cloud-cli#Run-Checks), [Cloud MCP](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP), [Results API](#Using-check-results-in-CI), [webhooks](#Receive-check-results-in-webhooks), [GitHub statuses](/cloud/guides/report-run-checks-github)                                       |
+| Tune     | You compare thresholds with real run history and adjust checks that never fail or that flip between passing and failing.                                                                                                                            | [Manage App Quality configuration with AI agents](/cloud/guides/app-quality-config-with-ai-agents), with run history from the Cloud CLI or Cloud MCP                                                                                                                                                                                 |
 
 ## Defining Run Checks
 
@@ -71,6 +87,8 @@ simpler set of checks than this:
 />
 
 <AppQualityConfigEditing />
+
+<AppQualityRuntimeConfigNote />
 
 Add a `checks` array to the root of the configuration:
 
@@ -252,7 +270,7 @@ Product labels such as Accessibility or Test Results, metric labels such as
 Score or Failed tests, status icons, and measured values such as `95.5%` are
 produced by Cypress Cloud from the assertion type and the run.
 
-A run's checks use the App Quality configuration saved at the time the run is recorded. When you [regenerate](/accessibility/configuration/overview#Setting-Configuration) a run, Cypress Cloud evaluates its checks again against the configuration saved at that time, so you can adjust a check and see its effect on an existing run without recording again.
+A run's checks use the App Quality configuration saved at the time the run is recorded, or the configuration the run sends through the [Runtime Configuration API](/cloud/features/runtime-configuration). When you [regenerate](/accessibility/configuration/overview#Setting-Configuration) a run, Cypress Cloud evaluates its checks again against the configuration saved at that time, so you can adjust a check and see its effect on an existing run without recording again.
 
 ### Check statuses
 
@@ -282,7 +300,7 @@ Keep these behaviors in mind when designing checks:
 
 ## Using check results in CI
 
-To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers). During Early Access, `getCheckResults()` is the supported way to access these results in CI, and matches how many teams already access UI Coverage or Cypress Accessibility results. Cypress Cloud CLI and MCP support are planned.
+To act on check results outside Cypress Cloud, such as blocking a merge or a deploy, fetch them in CI with `getCheckResults()` from the `@cypress/extract-cloud-results` module. Install it as described in the [Results API](/accessibility/connect-and-extend/results-api#Installation) guide, which also lists the [supported CI providers](/accessibility/connect-and-extend/results-api#Supported-CI-Providers).
 
 Run `getCheckResults()` in the same CI job that recorded the run, after `cypress run --record`:
 
@@ -322,8 +340,15 @@ const results = await getCheckResults({
 
 To post each applicable check as a GitHub commit status and make it a required status check on the pull request, see [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github).
 
+## Receive check results in webhooks
+
+[Webhooks](/cloud/integrations/webhooks) also deliver check results to your own endpoint, so a handler can act on them without a CI step. The `run.completed`, `run.accessibility.completed`, `run.uiCoverage.completed`, and `run.allSettled` payloads include a `checks` object with each check's status and each assertion's threshold, status, and measured value. Subscribe to `run.allSettled` for results that include the final Cypress Accessibility and UI Coverage assertions. See [Run Check results in webhook payloads](/cloud/integrations/webhooks#Run-Check-results-in-webhook-payloads) for the fields.
+
 ## See also
 
+- [Manage App Quality configuration with AI agents](/cloud/guides/app-quality-config-with-ai-agents) - set thresholds from run history and fit checks to each run
+- [Cloud CLI: Run Checks](/cloud/integrations/cloud-cli#Run-Checks) - read check results from a terminal or script
+- [Cloud MCP: Run Checks](/cloud/integrations/cloud-mcp#Read-Run-Checks-results-with-Cloud-MCP) - ask an AI coding assistant whether a run passes
 - [Report Run Checks as GitHub pull request statuses](/cloud/guides/report-run-checks-github)
 - [Quarantine problematic specs with Run Checks](/cloud/guides/quarantine-problematic-specs)
 - [Cypress Cloud FAQ: Run Checks](/cloud/faq#Run-Checks)

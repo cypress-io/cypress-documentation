@@ -1,6 +1,6 @@
 ---
 title: 'Why Cypress? End-to-end, component & accessibility testing'
-description: 'Why teams choose Cypress for end-to-end, component, and accessibility testing — its architecture, features, and trade-offs.'
+description: 'Why teams choose Cypress for end-to-end, component, and accessibility testing with AI coding agents: the agent workflow, architecture, features, and trade-offs.'
 sidebar_label: 'Why Cypress?'
 sidebar_position: 10
 slug: /app/get-started/why-cypress
@@ -8,13 +8,13 @@ slug: /app/get-started/why-cypress
 
 # Why Cypress?
 
-Cypress is a quality platform for teams shipping modern web applications. We bring together end-to-end testing, component testing, accessibility checks, and a clear view of test coverage into a connected workflow that runs locally and in CI, so you can catch problems before your users do.
+Cypress is a quality platform for teams shipping modern web applications, built for how software gets written today: with an AI coding agent in the loop. Cypress brings together end-to-end testing, component testing, accessibility checks, and a clear view of test coverage in one workflow that runs locally and in CI, and your agent works inside that workflow with the same test context you have. You catch problems before your users do.
 
 Most teams come to Cypress looking for a better way to write tests for their front end. Teams stay because, as the team and the application grow, **Cypress does more than a testing tool would.**
 
 The same platform helps a single developer write their first test, a QA team manage thousands of specs, an accessibility partner track regressions, and an engineering lead see whether a release is safe to ship.
 
-**What you write in Cypress becomes part of how your team ships software.** Tests run while you build. Results flow into CI. Failures, flake patterns, accessibility issues, and untested areas of your app surface in one place the whole team can act on.
+**What you write in Cypress becomes part of how your team ships software.** Tests run while you and your agent build. Results flow into CI. Failures, flake patterns, accessibility issues, and untested areas of your app surface in one place the whole team can act on.
 
 **By the time a change is ready to merge, your team should already know whether it's safe to ship.** Knowing before merge is how Cypress reduces the cost and risk of releasing software: fewer surprises in production, fewer hours lost to test maintenance, and a release cadence you can trust.
 
@@ -33,8 +33,8 @@ of your test suite and the quality of your application.
 
 - [Cypress App](/app/core-concepts/open-mode), a free,
   [open source](https://github.com/cypress-io/cypress),
-  locally installed app for writing and running tests.
-- [Cypress Cloud](/cloud/get-started/introduction), a paid service for recording tests, surfacing test results, and providing test analytics.
+  locally installed app for writing and running tests, by hand or with your AI coding agent.
+- [Cypress Cloud](/cloud/get-started/introduction), a paid service for recording tests, surfacing test results, and providing test analytics, with the same results available to your AI coding agent.
 - [UI Coverage](/ui-coverage/get-started/introduction), a premium solution providing a visual overview of test coverage across every page and component of your app, offering clear insights into uncovered areas that everyone can understand.
 - [Cypress Accessibility](/accessibility/get-started/introduction), a premium solution providing accessibility checks, which helps detect barriers for people with disabilities using your application.
 
@@ -52,6 +52,11 @@ Cypress is built around making that question fast to answer:
 
 Less time on test maintenance is more time shipping features.
 
+**AI coding agents now handle more of this work for you.** Cypress gives your agent the same capabilities Cypress was built on, for hands-off test authoring and fixes:
+
+- **[Cypress AI Skills](/app/tooling/ai-skills)** teach your agent to write tests that follow Cypress best practices and your project's conventions.
+- **[`cypress tap`](/app/tooling/cypress-tap)** gives your agent the Command Log, errors, and the state of the app at every command, so the agent fixes a failing test in the same loop that wrote it.
+
 ### Move to CI with Cypress Cloud
 
 **When you start running Cypress in your CI pipeline, new problems show up.** Tests pass locally and fail in CI. Someone marks a test as flaky and a week later three more are flaky. Engineers burn afternoons digging through CI logs. Your team lead asks "are we good to merge?" and nobody has a confident answer.
@@ -65,7 +70,7 @@ Less time on test maintenance is more time shipping features.
 
 Faster, more trustworthy CI is the difference between a team that ships every day and a team that ships when they get lucky.
 
-If your team uses AI coding assistants, [Cloud MCP](/cloud/integrations/cloud-mcp) <Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" /> gives them the same run and failure context inside your IDE. You never have to wonder: _Why did this fail?_
+**Your AI coding agent triages CI failures too.** [Cloud MCP](/cloud/integrations/cloud-mcp) <Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" /> and the [Cloud CLI](/cloud/integrations/cloud-cli) bring the runs recorded to Cypress Cloud to your agent so it can triage and fix failing tests. _Why did this fail?_ has an answer before anyone opens a CI log.
 
 ### Scale quality with premium products
 
@@ -107,6 +112,10 @@ _The day-to-day cost of testing lives in your local dev loop. The Cypress app is
 - **Cypress Studio & Studio AI<Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" />:** Record interactions in your app to generate and
   extend E2E tests, and let [Studio AI](/app/guides/cypress-studio) recommend
   assertions automatically so you write less and cover more.
+- **cypress tap<Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" />:**
+  Connect your AI coding agent to a live Cypress session from the terminal with
+  [`cypress tap`](/app/tooling/cypress-tap), so the agent runs specs, reads
+  failures, and inspects the DOM.
 - **Cross Browser Testing:** Run tests within Firefox and Chrome-family browsers
   (including Edge) locally and
   [in a Continuous Integration pipeline](/app/guides/cross-browser-testing).
@@ -129,7 +138,7 @@ _Cypress Cloud turns CI test results from something you hope to interpret correc
 - **Integrations:** Integrate with [GitHub](/cloud/integrations/github), [GitLab](/cloud/integrations/gitlab), or [Bitbucket](/cloud/integrations/bitbucket) to see test results directly on every push or pull request. Cypress Cloud also integrates with
   [Slack](/cloud/integrations/slack), [Jira](/cloud/integrations/jira), and [Microsoft Teams](/cloud/integrations/microsoft-teams) to keep your team in the loop.
 - **Test Analytics:** Track test results over time with [Test Analytics](/cloud/features/analytics/overview) to identify trends, regressions, and improvements in your test suite. Use our [Data Extract API](/cloud/integrations/data-extract-api) to extract the data that is important to your team.
-- **Cypress Cloud MCP** <Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" />: Give AI coding assistants a direct window into your application's health and stability without leaving your IDE by connecting to [Cypress Cloud MCP](/cloud/integrations/cloud-mcp).
+- **Cloud MCP and Cloud CLI** <Icon useCypressIcon name="general-sparkle-double-large" className="inline mt-[-4px]" fillColor="white" />: Bring recorded runs, failures, flaky tests, and Test Replay data to your AI coding agent in the editor with [Cloud MCP](/cloud/integrations/cloud-mcp), or in the terminal with the [Cloud CLI](/cloud/integrations/cloud-cli).
 
 ### Cypress Accessibility
 
@@ -137,7 +146,7 @@ _Accessibility issues caught during testing are cheap to fix. The same issues ca
 
 - **Accessibility Checks:** Maximize the value of your existing Cypress tests by instantly adding thousands of [accessibility checks](/accessibility/get-started/introduction) with no setup, code changes, or performance penalty.
 - **Run-level reports:** Get a detailed report of accessibility issues found in your test runs with [Run-level reports](/accessibility/reports/run-level-reports).
-- **Results where you work:** Use the [Results API](/accessibility/connect-and-extend/results-api) to integrate results into CI, and [Cloud MCP](/cloud/integrations/cloud-mcp) to surface them in your AI agent for faster diagnosis and iteration.
+- **Results where you work:** Use the [Results API](/accessibility/connect-and-extend/results-api) to integrate results into CI, and [Cloud MCP](/cloud/integrations/cloud-mcp) or the [Cloud CLI](/cloud/integrations/cloud-cli) to surface them in your AI agent for faster diagnosis and iteration.
 - **Branch Review:** Compare any report against a baseline to review only the new violations, without any noise from existing issues.
 
 ### UI Coverage
@@ -417,6 +426,11 @@ Above all else Cypress is built for usability.
   message or network request. You can inspect elements and use
   debugger statements in your spec or application code - you can use all the tools you're already comfortable with. With the Developer Tools open during a run,
   you test and develop at the same time.
+- Your AI coding agent reads the same Command Log, errors, and DOM snapshots
+  from the terminal, so the agent debugs a test while writing it.
+- Failures from CI runs come back to your editor or terminal with their errors
+  and Test Replay data, so you or your agent triage them without digging through
+  CI logs.
 
 ### Trade offs
 
@@ -428,9 +442,11 @@ If you're interested in understanding more, we've written
 
 ## Get Started
 
-[Install Cypress](/app/get-started/install-cypress) so you can quickly see your first passing test within minutes for
-[End-to-end tests](/app/end-to-end-testing/writing-your-first-end-to-end-test) or
-[Component tests](/app/component-testing/get-started).
+[Set up Cypress with your AI coding agent](/app/get-started/install-cypress#Set-up-Cypress-with-your-AI-coding-agent): your agent installs Cypress, writes a first test, and runs the test with `cypress tap` until it passes.
+
+To set up Cypress yourself, [install Cypress manually](/app/get-started/install-cypress#Install-Cypress-manually) and write your first
+[end-to-end test](/app/end-to-end-testing/writing-your-first-end-to-end-test) or
+[component test](/app/component-testing/get-started).
 
 ## Cypress in the Real World
 
@@ -464,7 +480,8 @@ and start testing.
 
 ## See also
 
-- [Install Cypress](/app/get-started/install-cypress) so you can quickly see your first passing test within minutes for
+- [Install Cypress](/app/get-started/install-cypress)
+- [AI in Cypress](/app/ai/overview)
 - [Migrate from Playwright](/app/guides/migration/playwright-to-cypress)
 - [Migrate from Selenium](/app/guides/migration/selenium-to-cypress)
 - [Migrate from Protractor](/app/guides/migration/protractor-to-cypress)

@@ -455,6 +455,17 @@ If you want a minimal code approach to creating tests, you can use
 interactions and generate tests. With a [Cypress Cloud](/cloud/get-started/introduction) account, you also get **Studio AI**—assertion recommendations as you record. Visit the
 [Cypress Studio guide](/app/guides/cypress-studio) for more information.
 
+## Author tests with your AI coding agent
+
+As your AI coding agent takes on more of your work, hand it the test requirements for a change: the workflow to verify and the result you expect. With the [Cypress AI Skills](/app/tooling/ai-skills) installed, the agent authors the tests from those requirements, then runs and validates them with [`cypress tap`](/app/tooling/cypress-tap).
+
+<CopyPrompt
+  title="Write a test for a workflow you describe"
+  subtext="Your agent turns the workflow you describe into a spec and fixes it until it passes."
+  hideTitle
+  prompt={`Write a Cypress end-to-end test that verifies this workflow: [the steps a user takes and the result to check, such as: visit the login page, sign in with valid credentials, and land on the dashboard]. Follow the cypress-author skill. Then run the spec with cypress tap, following the cypress-tap skill, and fix any failures until it passes.`}
+/>
+
 ## Next steps
 
 - [Test your own app](/app/end-to-end-testing/testing-your-app) — apply what you learned here to a real project.

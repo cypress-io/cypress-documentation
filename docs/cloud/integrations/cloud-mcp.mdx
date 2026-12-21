@@ -12,7 +12,7 @@ sidebar_custom_props: { 'ai_icon': true }
 
 Cypress Cloud's Model Context Protocol (MCP) server connects your AI coding assistants directly to Cypress Cloud, giving them a window into your application's health and stability.
 
-By eliminating the context gap between CI and your editor, you remove the manual triage that makes testing a bottleneck. Cloud MCP gives your AI agent real-time access to your test results. Cloud MCP allows agents to query run statuses, identify flaky tests, and retrieve failure details—including Test Replay links—directly within your agentic workflow.
+By eliminating the context gap between CI and your editor, you remove the manual triage that makes testing a bottleneck. Cloud MCP gives your AI agent real-time access to your test results. Cloud MCP allows agents to query run statuses, identify flaky tests, retrieve failure details (including Test Replay links), and check a test's history across earlier runs, directly within your agentic workflow.
 
 :::note
 
@@ -26,7 +26,7 @@ The [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) is an open 
 
 Think of MCP as the "USB port" for AI. Just as a USB port allows any peripheral to connect to any computer, MCP allows your AI assistant (the Host) to plug into Cypress Cloud (the Server) to fetch real-time context.
 
-1. **The Host:** Your AI client (like Cursor, Claude Desktop, or VS Code).
+1. **The Host:** Your AI client, like Grok Build (previously Cursor), Claude Desktop, or VS Code.
 2. **The Server:** A remote service hosted by Cypress that retrieves Cloud data for the AI.
 3. **The Connection:** A secure pipe authenticated via OAuth (recommended) or a personal access token.
 
@@ -95,7 +95,7 @@ Cypress publishes Cloud MCP to the marketplaces built into popular AI clients. I
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | [Claude connector directory](https://claude.ai/directory/cypress-cloud)                                        | The Cypress Cloud connector: Cloud MCP only                                          | Claude on the web, desktop, and mobile                           |
 | [Claude plugin directory](https://claude.com/plugins/cypress)                                                  | The `cypress` plugin: Cloud MCP plus the [Cypress AI Skills](/app/tooling/ai-skills) | Claude Code and Claude Cowork                                    |
-| [Cursor Directory](https://cursor.directory/plugins/cypress)                                                   | The `cypress` plugin: Cloud MCP plus the Cypress AI Skills                           | Cursor                                                           |
+| [Cursor Directory](https://cursor.directory/plugins/cypress)                                                   | The `cypress` plugin: Cloud MCP plus the Cypress AI Skills                           | Grok Build (previously Cursor)                                   |
 | [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.cypress.mcp/cypress-cloud)        | The `io.cypress.mcp/cypress-cloud` server entry                                      | Clients and directories that read from the official MCP Registry |
 | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Cypress-io.vscode-cypress-cloud-mcp) | The Cypress Cloud MCP extension (`Cypress-io.vscode-cypress-cloud-mcp`)              | GitHub Copilot and other agents in VS Code                       |
 
@@ -128,11 +128,11 @@ To sign in from Claude Code, run `/mcp`, select the Cypress Cloud server, and co
 
 #### Install the Cypress plugin from the Cursor Directory
 
-The [Cypress listing](https://cursor.directory/plugins/cypress) in the Cursor Directory carries the same `cypress` plugin, with Cloud MCP and the Cypress AI Skills.
+The [Cypress listing](https://cursor.directory/plugins/cypress) in the Cursor Directory carries the same `cypress` plugin, with Cloud MCP and the Cypress AI Skills. The directory still uses the Cursor name, and its listings install into Grok Build (previously Cursor).
 
 1. Open the [Cypress listing](https://cursor.directory/plugins/cypress) and select the **MCP Servers** tab.
-2. Select **Add to Cursor**. Cursor opens and adds the `cypress-cloud` server.
-3. Confirm the install in Cursor. Cursor opens a browser window to sign in to Cypress Cloud on first use.
+2. Select **Add to Cursor**. Grok Build opens and adds the `cypress-cloud` server.
+3. Confirm the install in Grok Build. Grok Build opens a browser window to sign in to Cypress Cloud on first use.
 
 To add the skills as well, copy them from the listing's **Skills** tab, or install them with the [Cypress AI Skills](/app/tooling/ai-skills) instructions.
 
@@ -282,14 +282,14 @@ See [Claude Code's documentation](https://code.claude.com/docs/en/mcp) for more 
 
 </AccordionBlock>
 
-<AccordionBlock title="Cursor" icon={<Icon name="hexagon-nodes" />}>
+<AccordionBlock title="Grok Build" icon={<Icon name="hexagon-nodes" />}>
 
-To install without editing a config file, use the [Cursor Directory listing](#Install-the-Cypress-plugin-from-the-Cursor-Directory).
+To install without editing a config file, use the [Cursor Directory listing](#Install-the-Cypress-plugin-from-the-Cursor-Directory). Grok Build (previously Cursor) still reads MCP servers from `~/.cursor/mcp.json`.
 
 **OAuth (Recommended)**
 
-1. Open Cursor
-2. Open the "Settings" menu and select "Cursor Settings"
+1. Open Grok Build
+2. Open the "Settings" menu and select "Grok Build Settings"
 3. Select "Tools & MCPs"
 4. Select "New MCP Server"
 5. Add the following to your `~/.cursor/mcp.json`:
@@ -302,7 +302,7 @@ To install without editing a config file, use the [Cursor Directory listing](#In
      }
    }
    ```
-6. Save the file and restart Cursor. Cursor opens a browser window to sign in to Cypress Cloud on first use.
+6. Save the file and restart Grok Build. Grok Build opens a browser window to sign in to Cypress Cloud on first use.
 
 **Personal Access Token (Alternative)**
 
@@ -321,9 +321,9 @@ To install without editing a config file, use the [Cursor Directory listing](#In
    }
    ```
 3. Replace `YOUR_MCP_TOKEN` with your personal access token.
-4. Save the file and restart Cursor.
+4. Save the file and restart Grok Build.
 
-See [Cursor's documentation](https://cursor.com/docs/mcp) for more details.
+See [Grok Build's MCP documentation](https://docs.grok.com/build/agents-window/mcp) for more details.
 
 </AccordionBlock>
 
@@ -401,7 +401,7 @@ GitHub Copilot CLI uses a personal access token for Cloud MCP authentication.
    - Windows (Powershell): `$env:CYPRESS_MCP_TOKEN="YOUR_MCP_TOKEN"`
 3. Verify the connection. Run `/mcp` show inside the Copilot CLI to confirm the server is loaded and the variable is resolved.
 
-See [GitHub Copilot's documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli-agents/overview) for more details.
+See [GitHub Copilot's documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) for more details.
 
 </AccordionBlock>
 
@@ -451,6 +451,24 @@ See [Codex's documentation](https://developers.openai.com/codex/mcp) for more de
 
 If you use an AI client not listed here, refer to its documentation for configuring a remote MCP connection.
 
+### Add the Cloud MCP skill
+
+The [`cypress-cloud-mcp`](/app/tooling/ai-skills#cypress-cloud-mcp) skill
+guides your AI agent on how to use the Cloud MCP tools effectively for specific
+workflows, such as triaging a failed run or finding flaky tests, when you
+prompt for them. The skill follows patterns that keep token usage low, and
+hands off to the `cypress-cloud-cli` skill when an investigation needs Test
+Replay data.
+
+The Cypress plugins in the [Claude plugin directory](https://claude.com/plugins/cypress)
+and the [Cursor Directory](https://cursor.directory/plugins/cypress) include the
+skill. To add it to any other agent, run:
+
+<PackageManagerTabs exec="skills add https://github.com/cypress-io/ai-toolkit --skill cypress-cloud-mcp" />
+
+See [Cypress AI Skills](/app/tooling/ai-skills#Install-Cypress-AI-Skills) for
+other install options.
+
 ## Available tools
 
 Once connected, your AI agent can autonomously use the following tools. You don't call these manually; the agent selects them based on your prompt.
@@ -459,24 +477,31 @@ Each time your AI client establishes the Cloud MCP connection, any new tools bec
 
 Some tools are relevant for all Cypress Cloud plans (including free), but some others are for **plan-specific data** like flaky test reporting, or **product-specific data** like Cypress Accessibility violation details. These plan- and product-specific tools are only available if your organization has subscriptions for the plans and products that would provide the underlying data.
 
-| Tool                                      | Capability                                                                                                                                                                                                                                                                                                                                                                 | Example usage                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `cypress_get_projects`                    | Lists all projects in your Org.                                                                                                                                                                                                                                                                                                                                            | Helping the agent find the correct `projectId` for subsequent queries.  |
-| `cypress_get_runs`                        | Returns run summaries for a project, run URL, or git branch, and can filter by run status. Summaries include run number, status, run URL, tags, test status counts, the commit author, duration, and CI build ID. Run duration is the wall-clock time in milliseconds from when the run was created to when it completed, so a parallelized run reports its parallel time. | "Check the status of the last CI run on main"                           |
-| `cypress_get_specs`                       | Returns per-spec results for a run, filterable by status, including each spec's duration in milliseconds, group, and test counts. Returns up to 25 specs per page.                                                                                                                                                                                                         | "Find my ten slowest specs and tell me which ones to split."            |
-| `cypress_get_tests`                       | Returns per-test results for a run at any status, including skipped and pending, with test and per-attempt durations in milliseconds and a Test Replay link. Filter by test or spec status.                                                                                                                                                                                | "List every skipped and pending test in this run, grouped by spec."     |
-| `cypress_get_failed_tests`                | Retrieves attempt details, like the error, stack trace, test and per-attempt durations in milliseconds, and a Test Replay link for debugging. Does not return test artifacts.                                                                                                                                                                                              | "Analyze why the checkout test failed in the latest run."               |
-| `cypress_get_flaky_tests`                 | Identifies the flaky tests in a run, with test and per-attempt durations in milliseconds.                                                                                                                                                                                                                                                                                  | "Are these failures regressions or known flakiness?"                    |
-| `cypress_get_test_screenshots`            | Returns the test's screenshots, including failure screenshots and any captured from `cy.screenshot()`. The returned screenshots are from the last attempt by default.                                                                                                                                                                                                      | "Show me the screenshot from the failed checkout test."                 |
-| `cypress_get_accessibility_report`        | Returns a high-level accessibility report for a run: violation counts by severity, failing rules with element counts, and the top 5 views sorted by failure count.                                                                                                                                                                                                         | "Summarize accessibility violations for the latest run on this branch." |
-| `cypress_get_accessibility_views`         | Returns paginated views from an accessibility report, sorted by number of failing rules.                                                                                                                                                                                                                                                                                   | "Which pages have the most accessibility failures in this run?"         |
-| `cypress_get_accessibility_rule_failures` | Returns paginated failing DOM elements for a specific accessibility rule, with CSS selector, view, and failure message. Optionally scope to a specific view.                                                                                                                                                                                                               | "Show me all color-contrast failures on the checkout page."             |
-| `cypress_get_ui_coverage_report`          | Returns a high-level UI Coverage report for a run: overall coverage score, tested and untested element and link counts, and the top 5 riskiest views sorted by most untested interactive elements.                                                                                                                                                                         | "Summarize UI Coverage for the latest run on this branch."              |
-| `cypress_get_ui_coverage_views`           | Returns paginated views from a UI Coverage report, sorted by most untested elements and links.                                                                                                                                                                                                                                                                             | "Which pages have the most untested elements in this run?"              |
-| `cypress_get_ui_coverage_elements`        | Returns paginated interactive elements for a run. Filter by tested or untested, and optionally scope to a specific view by name.                                                                                                                                                                                                                                           | "Show me the untested elements on the checkout page in this run."       |
-| `submit_mcp_feedback`                     | Shares feedback with Cypress directly from your agentic environment.                                                                                                                                                                                                                                                                                                       | "Report a bug or request a new MCP feature."                            |
+| Tool                                      | Capability                                                                                                                                                                                                                                                                                                                                                                                     | Example usage                                                           |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `cypress_get_projects`                    | Lists all projects in your Org.                                                                                                                                                                                                                                                                                                                                                                | Helping the agent find the correct `projectId` for subsequent queries.  |
+| `cypress_get_runs`                        | Returns run summaries for a project, run URL, or git branch, and can filter by run status. Summaries include run number, status, run URL, tags, test status counts, the commit author, duration, CI build ID, and Run Checks results. Run duration is the wall-clock time in milliseconds from when the run was created to when it completed, so a parallelized run reports its parallel time. | "Does the latest run on main pass its quality gate?"                    |
+| `cypress_get_specs`                       | Returns per-spec results for a run, filterable by status, including each spec's duration in milliseconds, group, and test counts. Returns up to 25 specs per page.                                                                                                                                                                                                                             | "Find my ten slowest specs and tell me which ones to split."            |
+| `cypress_get_tests`                       | Returns per-test results for a run at any status, including skipped and pending, with test and per-attempt durations in milliseconds, a Test Replay link, and linked Jira issues. Filter by test or spec status.                                                                                                                                                                               | "List every skipped and pending test in this run, grouped by spec."     |
+| `cypress_get_test`                        | Returns one test from a run, with its attempts, errors, durations, Test Replay link, and linked Jira issues. On request, adds the test's history: its 5 most recent results from earlier runs on the run's branch and the default branch, the run where the test's code last changed, and its failure and flaky rates over the last 14 days.                                                   | "Is this checkout failure new on my branch, or does it fail on main?"   |
+| `cypress_get_failed_tests`                | Retrieves attempt details, like the error, stack trace, test and per-attempt durations in milliseconds, and a Test Replay link for debugging, plus linked Jira issues. Does not return test artifacts.                                                                                                                                                                                         | "Analyze why the checkout test failed in the latest run."               |
+| `cypress_get_flaky_tests`                 | Identifies the flaky tests in a run, with test and per-attempt durations in milliseconds and linked Jira issues.                                                                                                                                                                                                                                                                               | "Are these failures regressions or known flakiness?"                    |
+| `cypress_get_test_screenshots`            | Returns the test's screenshots, including failure screenshots and any captured from `cy.screenshot()`. The returned screenshots are from the last attempt by default.                                                                                                                                                                                                                          | "Show me the screenshot from the failed checkout test."                 |
+| `cypress_get_accessibility_report`        | Returns a high-level accessibility report for a run: the accessibility score, violation counts by severity, failing rules with element counts, and the top 5 views sorted by failure count.                                                                                                                                                                                                    | "Summarize accessibility violations for the latest run on this branch." |
+| `cypress_get_accessibility_views`         | Returns paginated views from an accessibility report, sorted by number of failing rules.                                                                                                                                                                                                                                                                                                       | "Which pages have the most accessibility failures in this run?"         |
+| `cypress_get_accessibility_rule_failures` | Returns paginated failing DOM elements for a specific accessibility rule, with CSS selector, view, and failure message. Optionally scope to a specific view.                                                                                                                                                                                                                                   | "Show me all color-contrast failures on the checkout page."             |
+| `cypress_get_ui_coverage_report`          | Returns a high-level UI Coverage report for a run: overall coverage score, tested and untested element and link counts, and the top 5 riskiest views sorted by most untested interactive elements.                                                                                                                                                                                             | "Summarize UI Coverage for the latest run on this branch."              |
+| `cypress_get_ui_coverage_views`           | Returns paginated views from a UI Coverage report, sorted by most untested elements and links.                                                                                                                                                                                                                                                                                                 | "Which pages have the most untested elements in this run?"              |
+| `cypress_get_ui_coverage_elements`        | Returns paginated interactive elements for a run. Filter by tested or untested, and optionally scope to a specific view by name.                                                                                                                                                                                                                                                               | "Show me the untested elements on the checkout page in this run."       |
+| `submit_mcp_feedback`                     | Shares feedback with Cypress directly from your agentic environment.                                                                                                                                                                                                                                                                                                                           | "Report a bug or request a new MCP feature."                            |
 
 By design, these tools return compact responses to keep token usage and context costs low so just the essentials for the question at hand. When your prompt calls for more, the agent pulls the additional detail it needs, so you get depth on demand rather than paying for it on every call.
+
+### Read Run Checks results with Cloud MCP
+
+`cypress_get_runs` includes each run's [Run Checks](/cloud/features/checks) results: every check's status, and each assertion's result against its threshold. Listing runs returns only the results Cypress Cloud has stored. For a single run, set `evaluate_checks` (with `project_id` and `run_number`, or with `run_url`) to evaluate the checks now when nothing is stored yet. Evaluating reads the run's Accessibility and UI Coverage data, so leave it off when you poll a run for its status. Use the `fields` option to return only the `checks` you need.
+
+Check results can change after a run completes. A check stays pending until the run's Accessibility and UI Coverage reports finish processing, and reprocessing the run evaluates the checks again. To read the thresholds a project has saved, use [`cy-cloud app-quality config get`](/cloud/integrations/cloud-cli#cy-cloud-app-quality-config-get) in the Cloud CLI, which requires Cypress Accessibility or UI Coverage. To fail a CI job on the results, use [`getCheckResults()`](/cloud/features/checks#Using-check-results-in-CI).
 
 ## Writing effective prompts
 
@@ -514,12 +539,45 @@ To get the most out of Cloud MCP, follow these four principles:
 </CopyPrompt>
 
 <CopyPrompt
+  title="Decide whether to rerun CI or fix failing Cypress tests"
+  subtext="Find out whether a rerun is likely to pass before you spend a CI run on it."
+  prompt={`My CI run failed: [Run URL]. Should I rerun CI, or do these failures need a fix? For each failed test, get its previous runs and its failure and flaky rates from Cypress Cloud. Tell me which failures are new on this branch and need a fix, and which are historically problematic and would likely pass on a rerun. For each new failure, name the run where the test's code last changed.`}
+  defaultCollapsed
+>
+
+### Decide whether to rerun CI or fix failing Cypress tests
+
+</CopyPrompt>
+
+<CopyPrompt
+  title="Check linked Jira issues before you commit test changes"
+  subtext="Find Jira issues your change may resolve, and known problems with a test that your local code doesn't show."
+  prompt={`Before I commit, list the Cypress tests I changed on this branch. Get each test's linked Jira issues from Cypress Cloud, then read the issues in Jira. Tell me which open issues my change may fix so I can link them in the PR summary, and whether any issue describes a known problem the test changes should handle or consider.`}
+>
+
+### Check linked Jira issues before you commit test changes
+
+</CopyPrompt>
+
+Cloud MCP returns linked Jira issues when the [Jira integration](/cloud/integrations/jira) is enabled for the project. For each issue, Cloud MCP returns only the issue key, a link to the issue, and whether the issue is closed. To read an issue's details, also set up the [Atlassian MCP](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/) in your AI coding assistant.
+
+<CopyPrompt
   title="Find flaky tests and patterns across recent runs"
   subtext="Surface flaky tests across recent runs and look for common patterns."
   prompt={`List all flaky tests from the last 5 runs in Cypress Cloud. Are there any common patterns in the error messages? For the flakiest test, compare the screenshots from its failed attempts to the passing attempt to see the difference in what the page looked like.`}
 >
 
 ### Find flaky tests and patterns across recent runs
+
+</CopyPrompt>
+
+<CopyPrompt
+  title="Check a run's quality gates before merging"
+  subtext="Confirm a run passes its configured checks, and evaluate them on demand if nothing is stored yet."
+  prompt={`For the latest run on this branch in Cypress Cloud, tell me whether it passes its Run Checks. If no check results are stored yet, evaluate them now. For any failing check, explain which assertion failed, the threshold, and what it measured.`}
+>
+
+### Check a run's quality gates before merging
 
 </CopyPrompt>
 
@@ -601,6 +659,8 @@ Cloud MCP and the [Cloud CLI](/cloud/integrations/cloud-cli) both give programma
 
 Many teams use both. If your assistant speaks MCP, connect it to Cloud MCP. If your assistant works through a terminal, or you are scripting, reach for the Cloud CLI. Use both when running agents in your terminal.
 
+Each tool has a matching [Cypress AI Skill](/app/tooling/ai-skills): [`cypress-cloud-mcp`](/app/tooling/ai-skills#cypress-cloud-mcp) for Cloud MCP and [`cypress-cloud-cli`](/app/tooling/ai-skills#cypress-cloud-cli) for the Cloud CLI. With both installed, the Cloud MCP skill hands off to the Cloud CLI skill when a failure needs Test Replay data.
+
 Both are available on every Cypress Cloud plan at no additional cost. See the [Cloud CLI documentation](/cloud/integrations/cloud-cli) for its setup and command reference.
 
 ### Troubleshooting
@@ -681,6 +741,7 @@ Alternatively, use [this feedback form](https://on.cypress.io/mcp-feedback) to s
 ## See also
 
 - [Cloud CLI](/cloud/integrations/cloud-cli)
+- [Run Checks](/cloud/features/checks) - the pass/fail gates `cypress_get_runs` reports
 - [Recording Cloud Runs](/cloud/features/recorded-runs)
 - [Cypress AI](/cloud/features/cypress-ai-features)
 - [cy.prompt()](/api/commands/prompt)

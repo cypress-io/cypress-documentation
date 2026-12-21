@@ -103,5 +103,10 @@
     "uploadDate": "2020-04-25",
     "description": "",
     "duration": ""
+  },
+  "yMtdkXVMrYo": {
+    "uploadDate": "2026-09-17",
+    "description": "Test Replay is the most powerful way to debug a failed or flaky Cypress run, and now your AI agent can drive it too. Replay View is a new Cypress Cloud CLI command that downloads a Test Replay to your machine and lets you (or your AI agent) drive it from the command line. It's the same replay viewer you know from Cloud, now scriptable.",
+    "duration": "PT9M59S"
   }
 }
