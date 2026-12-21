@@ -16,6 +16,12 @@
   ],
   "api": [
     {
+      "label": "cy.getByText()",
+      "href": "/api/commands/getbytext",
+      "description": "Find elements by their text.",
+      "isNew": true
+    },
+    {
       "label": "cy.getByRole()",
       "href": "/api/commands/getbyrole",
       "description": "Find elements by role and accessible name.",
