@@ -1230,7 +1230,7 @@ The workers count up from `0`.
 `config` passed to [`setupNodeEvents`](#setupNodeEvents) or from
 [`Cypress.config()`](/api/cypress-api/config) in a spec.
 
-Every worker runs `setupNodeEvents`, so a plugin that writes one file for the
+Every worker runs `setupNodeEvents`, which means a plugin that writes one file for the
 whole run would have several workers writing that file at once. Name the file
 after the worker instead:
 

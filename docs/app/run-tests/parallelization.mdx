@@ -239,8 +239,7 @@ Check these files when you run with `--workers`:
   so specs don't overwrite each other's reports. See
   [Merging reports across spec files](/app/tooling/reporters#Merging-reports-across-spec-files).
 - **Plugins**: Every worker runs [`setupNodeEvents`](/app/references/configuration#setupNodeEvents),
-  so a plugin that writes one file for the whole run has several workers writing
-  that file at once. Name the file after the worker with
+  so avoid writing to a static filepath. Name the file after the worker with
   [`workerIndex`](/app/references/configuration#workerIndex).
 
 [`trashAssetsBeforeRuns`](/app/references/configuration#trashAssetsBeforeRuns)

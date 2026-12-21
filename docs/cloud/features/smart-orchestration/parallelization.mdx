@@ -65,7 +65,7 @@ cypress run --record --key=abc123 --parallel
 
 :::info
 
-Running tests in parallel requires you to pass the
+Recording tests in parallel requires you to pass the
 [`--record` flag](/app/references/command-line#cypress-run). The flag
 ensures Cypress can properly collect the data needed to parallelize future runs.
 The flag also gives you the full benefit of seeing the results of your parallelized
@@ -100,11 +100,13 @@ Firefox job, still record separate runs.
 cypress run --record --parallel --workers 4
 ```
 
-The [Machines View](#Machines-View) shows the specs each worker ran. Cypress
-Cloud doesn't recommend a machine count for groups that use workers.
+The [Machines View](#Machines-View) shows the specs each worker ran.
+
+:::info
 
 Cypress Cloud counts a run that uses workers as a parallel run, with or without
-`--parallel`, so recording one needs a plan that includes parallelization.
+`--parallel`.
+:::
 
 ## CI parallelization interactions
 
