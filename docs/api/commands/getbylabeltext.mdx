@@ -376,6 +376,17 @@ A label with this text was found, but its `for` attribute points at a `<section>
 https://on.cypress.io/getbylabeltext
 ```
 
+Here, the label's `for` attribute names an `<input type="hidden">`, such as the
+input a custom dropdown stores its value in:
+
+```text
+Timed out retrying after 4000ms: Expected to find an element with the label "Billing region", but never did.
+
+A label with this text was found, but its `for` attribute points at an `<input type="hidden">`. A label works with every type of `<input>` except `hidden`. Point the label's `for` at the control the user interacts with instead. If that control isn't a form element, such as a `<div role="combobox">`, give it an `aria-labelledby` attribute with the label's `id`.
+
+https://on.cypress.io/getbylabeltext
+```
+
 Here, the label has no `for` attribute and no control inside it:
 
 ```text
