@@ -371,7 +371,7 @@ Here, the label's `for` attribute names an element that a label can't label:
 ```text
 Timed out retrying after 4000ms: Expected to find an element with the label "Photos", but never did.
 
-A label with this text was found, but its `for` attribute points at a `<section>`, which a label can't label. Only form controls such as `<input>`, `<select>` and `<textarea>` can have a label. To label a `<section>`, give it an `aria-label` or `aria-labelledby` attribute instead.
+A label with this text was found, but its `for` attribute points at a `<section>`, which a label can't label. Only `<button>`, `<input>`, `<meter>`, `<output>`, `<progress>`, `<select>`, and `<textarea>` elements can have a label. To label a `<section>`, give it an `aria-label` or `aria-labelledby` attribute instead.
 
 https://on.cypress.io/getbylabeltext
 ```
