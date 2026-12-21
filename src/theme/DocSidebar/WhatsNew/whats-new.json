@@ -16,6 +16,12 @@
   ],
   "api": [
     {
+      "label": "cy.getByLabelText()",
+      "href": "/api/commands/getbylabeltext",
+      "description": "Find form fields by their label.",
+      "isNew": true
+    },
+    {
       "label": "cy.getByRole()",
       "href": "/api/commands/getbyrole",
       "description": "Find elements by role and accessible name.",
