@@ -681,7 +681,8 @@ You passed the `--ci-build-id` flag but did not provide either a
 Use the `--ci-build-id` flag to either group or parallelize multiple runs
 together.
 
-With [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+With two or more
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
 Cypress skips this check and Cypress Cloud joins the run by the `--ci-build-id`
 you pass.
 
@@ -716,8 +717,9 @@ not automatically determine or generate a `ciBuildId`.
 
 To use either of these parameters, Cypress must determine a `ciBuildId`.
 
-A run with [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt)
-skips this check: when Cypress finds no `ciBuildId`, the workers on that
+A run with two or more
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) skips
+this check: when Cypress finds no `ciBuildId`, the workers on that
 machine join one run of their own.
 
 Cypress automatically detects the `ciBuildId` if you are running Cypress in most
@@ -900,7 +902,8 @@ number of Cypress processes to run specs in, such as `--workers 4`.
 
 [`--no-exit`](/app/references/command-line#cypress-run-no-exit) keeps the
 browser open after a spec finishes, which only works when every spec runs in one
-process. Leave out `--workers` to keep the browser open.
+process. Leave out `--workers`, or pass `--workers 1`, to keep the browser
+open.
 
 ### <Icon name="exclamation-triangle" color="red" /> The `--shard` flag must be `<index>/<total>`
 

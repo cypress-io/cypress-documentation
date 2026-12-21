@@ -24,7 +24,7 @@ Each option works alone, and you can combine them.
 | Option                                                                                              | Where specs run                          | How Cypress splits specs                                                                                    | Where results appear                                             | Needs Cypress Cloud |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------- |
 | [`--workers <n>`](/app/references/command-line#cypress-run-workers-lt-n-gt)                         | Several Cypress processes on one machine | Each worker takes the next spec from a shared queue                                                         | One summary on the machine                                       | No                  |
-| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share of the specs, assigned in order by path                                     | A separate report on each machine                                | No                  |
+| [`--shard <index>/<total>`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt) | Several CI machines                      | Each machine runs a fixed share of the specs, sorted by path and dealt out in turn                          | A separate report on each machine                                | No                  |
 | [`--record --parallel`](/app/references/command-line#cypress-run-parallel)                          | Several CI machines                      | Cypress Cloud hands each machine its next spec, using the durations of past runs to keep every machine busy | One run in Cypress Cloud, with Test Replay and machine analytics | Yes                 |
 
 Choose by where your specs run and whether you record to Cypress Cloud:
@@ -180,8 +180,8 @@ optional:
 <CypressCommandTabs command="run --record --workers 4" />
 
 To join several CI machines that each run workers into one run, add
-`--parallel`, as you would without workers. Without it, each machine records
-its own run.
+`--parallel`, `--group`, or `--ci-build-id`, as you would without workers.
+Without one of those flags, each machine records its own run.
 
 <CypressCommandTabs command="run --record --parallel --workers 4" />
 
@@ -270,9 +270,11 @@ These problems are the most common when you start running specs with workers:
 - **A worker exits early.** Cypress prints a warning such as
   `Worker 2 exited early (code 1); the other workers ran its share of the specs.`
   The other workers run the specs that worker would have run. When a worker
-  exits while it runs a spec, Cypress marks that spec as failed. When workers
-  exit early again and again, check the machine's memory use and lower the
-  number of workers.
+  exits while it runs a spec, Cypress marks that spec as failed. In a recorded
+  run, Cypress Cloud never gets that spec's results, so the run stays open until
+  Cypress Cloud times it out. A worker that can't start prints a similar
+  warning, and the other workers run its share. When workers exit early again
+  and again, check the machine's memory use and lower the number of workers.
 - **Tests are slower or flakier than in a serial run.** The machine is likely
   overloaded. See
   [Choose the number of Cypress workers for a machine](#Choose-the-number-of-Cypress-workers-for-a-machine).

@@ -43,8 +43,8 @@ differently across Chrome, Firefox, Edge, or Electron.
 
 [`cypress run --shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
 also splits specs across CI machines, without Cypress Cloud, but it fixes the
-split before the run starts: each machine runs every spec in its share, assigned
-in order by path, however long those specs take. Load balancing hands out specs
+split before the run starts: each machine runs every spec in its share, sorted
+by path and dealt out in turn, however long those specs take. Load balancing hands out specs
 as machines become free and uses each spec's past durations, so a machine that
 gets the slowest specs doesn't delay the whole run. See
 [Run Cypress tests in parallel](/app/guides/parallelization) to compare the

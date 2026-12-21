@@ -103,6 +103,9 @@ cypress run --record --parallel --workers 4
 The [Machines View](#Machines-View) shows the specs each worker ran. Cypress
 Cloud doesn't recommend a machine count for groups that use workers.
 
+Cypress Cloud counts a run that uses workers as a parallel run, with or without
+`--parallel`, so recording one needs a plan that includes parallelization.
+
 ## CI parallelization interactions
 
 During parallelization mode, [Cypress Cloud](/cloud/get-started/introduction)
