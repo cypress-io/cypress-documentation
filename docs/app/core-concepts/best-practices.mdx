@@ -242,7 +242,8 @@ brittle selectors that are subject to change.
 
 <Icon name="check-circle" color="green" /> **Best Practice:** Use `data-*`
 attributes to provide context to your selectors and isolate them from CSS or JS
-changes.
+changes, or target elements based on user-facing names and roles that shouldn't
+change.
 
 :::
 
@@ -257,7 +258,7 @@ Oftentimes we see users run into problems targeting their elements because:
 Luckily, it is possible to avoid both of these problems.
 
 1. Don't target elements based on CSS attributes such as: `id`, `class`, `tag`
-2. Don't target elements that may change their `textContent`
+2. Don't target elements that may change their `textContent`, if that content is not important to the test.
 3. Add `data-*` attributes to make it easier to target elements
 
 The [`cypress/require-data-selectors`](https://github.com/cypress-io/eslint-plugin-cypress#rules)
@@ -269,28 +270,23 @@ enforce `data-*` selectors automatically at lint time.
 Given a button that we want to interact with:
 
 ```html
-<button
-  id="main"
-  class="btn btn-large"
-  name="submission"
-  role="button"
-  data-cy="submit"
->
+<button id="submit-button" class="btn btn-large" type="submit" data-cy="submit">
   Submit
 </button>
 ```
 
 Let's investigate how we could target it:
 
-| Selector                                             | Recommended                                                   | Notes                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `cy.get('button').click()`                           | <Icon name="exclamation-triangle" color="red" /> Never        | Worst - too generic, no context.                                                    |
-| `cy.get('.btn.btn-large').click()`                   | <Icon name="exclamation-triangle" color="red" /> Never        | Bad. Coupled to styling. Highly subject to change.                                  |
-| `cy.get('#main').click()`                            | <Icon name="exclamation-triangle" color="orange" /> Sparingly | Better. But still coupled to styling or JS event listeners.                         |
-| `cy.get('[name="submission"]').click()`              | <Icon name="exclamation-triangle" color="orange" /> Sparingly | Coupled to the `name` attribute which has HTML semantics.                           |
-| `cy.contains('Submit').click()`                      | <Icon name="check-circle" color="green" /> Depends            | Much better. But still coupled to text content that may change.                     |
-| `cy.getByRole('button', { name: 'Submit' }).click()` | <Icon name="check-circle" color="green" /> Depends            | Much better. Checks both the role and the accessible name, so it's coupled to each. |
-| `cy.get('[data-cy="submit"]').click()`               | <Icon name="check-circle" color="green" /> Always             | Best. Isolated from all changes.                                                    |
+| Selector                                             | Recommended                                                   | Notes                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `cy.get('button').click()`                           | <Icon name="exclamation-triangle" color="red" /> Never        | Worst - too generic, no context.                                                                            |
+| `cy.get('.btn.btn-large').click()`                   | <Icon name="exclamation-triangle" color="red" /> Never        | Bad. Coupled to styling. Highly subject to change.                                                          |
+| `cy.get('#submit-button').click()`                   | <Icon name="exclamation-triangle" color="orange" /> Sparingly | Better. But still coupled to styling or JS event listeners.                                                 |
+| `cy.get('[type="submit"]').click()`                  | <Icon name="exclamation-triangle" color="orange" /> Sparingly | Coupled to the `type` attribute, which has HTML semantics. Matches every submit button on the page.         |
+| `cy.contains('Submit').click()`                      | <Icon name="check-circle" color="green" /> Depends            | Much better, if the text content is important, but may match other elements than the button with that text. |
+| `cy.getByText('Submit').click()`                     | <Icon name="check-circle" color="green" /> Depends            | Much better, if the text content is important, but may match other elements than the button with that text. |
+| `cy.getByRole('button', { name: 'Submit' }).click()` | <Icon name="check-circle" color="green" /> Depends            | Much better. Checks both the role and the accessible name, which identify the button to users.              |
+| `cy.get('[data-cy="submit"]').click()`               | <Icon name="check-circle" color="green" /> Always             | Best for stability and repeatability. Isolated from all changes.                                            |
 
 Targeting the element above by `tag`, `class`, or `id` is very volatile and
 highly subject to change. You may swap out the element, you may refactor CSS and
@@ -349,14 +345,14 @@ _<Icon name="github" /> Source:
 
 After reading the above rules you may be wondering:
 
-> If I should always use data attributes, then when should I use
-> `cy.contains()`?
+> If I should always use data attributes, then when should I select by text or
+> role?
 
 A rule of thumb is to ask yourself this:
 
 If the content of the element **changed** would you want the test to fail?
 
-- If the answer is yes: then use [`cy.contains()`](/api/commands/contains).
+- If the answer is yes: then select the element by its text or role.
 - If the answer is no: then use a data attribute.
 
 **Example:**
@@ -364,37 +360,38 @@ If the content of the element **changed** would you want the test to fail?
 If we looked at the `<html>` of our button again...
 
 ```html
-<button id="main" class="btn btn-large" data-cy="submit">Submit</button>
+<button id="submit-button" class="btn btn-large" type="submit" data-cy="submit">
+  Submit
+</button>
 ```
 
 The question is: how important is the `Submit` text content to your test? If the
 text changed from `Submit` to `Save` - would you want the test to fail?
 
 If the answer is **yes** because the word `Submit` is critical and should not be
-changed - then use [`cy.contains()`](/api/commands/contains) to target the
-element. This way, if someone changes it, the test fails.
+changed - then select the element by its text, so the test fails if someone
+changes it. Three commands do this:
 
-If the answer is **no** because the text could change - then use
+- [`cy.contains()`](/api/commands/contains) finds the first element that
+  contains the text, including text split across child elements.
+- [`cy.getByRole()`](/api/commands/getbyrole) finds elements such as buttons,
+  links, and headings by role and accessible name.
+- [`cy.getByText()`](/api/commands/getbytext) finds every element with the
+  text, such as each "Paid" label in a list of orders.
+
+To choose between the two text commands, see
+[how `cy.getByText()` differs from `cy.contains()`](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
+
+If the answer is **no** because the text could change, and that would not matter
+to your specific test - then use
 [`cy.get()`](/api/commands/get) with data attributes. Changing the text to
-`Save` would then not cause a test failure.
+`Save` would then not cause a test failure. This assumes the correctness
+of the text and the element itself are managed some other way.
 
 ### Cypress and Testing Library
 
-Cypress loves the Testing Library project. We use Testing Library internally,
-and our philosophy aligns closely with Testing Library's ethos and approach to
-writing tests. We strongly endorse their best practices for situations where,
-as with `cy.contains()`, you want to fail a test if a specific piece of content or
-accessible role is not present.
-
-You can use the
-[Cypress Testing Library](https://testing-library.com/docs/cypress-testing-library/intro/)
-package to use the familiar testing library methods (like `findByRole`,
-`findByLabelText`, etc...) to select elements in Cypress specs. To find elements
-by role without a plugin, use the built-in
-[`cy.getByRole()`](/api/commands/getbyrole).
-
-If you are coming from a React Testing Library background and looking for more resources to understand how we
-recommend you approach testing your components, look to: [Cypress Component Testing](/app/component-testing/get-started).
+As the Cypress Testing Library package is no longer actively maintained,
+we have implemented some commands based on its patterns in Cypress.
 
 ### Accessibility Testing
 

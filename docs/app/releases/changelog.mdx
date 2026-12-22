@@ -17,6 +17,11 @@ _Released Dec 22, 2026_
 **Features:**
 
 - Added the [`cy.getByLabelText()`](/api/commands/getbylabeltext) query. `cy.getByLabelText()` gets every DOM element whose label matches a string or a regular expression. The label can come from a `<label>`, `aria-labelledby`, or `aria-label`. The query does what the `findByLabelText()` and `findAllByLabelText()` queries from Cypress Testing Library do, without a plugin. If your project defines its own `getByLabelText` custom command, rename or remove it, since `getByLabelText` is now a built-in query. Addressed in [#35838](https://github.com/cypress-io/cypress/pull/35838).
+- Added the [`cy.getByText()`](/api/commands/getbytext) query, which gets every DOM element whose own text matches a string, a regular expression, or a function. `cy.getByText()` does what the `findByText()` and `findAllByText()` queries from Cypress Testing Library do, without a plugin. A project that defines its own `getByText` custom command needs to rename or remove it, since `getByText` is now a built-in query. Addressed in [#35820](https://github.com/cypress-io/cypress/pull/35820).
+
+**Bugfixes:**
+
+- Fixed an issue where [`cy.getByRole()`](/api/commands/getbyrole) failed with `$scope.toArray is not a function` when it ran inside [`.within()`](/api/commands/within) on [`cy.document()`](/api/commands/document). `cy.getByRole()` now searches the `<body>`. Fixed in [#35820](https://github.com/cypress-io/cypress/pull/35820).
 
 ## 16.6.0
 

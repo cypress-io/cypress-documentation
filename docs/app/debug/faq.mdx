@@ -1977,39 +1977,15 @@ For other snapshot plugins, search the [Plugins](/app/plugins/plugins-list) page
 
 ### <Icon name="angle-right" /> Can I use Testing Library?
 
-Absolutely! Feel free to add the
-[@testing-library/cypress](https://testing-library.com/docs/cypress-testing-library/intro/)
-to your setup and use its methods like `findByRole`, `findByLabelText`,
-`findByText`, `findByTestId`, and others to find the DOM elements.
+Cypress has built-in queries inspired by the most common Testing Library queries, which can be used without a plugin:
+[`cy.getByRole()`](/api/commands/getbyrole), [`cy.getByLabelText()`](/api/commands/getbylabeltext), [`cy.getByText()`](/api/commands/getbytext).
 
-To find elements by role or by label, Cypress also has the built-in
-[`cy.getByRole()`](/api/commands/getbyrole) and
-[`cy.getByLabelText()`](/api/commands/getbylabeltext) queries, which need no
-plugin. See
-[how to migrate from `findByRole()`](/api/commands/getbyrole#How-to-migrate-from-Testing-Library-findByRole-to-cygetByRole)
-and
-[how to migrate from `findByLabelText()`](/api/commands/getbylabeltext#Migrate-from-Testing-Library-findByLabelText-to-cygetByLabelText).
+These are intended to replace [@testing-library/cypress](https://testing-library.com/docs/cypress-testing-library/intro/)
+utilities like `findByRole`, `findByLabelText`, and `findByText`.
 
-The following example comes from the Testing Library's documentation
-
-```js
-cy.findByRole('button', { name: /Jackie Chan/i }).click()
-cy.findByRole('button', { name: /Button Text/i }).should('exist')
-cy.findByRole('button', { name: /Non-existing Button Text/i }).should(
-  'not.exist'
-)
-
-cy.findByLabelText(/Label text/i, { timeout: 7000 }).should('exist')
-
-// findAllByText _inside_ a form element
-cy.get('form')
-  .findByText('button', { name: /Button Text/i })
-  .should('exist')
-
-cy.findByRole('dialog').within(() => {
-  cy.findByRole('button', { name: /confirm/i })
-})
-```
+Cypress Testing Library can still be used as a plugin, though it is
+no longer actively maintained. If there is functionality from these commands that you are missing in Cypress,
+please open an issue to let us know.
 
 ### <Icon name="angle-right" /> Can I use Cucumber to write tests?
 
