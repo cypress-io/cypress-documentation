@@ -39,7 +39,7 @@ cy.getByLabelText(text, options)
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.getByLabelText('Email') // Yield every element labelled "Email"
+cy.getByLabelText('Email') // Yield every element labeled "Email"
 cy.get('form').getByLabelText('Email') // Yield the matching elements inside <form>
 ```
 
@@ -312,11 +312,11 @@ chain [`.not()`](/api/commands/not).
 ```
 
 ```javascript title="spec.cy.js"
-// Only the <textarea> labelled "Notes"
+// Only the <textarea> labeled "Notes"
 cy.getByLabelText('Notes').filter('textarea').type('Leave at the door')
 ```
 
-### Waiting for a labelled field to appear
+### Waiting for a labeled field to appear
 
 #### Wait for a field that renders after a click
 
@@ -329,9 +329,9 @@ cy.contains('button', 'Add promo code').click()
 cy.getByLabelText('Promo code').type('WELCOME10')
 ```
 
-### Labelled fields inside shadow DOM
+### Labeled fields inside shadow DOM
 
-#### Find a labelled field inside shadow DOM
+#### Find a labeled field inside shadow DOM
 
 By default, `cy.getByLabelText()` doesn't search inside shadow roots. Pass
 `includeShadowDom: true` to search open shadow roots, including nested ones. To
