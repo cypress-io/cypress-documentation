@@ -311,6 +311,12 @@ Cypress does this by spawning an independent `child_process` which then
 `requires` the [Cypress configuration file](/app/references/configuration).
 This child process is similar to the way Visual Studio Code or Atom works.
 
+With [`cypress run --workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+every worker spawns its own child process and runs `setupNodeEvents` in it, so
+values kept in that process aren't shared between workers.
+[`workerIndex`](/app/references/configuration#workerIndex) tells the workers
+apart.
+
 Cypress runs the configuration code using the Node version that launched Cypress.
 
 Because the configuration code runs in Node, you debug it with a Node debugger

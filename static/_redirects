@@ -284,7 +284,6 @@
 /app/guides/continuous-integration /app/continuous-integration/overview 301
 /app/guides/launching-browsers /app/references/launching-browsers 301
 /app/guides/module-api /app/references/module-api 301
-/app/guides/parallelization /cloud/features/smart-orchestration/parallelization 301
 /app/guides/plugins-guide /api/node-events/overview 301
 /app/guides/reporters /app/tooling/reporters 301
 /app/guides/web-security /app/guides/cross-origin-testing 301

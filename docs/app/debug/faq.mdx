@@ -1697,10 +1697,15 @@ You can further split individual long-running tests. For example, you can verify
 parts of the longer user feature in the separate tests as described in
 [Split a very long Cypress test into shorter ones using App Actions](https://www.cypress.io/blog/2019/10/29/split-a-very-long-cypress-test-into-shorter-ones-using-app-actions/?utm_source=docs.cypress.io&utm_medium=app-faq).
 
-### <Icon name="angle-right" /> How can I parallelize my runs?
+### <Icon name="angle-right" /> How can I parallelize my runs in Cypress?
 
-You can read more about
-[parallelizing test runs in Cypress Cloud](/cloud/features/smart-orchestration/parallelization).
+Cypress runs specs in parallel on one machine with
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), across
+CI machines with
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+or across CI machines balanced by Cypress Cloud with
+[`--parallel`](/app/references/command-line#cypress-run-parallel). See
+[Run Cypress tests in parallel](/app/guides/parallelization).
 
 ### <Icon name="angle-right" /> I tried to install Cypress in my CI, but I get the error: `EACCES: permission denied`.
 
