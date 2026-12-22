@@ -1982,9 +1982,13 @@ Absolutely! Feel free to add the
 to your setup and use its methods like `findByRole`, `findByLabelText`,
 `findByText`, `findByTestId`, and others to find the DOM elements.
 
-To find elements by role, Cypress also has the built-in
-[`cy.getByRole()`](/api/commands/getbyrole), which needs no plugin. See
-[how to migrate from `findByRole()`](/api/commands/getbyrole#How-to-migrate-from-Testing-Library-findByRole-to-cygetByRole).
+To find elements by role or by label, Cypress also has the built-in
+[`cy.getByRole()`](/api/commands/getbyrole) and
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) queries, which need no
+plugin. See
+[how to migrate from `findByRole()`](/api/commands/getbyrole#How-to-migrate-from-Testing-Library-findByRole-to-cygetByRole)
+and
+[how to migrate from `findByLabelText()`](/api/commands/getbylabeltext#Migrate-from-Testing-Library-findByLabelText-to-cygetByLabelText).
 
 The following example comes from the Testing Library's documentation
 
