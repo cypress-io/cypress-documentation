@@ -13,6 +13,10 @@ Get the DOM element containing the text. DOM elements can contain _more_ than
 the desired text and still match. Additionally, Cypress
 [prefers some DOM elements](#Preferences) over the deepest element found.
 
+`cy.contains()` yields one element. To get every element with the text, use
+[`cy.getByText()`](/api/commands/getbytext). See
+[how `cy.contains()` and `cy.getByText()` compare](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
+
 ## Syntax
 
 ```javascript
@@ -691,6 +695,7 @@ outputs the following:
 ## See also
 
 - [`cy.get()`](/api/commands/get)
+- [`cy.getByText()`](/api/commands/getbytext)
 - [`.filter()`](/api/commands/filter)
 - [`.invoke()`](/api/commands/invoke)
 - [`.not()`](/api/commands/not)

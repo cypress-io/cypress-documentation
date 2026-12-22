@@ -10,7 +10,9 @@ sidebar_custom_props: { 'new_label': true }
 
 # getByText
 
-Get every DOM element whose own text matches.
+Get every DOM element whose own text matches a string, number, regular
+expression, or function. A test written with `cy.getByText()` depends on the
+words in the page rather than the markup, and fails if those words change.
 
 An element's own text is the text directly inside the element. Text inside a
 child element belongs to the child. In `<button>Save <b>draft</b></button>`, the
@@ -326,9 +328,13 @@ cy.getByText('Changes saved').should('be.visible')
 #### Assert text doesn't exist
 
 `cy.getByText()` retries a negative assertion too, until the element is gone.
+Confirm the text appears first, since `not.exist` passes immediately when the
+text hasn't rendered yet.
 
 ```javascript
-cy.getByText('Loading…').should('not.exist')
+cy.getByText('Save').click()
+cy.getByText('Saving…').should('be.visible')
+cy.getByText('Saving…').should('not.exist')
 ```
 
 ### Options
@@ -370,7 +376,7 @@ cy.getByText<HTMLButtonElement>('Save').then(($button) => {
 
 When no element matches before the timeout, the error says what text it looked
 for and where. When the text is on the page but split across elements, the
-error points to `cy.contains()`:
+error suggests `cy.contains()`:
 
 ```text
 Timed out retrying after 4000ms: Expected to find an element with the text "Save draft", but never did.
@@ -382,22 +388,73 @@ https://on.cypress.io/getbytext
 
 ### How `cy.getByText()` differs from `cy.contains()`
 
-`cy.getByText()` and `cy.contains()` both find elements by their text. The two
-commands differ in four ways:
+`cy.getByText()` and [`cy.contains()`](/api/commands/contains) both find elements
+by their text, so a test written with either one fails when that text changes.
+The main difference is how many elements each one yields: `cy.getByText()` yields
+every match, and `cy.contains()` yields one.
 
-- **Own text or all text.** `cy.getByText()` compares the text directly inside
-  each element. `cy.contains()` compares all of an element's text, including
-  the text of its children, so `cy.contains()` matches text split across
-  elements.
-- **Every match or one.** `cy.getByText()` yields every matching element.
-  `cy.contains()` yields only the first matching element.
-- **Whole text or part.** A string passed to `cy.getByText()` must match the
-  whole text unless `exact` is `false`. A string passed to `cy.contains()`
-  matches any element whose text contains it, with the same case unless
-  `matchCase` is `false`.
-- **Selector.** `cy.contains()` accepts a selector to narrow the search, such as
-  `cy.contains('button', 'Save')`. With `cy.getByText()`, chain
-  [`.filter()`](#Narrow-the-results-with-filter-and-not) instead.
+Use `cy.getByText()` to:
+
+- Get **every** element with the same text, to count the matches or act on a
+  particular one.
+- Migrate from Testing Library. `cy.getByText()` matches text the way
+  `findByText()` and `findAllByText()` do, so
+  [most calls translate by renaming the query](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+
+Use `cy.contains()` to:
+
+- Get the **first** element with the text only, with automatic mapping to interactive containers. For example: `cy.contains()` yields the `<button>` even when the text is in a `<span>` inside the button.
+- Match text split across elements. "Hello Ada" matches
+  `<p>Hello <b>Ada</b></p>`.
+
+Both commands can match the whole text or part of it. By default, a string
+matches the whole text in `cy.getByText()` and any part of the text in
+`cy.contains()`. Pass a regular expression to either one to change that.
+
+| Behavior            | `cy.getByText()`                                                             | `cy.contains()`                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button `<input>`    | Matches `submit`, `button`, and `reset` inputs by value                      | Matches `submit` inputs by value                                                                                                                                                    |
+| Chained off element | Searches the element's descendants                                           | Searches the element's descendants, then checks the element itself                                                                                                                  |
+| Elements yielded    | Every match                                                                  | One element: the first deepest match, or the [button, link, or label](/api/commands/contains#Preferences) around it                                                                 |
+| Ignoring case       | `exact: false`, which also matches part of the text, or a regular expression | `matchCase: false`, or a regular expression                                                                                                                                         |
+| Narrow by selector  | Chain [`.filter()`](#Narrow-the-results-with-filter-and-not)                 | Pass a selector first, such as `cy.contains('button', 'Save')`                                                                                                                      |
+| String match        | The whole text, unless `exact` is `false`                                    | Any part of the text                                                                                                                                                                |
+| Text compared       | The text directly inside the element                                         | All text inside the element, including its children's                                                                                                                               |
+| Text argument       | String, number, regular expression, or function                              | String, number, or regular expression                                                                                                                                               |
+| Whitespace          | Trimmed, and each run collapsed to one space                                 | Each run collapsed to one space, but not trimmed. Text in a [`<pre>`](/api/commands/contains#Leading-trailing-duplicate-whitespaces-arent-ignored-in-pre-tag) is matched as written |
+
+Here, two list items have the text "Paid". `cy.getByText()` yields both, while
+`cy.contains()` yields the first:
+
+```html title="index.html"
+<ul>
+  <li>Paid</li>
+  <li>Refunded</li>
+  <li>Paid</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Paid').should('have.length', 2)
+cy.contains('Paid').should('have.length', 1)
+```
+
+The two commands can also yield different elements for the same text. Here, the
+text "Save" is directly inside a `<span>`, so `cy.getByText()` yields the `<span>`,
+while `cy.contains()` yields the `<button>` around it:
+
+```html title="index.html"
+<button disabled><span>Save</span></button>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Save').should('match', 'span')
+cy.contains('Save').should('match', 'button').and('be.disabled')
+```
+
+To assert on the state of a button or link, such as `be.disabled`, use
+`cy.contains()` or [`cy.getByRole()`](/api/commands/getbyrole), which both yield
+the control itself.
 
 ### Text in the document `<head>` doesn't match
 
@@ -419,9 +476,10 @@ or remove it and use the built-in `cy.getByText()`.
 
 `cy.getByText()` does what the `findByText()` and `findAllByText()` queries from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
-do, without a plugin. Both match an element's own text, trim and collapse
-whitespace, skip `<script>` and `<style>`, and match a button `<input>` by its
-value. Most calls translate by renaming the query.
+do, without a plugin. The built-in query and the Testing Library queries all
+match an element's own text, trim and collapse whitespace, skip `<script>` and
+`<style>`, and match a button `<input>` by its value. Most calls translate by
+renaming the query.
 
 <Badge type="danger">Before: Cypress Testing Library</Badge>
 

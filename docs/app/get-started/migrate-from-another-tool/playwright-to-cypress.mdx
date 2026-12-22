@@ -14,7 +14,7 @@ slug: /app/guides/migration/playwright-to-cypress
   defaultCollapsed
   excludeFromLlmExport
   title="Migrate from Playwright to Cypress with your AI assistant"
-  prompt={`Migrate this project's tests from Playwright to Cypress. First read https://docs.cypress.io/app/guides/migration/playwright-to-cypress.md for the syntax mappings and patterns, then work through these steps:\n\n1. Take inventory. Detect my package manager, find my Playwright config and test files, and summarize the patterns I use: locators, assertions, network mocking, authentication, fixtures/page objects, web server startup, and CI configuration.\n\n2. Agree on a selector strategy. Translate getByRole to the built-in cy.getByRole(), using a regular expression for the name wherever Playwright relied on its default case-insensitive substring match. For a role that HTML has an element for, cy.getByRole() matches only the native element by default, so it skips an element such as a <div role="button"> that Playwright finds. Don't add native: false to every call: list each of these elements with its spec file and line so I can decide whether the app should use the native element or the test should pass native: false. If my tests also rely on getByLabel/getByText and I have no test attributes, recommend installing @testing-library/cypress for those instead of editing my app to add data-testid attributes.\n\n3. Install Cypress alongside Playwright. Configure them to coexist, and do not modify or delete my Playwright config or specs until the Cypress equivalents pass.\n\n4. Migrate one spec at a time. Translate async/await and the locator API to Cypress command chaining and retry-ability (never assign a cy.* return value to a variable), map expect() assertions to Cypress assertions, convert page.route() mocks to cy.intercept(), and port authentication, fixtures, and page objects. If my Playwright config uses a webServer block, set up start-server-and-test so Cypress has a running app.\n\n5. Flag gaps. Call out anything with no direct Cypress equivalent (visual snapshots, soft assertions, test.step) instead of guessing.\n\n6. Verify. Show me the proposed changes before applying them, then install and run eslint-plugin-cypress and my migrated Cypress tests to confirm they pass.\n\nFinish with a summary of what changed and anything you couldn't safely automate.`}
+  prompt={`Migrate this project's tests from Playwright to Cypress. First read https://docs.cypress.io/app/guides/migration/playwright-to-cypress.md for the syntax mappings and patterns, then work through these steps:\n\n1. Take inventory. Detect my package manager, find my Playwright config and test files, and summarize the patterns I use: locators, assertions, network mocking, authentication, fixtures/page objects, web server startup, and CI configuration.\n\n2. Agree on a selector strategy. Translate getByRole to the built-in cy.getByRole(), using a regular expression for the name wherever Playwright relied on its default case-insensitive substring match. For a role that HTML has an element for, cy.getByRole() matches only the native element by default, so it skips an element such as a <div role="button"> that Playwright finds. Don't add native: false to every call: list each of these elements with its spec file and line so I can decide whether the app should use the native element or the test should pass native: false. Translate getByLabel to the built-in cy.getByLabelText() and getByText to the built-in cy.getByText(), passing exact: false to either one wherever Playwright relied on its default case-insensitive substring match, and use cy.contains() instead of cy.getByText() where the text is split across child elements. If my tests also rely on getByPlaceholder and I have no test attributes, recommend installing @testing-library/cypress for that instead of editing my app to add data-testid attributes.\n\n3. Install Cypress alongside Playwright. Configure them to coexist, and do not modify or delete my Playwright config or specs until the Cypress equivalents pass.\n\n4. Migrate one spec at a time. Translate async/await and the locator API to Cypress command chaining and retry-ability (never assign a cy.* return value to a variable), map expect() assertions to Cypress assertions, convert page.route() mocks to cy.intercept(), and port authentication, fixtures, and page objects. If my Playwright config uses a webServer block, set up start-server-and-test so Cypress has a running app.\n\n5. Flag gaps. Call out anything with no direct Cypress equivalent (visual snapshots, soft assertions, test.step) instead of guessing.\n\n6. Verify. Show me the proposed changes before applying them, then install and run eslint-plugin-cypress and my migrated Cypress tests to confirm they pass.\n\nFinish with a summary of what changed and anything you couldn't safely automate.`}
 />
 
 This guide helps you translate Playwright tests to Cypress. The guide covers the
@@ -536,9 +536,10 @@ and `getByText()`. Before translating tests, decide how these map to Cypress,
 because the choice affects nearly every test.
 
 **Option A — Semantic queries (lowest friction, no app changes).**
-Cypress has [`cy.getByRole()`](/api/commands/getbyrole) and
-[`cy.getByLabelText()`](/api/commands/getbylabeltext) built in. The other
-semantic locators map to the `findBy*` queries from
+Cypress has [`cy.getByRole()`](/api/commands/getbyrole),
+[`cy.getByLabelText()`](/api/commands/getbylabeltext), and
+[`cy.getByText()`](/api/commands/getbytext) built in. The other semantic
+locators map to the `findBy*` queries from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library),
 which you install as the `@testing-library/cypress` package:
 
@@ -546,7 +547,7 @@ which you install as the `@testing-library/cypress` package:
 | ------------------------------- | ------------------------------------ | ------------------ |
 | `getByRole('button', { name })` | `cy.getByRole('button', { name })`   | Cypress (built in) |
 | `getByLabel('Email')`           | `cy.getByLabelText('Email')`         | Cypress (built in) |
-| `getByText('Welcome')`          | `cy.findByText('Welcome')`           | Testing Library    |
+| `getByText('Welcome')`          | `cy.getByText('Welcome')`            | Cypress (built in) |
 | `getByPlaceholder('Search')`    | `cy.findByPlaceholderText('Search')` | Testing Library    |
 | `getByTestId('submit')`         | `cy.findByTestId('submit')`          | Testing Library    |
 
@@ -612,6 +613,30 @@ Keep these differences in mind when you translate `getByLabel()`:
 
 - Playwright matches a string label case-insensitively and as a substring unless you pass `exact: true`. `cy.getByLabelText()` matches a string against the whole label, case-sensitively, unless you pass [`exact: false`](/api/commands/getbylabeltext#Match-part-of-a-label-with-exact-false). Where a test relied on a partial match, pass `{ exact: false }` or a regular expression, such as `/first name/i`.
 - A Playwright locator fails an action when it matches more than one element. `cy.getByLabelText()` yields every match, so chain [`.first()`](/api/commands/first) or narrow the label when several elements share it.
+
+### Translate getByText() to cy.getByText() or cy.contains()
+
+Translate `getByText()` to the built-in [`cy.getByText()`](/api/commands/getbytext) in most cases. Use [`cy.contains()`](/api/commands/contains) when the text is split across child elements, or when the test needs only the first match.
+
+<Badge type="danger">Before: Playwright</Badge>
+
+```ts title="test.ts"
+await expect(page.getByText('Order placed', { exact: true })).toBeVisible()
+await expect(page.getByText('welcome back')).toBeVisible()
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```ts title="test.cy.ts"
+cy.getByText('Order placed').should('be.visible')
+cy.getByText('welcome back', { exact: false }).should('be.visible')
+```
+
+Keep these differences in mind when you translate `getByText()`:
+
+- Playwright matches a string case-insensitively and as a substring unless you pass `exact: true`. `cy.getByText()` matches a string against the whole text, case-sensitively, unless you pass `exact: false`.
+- Playwright matches text split across child elements, such as "Save draft" in `<button>Save <b>draft</b></button>`. `cy.getByText()` compares only the text directly inside each element, so use `cy.contains('Save draft')` instead.
+- A Playwright locator fails an action when it matches more than one element. `cy.getByText()` yields every match, and `cy.contains()` yields the first one.
 
 ## Interactions
 
