@@ -222,9 +222,9 @@ section covers the most common translations.
 | `--quiet`                          | `--quiet`                                                                                                                        |
 | `--retries=2`                      | `--config retries=2`                                                                                                             |
 | `--reporter=html`                  | `--reporter html`                                                                                                                |
-| `--shard=1/4`                      | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
-| `--fully-parallel`                 | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
-| `--workers=4`                      | `--record --parallel` (requires [Cypress Cloud](/cloud/get-started/introduction))                                                |
+| `--shard=1/4`                      | [`--shard 1/4`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)                                          |
+| `--fully-parallel`                 | No equivalent. Cypress runs specs in parallel, and each spec's tests in order                                                    |
+| `--workers=4`                      | [`--workers 4`](/app/references/command-line#cypress-run-workers-lt-n-gt)                                                        |
 | `--trace on`                       | `--record` automatically records [Test Replay](/cloud/features/test-replay)                                                      |
 
 ### Passing environment variables
@@ -536,7 +536,8 @@ and `getByText()`. Before translating tests, decide how these map to Cypress,
 because the choice affects nearly every test.
 
 **Option A — Semantic queries (lowest friction, no app changes).**
-Cypress has [`cy.getByRole()`](/api/commands/getbyrole) built in. The other
+Cypress has [`cy.getByRole()`](/api/commands/getbyrole) and
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) built in. The other
 semantic locators map to the `findBy*` queries from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library),
 which you install as the `@testing-library/cypress` package:
@@ -544,7 +545,7 @@ which you install as the `@testing-library/cypress` package:
 | Playwright                      | Cypress                              | Provided by        |
 | ------------------------------- | ------------------------------------ | ------------------ |
 | `getByRole('button', { name })` | `cy.getByRole('button', { name })`   | Cypress (built in) |
-| `getByLabel('Email')`           | `cy.findByLabelText('Email')`        | Testing Library    |
+| `getByLabel('Email')`           | `cy.getByLabelText('Email')`         | Cypress (built in) |
 | `getByText('Welcome')`          | `cy.findByText('Welcome')`           | Testing Library    |
 | `getByPlaceholder('Search')`    | `cy.findByPlaceholderText('Search')` | Testing Library    |
 | `getByTestId('submit')`         | `cy.findByTestId('submit')`          | Testing Library    |
@@ -582,7 +583,7 @@ cy.contains('button', 'Sign in').click()
 
 ### Translating getByRole() and getByLabel() to Cypress
 
-Translate `getByRole()` to the built-in [`cy.getByRole()`](/api/commands/getbyrole). For `getByLabel()`, install [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library) and use `findByLabelText()`.
+Translate `getByRole()` to the built-in [`cy.getByRole()`](/api/commands/getbyrole), and `getByLabel()` to the built-in [`cy.getByLabelText()`](/api/commands/getbylabeltext).
 
 <Badge type="danger">Before: Playwright</Badge>
 
@@ -595,7 +596,7 @@ await page.getByLabel('First name').fill('Jane')
 
 ```ts title="test.cy.ts"
 cy.getByRole('button', { name: 'Save' }).click()
-cy.findByLabelText('First name').type('Jane')
+cy.getByLabelText('First name').type('Jane')
 ```
 
 Keep these differences in mind when you translate `getByRole()`:
@@ -606,6 +607,11 @@ Keep these differences in mind when you translate `getByRole()`:
 - `includeHidden: true` becomes `hidden: true`.
 - `cy.getByRole('banner')` and `cy.getByRole('contentinfo')` match every `<header>` and `<footer>`, including ones inside an `<article>` or `<section>`, where Playwright gives them no landmark role. When the page has more than one, select the page-level one with `cy.get('body > header')`.
 - For a role that HTML has an element for, `cy.getByRole()` matches only native elements by default, so `cy.getByRole('button')` skips a `<div role="button">` that Playwright's `getByRole('button')` finds. Pass `native: false` to match it.
+
+Keep these differences in mind when you translate `getByLabel()`:
+
+- Playwright matches a string label case-insensitively and as a substring unless you pass `exact: true`. `cy.getByLabelText()` matches a string against the whole label, case-sensitively, unless you pass [`exact: false`](/api/commands/getbylabeltext#Match-part-of-a-label-with-exact-false). Where a test relied on a partial match, pass `{ exact: false }` or a regular expression, such as `/first name/i`.
+- A Playwright locator fails an action when it matches more than one element. `cy.getByLabelText()` yields every match, so chain [`.first()`](/api/commands/first) or narrow the label when several elements share it.
 
 ## Interactions
 
@@ -1620,19 +1626,32 @@ playwright test --shard=3/4 # Machine 3
 playwright test --shard=4/4 # Machine 4
 ```
 
-Cypress parallelizes tests across machines through
-[Cypress Cloud](/cloud/get-started/introduction), which distributes specs dynamically based
-on historical run durations. Cloud parallelization requires a Cypress Cloud account.
+Cypress splits a run by spec file, so each spec's tests run in order in one
+worker. Otherwise, Cypress has the same two options, and the flags carry over:
 
-- Parallelization happens in CI through Cypress Cloud.
-- Cypress Cloud distributes specs dynamically based on historical run data.
-- No manual sharding required.
+- `--workers` runs specs across several Cypress processes on one machine.
+- `--shard` splits specs across CI machines, with the index counting from `1`.
+
+<Badge type="success">After: Cypress</Badge>
+
+```shell
+cypress run --shard 2/4 --workers 4 # Machine 2
+cypress run --shard 3/4 --workers 4 # Machine 3
+cypress run --shard 4/4 --workers 4 # Machine 4
+```
+
+Cypress Cloud adds a third option. With `--record --parallel`, Cypress Cloud
+hands each machine its next spec, based on historical run durations, instead
+of a split fixed before the run starts.
 
 <Badge type="success">After: Cypress Cloud</Badge>
 
 ```shell
 cypress run --record --parallel
 ```
+
+See [Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
 
 ### Smart Orchestration in Cypress Cloud
 

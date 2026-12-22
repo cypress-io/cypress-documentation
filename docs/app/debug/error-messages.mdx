@@ -681,6 +681,11 @@ You passed the `--ci-build-id` flag but did not provide either a
 Use the `--ci-build-id` flag to either group or parallelize multiple runs
 together.
 
+With two or more
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+Cypress skips this check and Cypress Cloud joins the run by the `--ci-build-id`
+you pass.
+
 Check out our
 [guide on parallelizing runs](/cloud/features/smart-orchestration/parallelization)
 and when to use the
@@ -711,6 +716,11 @@ You passed the
 not automatically determine or generate a `ciBuildId`.
 
 To use either of these parameters, Cypress must determine a `ciBuildId`.
+
+A run with two or more
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) skips
+this check: when Cypress finds no `ciBuildId`, the workers on that
+machine join one run of their own.
 
 Cypress automatically detects the `ciBuildId` if you are running Cypress in most
 [CI providers](/app/continuous-integration/overview#CI-Examples). Review the
@@ -880,6 +890,38 @@ You passed the `--auto-cancel-after-failures` flag, but this run originally
 started with a different value on this `--auto-cancel-after-failures` flag.
 
 The first setting of `--auto-cancel-after-failures` for any given run takes precedence.
+
+### <Icon name="exclamation-triangle" color="red" /> The `--workers` flag must be a whole number of 1 or more
+
+You passed a value to
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt) that
+isn't a whole number of 1 or more, such as `0` or `2.5`. Pass the
+number of Cypress processes to run specs in, such as `--workers 4`.
+
+### <Icon name="exclamation-triangle" color="red" /> The `--workers` flag can't be used with `--no-exit`
+
+[`--no-exit`](/app/references/command-line#cypress-run-no-exit) keeps the
+browser open after a spec finishes, which only works when every spec runs in one
+process. Leave out `--workers`, or pass `--workers 1`, to keep the browser
+open.
+
+### <Icon name="exclamation-triangle" color="red" /> The `--shard` flag must be `<index>/<total>`
+
+You passed a value to
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
+that isn't `<index>/<total>`, or whose index isn't between 1 and the total.
+Pass the machine's share and the number of machines, such as `--shard 2/4` for
+the second of four machines.
+
+### <Icon name="exclamation-triangle" color="red" /> The `--shard` flag can't be used with `--record`
+
+Cypress Cloud balances specs across machines in a recorded run, so a recorded
+run can't also be split with
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt).
+Run the same command on each machine with
+[`--parallel`](/app/references/command-line#cypress-run-parallel) instead. See
+[Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
 
 ## Page Load Errors
 

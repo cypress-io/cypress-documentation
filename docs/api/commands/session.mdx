@@ -517,6 +517,8 @@ machine. Cypress doesn't write it to disk or share it between machines, so:
 - A new `cypress run` starts with an empty cache and runs `setup` again.
 - When specs are split across machines in parallel CI, `setup` runs at least
   once per machine.
+- With [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+  each worker keeps its own cache, so `setup` runs at least once per worker.
 
 In the [Instrument Panel](#The-Instrument-Panel), a globe icon marks each
 session cached across specs.
