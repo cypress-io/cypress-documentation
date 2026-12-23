@@ -1,0 +1,246 @@
+---
+title: 'Support cypress run --workers in a Cypress Plugin'
+description: 'Make a Cypress plugin or reporter work with cypress run --workers: find code that breaks across workers, merge results in after:run, and test the fix.'
+sidebar_label: Support workers in a plugin
+sidebar_position: 25
+slug: /app/plugins/support-workers
+---
+
+<ProductHeading product="app" />
+
+# Support `cypress run --workers` in a Cypress plugin
+
+A plugin that supports
+[`cypress run --workers`](/app/guides/parallelization#Run-specs-on-one-machine-with-Cypress-workers)
+gives its users one complete report, however many specs run at once. Without
+that support, a run can pass while the plugin's output is missing specs, with no
+warning to the user.
+
+Most plugins need one change: save each worker's data to its own file, then
+merge the files in [`after:run`](/api/node-events/after-run-api).
+
+## How Cypress workers load and run your plugin
+
+With `--workers 3`, one `cypress run` uses three Cypress processes on the same
+machine. Each worker loads your plugin separately, so workers don't share the
+variables in your plugin. Cypress runs each part of your plugin in this order:
+
+| Plugin code                              | Where the code runs with `--workers`                                 |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `setupNodeEvents`                        | In every worker. Worker 0 finishes before the other workers start.   |
+| `before:run`                             | In worker 0 only, before any worker starts a spec.                   |
+| `before:spec`, `cy.task()`, `after:spec` | In the worker that runs the spec.                                    |
+| `after:run`                              | In worker 0 only, after every worker finishes, with all the results. |
+
+[`config.workerIndex`](/app/references/configuration#workerIndex) tells the
+workers apart. The index is `0` for the first worker, `1` for the second, and
+so on, and `null` without `--workers`. Cypress releases that don't have
+`--workers` leave `workerIndex` undefined, so treat `undefined` the same as
+`null`.
+
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt)
+works differently. Each shard is a complete run with its own `before:run` and
+`after:run`, so sharding alone doesn't split your plugin's data between
+processes.
+
+## Find plugin code that breaks across Cypress workers
+
+Look for these patterns in the code your plugin runs in Node:
+
+| Pattern in your plugin                                            | Result with `--workers`                                   |
+| ----------------------------------------------------------------- | --------------------------------------------------------- |
+| Collects data in memory and writes the data in `after:run`        | The output covers only the specs that worker 0 ran        |
+| Deletes or empties a folder in `setupNodeEvents`                  | A worker that starts later deletes another worker's files |
+| Listens on a fixed port or socket name                            | Workers conflict, or connect to the wrong worker          |
+| Sets a value in `before:run` and reads it in a spec event or task | The value is missing in every worker except worker 0      |
+| Shares data between specs through `cy.task()`                     | Each worker has its own copy of the data                  |
+| Writes to one fixed file from a spec event or task                | Workers overwrite each other's data                       |
+
+A plugin that runs only in the browser, or that writes a uniquely named file
+for each spec, usually works with `--workers` as it is. An end-to-end
+[preprocessor](/api/node-events/preprocessors-api) also works, because worker 0
+bundles the spec files for every worker.
+
+## Read the results of every spec in `after:run`
+
+If your plugin only needs the results that Cypress already collects, read
+`results.runs` in `after:run` instead of collecting results in `after:spec`.
+The array holds the specs from every worker, so there is nothing to merge:
+
+```ts copyTsToJs
+import fs from 'fs'
+import path from 'path'
+
+export function myReporter(
+  on: Cypress.PluginEvents,
+  config: Cypress.PluginConfigOptions
+) {
+  on('after:run', (results) => {
+    if (!results || !('runs' in results)) return
+
+    const rows = results.runs.map((run) => ({
+      spec: run.spec.relative,
+      tests: run.stats.tests,
+    }))
+
+    fs.writeFileSync(
+      path.join(config.projectRoot, 'report.json'),
+      JSON.stringify(rows, null, 2)
+    )
+  })
+}
+```
+
+## Merge the data your plugin collects in each worker
+
+If your plugin collects its own data, save the data after every spec and merge
+the files in `after:run`. Without `--workers`, this example keeps everything in
+memory:
+
+```ts copyTsToJs
+import crypto from 'crypto'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+
+type Entry = { spec: string; tests: number }
+
+export function myReporter(
+  on: Cypress.PluginEvents,
+  config: Cypress.PluginConfigOptions
+) {
+  const worker = config.workerIndex ?? null
+  const project = crypto
+    .createHash('sha256')
+    .update(config.projectRoot)
+    .digest('hex')
+  const dir = path.join(os.tmpdir(), 'my-reporter', project)
+  let entries: Entry[] = []
+
+  // Worker 0 finishes setupNodeEvents before the other workers start
+  if (worker === 0) {
+    fs.rmSync(dir, { recursive: true, force: true })
+    fs.mkdirSync(dir, { recursive: true })
+  }
+
+  on('after:spec', (spec, results) => {
+    entries.push({ spec: spec.relative, tests: results.stats.tests })
+
+    if (worker !== null) {
+      fs.writeFileSync(
+        path.join(dir, `worker-${worker}.json`),
+        JSON.stringify(entries)
+      )
+    }
+  })
+
+  on('after:run', () => {
+    if (worker !== null) {
+      entries = fs
+        .readdirSync(dir)
+        .flatMap((file): Entry[] =>
+          JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
+        )
+        .sort((a, b) => a.spec.localeCompare(b.spec))
+    }
+
+    fs.writeFileSync(
+      path.join(config.projectRoot, 'report.json'),
+      JSON.stringify(entries, null, 2)
+    )
+  })
+}
+```
+
+Follow these practices when you merge data from several workers:
+
+- Save after every spec. If a worker exits early, the specs it already finished
+  stay in the report.
+- Clear old files in worker 0 only, so data from an earlier run stays out of the
+  new report.
+- Sort the merged data. Specs finish in a different order from run to run.
+- Generate random IDs. A counter or a timestamp can repeat across workers.
+- Name the folder after your plugin. Two runs of the same project at the same
+  time still share the folder, so accept a custom path if your users need one.
+
+## Share a `before:run` value with every Cypress worker
+
+When your plugin creates something once per run, such as a build ID, save the
+value in `before:run` and read the value in
+[`before:spec`](/api/node-events/before-spec-api). No worker starts a spec until
+`before:run` finishes:
+
+```ts copyTsToJs
+import crypto from 'crypto'
+import fs from 'fs'
+import path from 'path'
+
+export function myBuildPlugin(
+  on: Cypress.PluginEvents,
+  config: Cypress.PluginConfigOptions
+) {
+  const file = path.join(config.projectRoot, '.my-plugin', 'build.json')
+  let buildId: string | null = null
+
+  on('before:run', () => {
+    buildId = crypto.randomUUID()
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify({ buildId }))
+  })
+
+  on('before:spec', () => {
+    if (config.workerIndex) {
+      buildId = JSON.parse(fs.readFileSync(file, 'utf8')).buildId
+    }
+  })
+
+  on('task', {
+    getBuildId: () => buildId,
+  })
+}
+```
+
+Keep the code that creates the value in `before:run`. If every worker runs that
+code, each worker creates its own build and the results split between them.
+
+## Keep ports, reporters, and shared data apart
+
+Let the operating system pick a free port for a server your plugin starts, or
+add `workerIndex` to the socket name, so each worker connects to its own server.
+
+Each worker also runs its own copy of a custom Mocha reporter. Write a separate
+output file for each spec, and keep files that another worker wrote. See
+[Merging reports across spec files](/app/tooling/reporters#Merging-reports-across-spec-files).
+
+Merging in `after:run` is too late when one spec needs another spec's data while
+the run is in progress, such as a cached session. Keep that data in a file or a
+service that every worker can reach, and add a lock if two workers could do the
+same setup at once.
+
+## Test your Cypress plugin with several workers
+
+Compare your plugin's output from a run without workers to its output with two
+and three workers. Use at least four specs that each take a few seconds.
+Otherwise, worker 0 can finish every spec itself and hide the problem.
+
+1. Run `npx cypress run` and keep the output as your reference.
+2. Run `npx cypress run --workers 2`, then `npx cypress run --workers 3`, and
+   compare the output. Ignore IDs, times, and order.
+3. Repeat each run a few times. Some problems appear only when two specs finish
+   close together.
+4. Run twice in a row without cleaning up, and check that the second report
+   holds no data from the first run.
+5. Add a failing test that takes a screenshot, and check that both appear in the
+   output.
+6. Run the oldest Cypress version your plugin supports, and check that the
+   output is unchanged.
+
+Then state in your README which version of your plugin supports `--workers`.
+
+## See also
+
+- [Node Events Overview](/api/node-events/overview): the events a plugin can
+  register
+- [Parallelization](/app/guides/parallelization): choose between workers,
+  shards, and Cypress Cloud
+- [Use plugins](/app/plugins/plugins-guide): install and register a plugin

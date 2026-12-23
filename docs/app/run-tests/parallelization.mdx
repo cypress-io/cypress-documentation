@@ -240,7 +240,9 @@ Check these files when you run with `--workers`:
   [Merging reports across spec files](/app/tooling/reporters#Merging-reports-across-spec-files).
 - **Plugins**: Every worker runs [`setupNodeEvents`](/app/references/configuration#setupNodeEvents),
   so avoid writing to a static filepath. Name the file after the worker with
-  [`workerIndex`](/app/references/configuration#workerIndex).
+  [`workerIndex`](/app/references/configuration#workerIndex). If you maintain a
+  plugin, see
+  [Support `cypress run --workers` in a Cypress plugin](/app/plugins/support-workers).
 
 [`trashAssetsBeforeRuns`](/app/references/configuration#trashAssetsBeforeRuns)
 clears the downloads, screenshots, and videos folders once, before any worker
