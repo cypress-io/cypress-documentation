@@ -288,8 +288,12 @@ for more info.
 along with additional insights and [analytics](/cloud/features/analytics/overview) for
 Cypress tests.
 
-Using parallelization with the Cypress GitHub Action requires setting up
-recording to [Cypress Cloud](https://on.cypress.io/cloud).
+The examples in this section record to [Cypress Cloud](https://on.cypress.io/cloud),
+which balances specs across the jobs. To split specs across jobs without
+Cypress Cloud, give each job its own
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt).
+See [Run Cypress tests in parallel](/app/guides/parallelization) to compare the
+options.
 
 GitHub Actions offers a
 [matrix strategy](https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions#jobsjob_idstrategymatrix)

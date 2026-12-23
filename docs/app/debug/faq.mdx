@@ -1697,10 +1697,15 @@ You can further split individual long-running tests. For example, you can verify
 parts of the longer user feature in the separate tests as described in
 [Split a very long Cypress test into shorter ones using App Actions](https://www.cypress.io/blog/2019/10/29/split-a-very-long-cypress-test-into-shorter-ones-using-app-actions/?utm_source=docs.cypress.io&utm_medium=app-faq).
 
-### <Icon name="angle-right" /> How can I parallelize my runs?
+### <Icon name="angle-right" /> How can I parallelize my runs in Cypress?
 
-You can read more about
-[parallelizing test runs in Cypress Cloud](/cloud/features/smart-orchestration/parallelization).
+Cypress runs specs in parallel on one machine with
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), across
+CI machines with
+[`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+or across CI machines balanced by Cypress Cloud with
+[`--parallel`](/app/references/command-line#cypress-run-parallel). See
+[Run Cypress tests in parallel](/app/guides/parallelization).
 
 ### <Icon name="angle-right" /> I tried to install Cypress in my CI, but I get the error: `EACCES: permission denied`.
 
@@ -1972,35 +1977,15 @@ For other snapshot plugins, search the [Plugins](/app/plugins/plugins-list) page
 
 ### <Icon name="angle-right" /> Can I use Testing Library?
 
-Absolutely! Feel free to add the
-[@testing-library/cypress](https://testing-library.com/docs/cypress-testing-library/intro/)
-to your setup and use its methods like `findByRole`, `findByLabelText`,
-`findByText`, `findByTestId`, and others to find the DOM elements.
+Cypress has built-in queries inspired by the most common Testing Library queries, which can be used without a plugin:
+[`cy.getByRole()`](/api/commands/getbyrole), [`cy.getByLabelText()`](/api/commands/getbylabeltext), [`cy.getByText()`](/api/commands/getbytext).
 
-To find elements by role, Cypress also has the built-in
-[`cy.getByRole()`](/api/commands/getbyrole), which needs no plugin. See
-[how to migrate from `findByRole()`](/api/commands/getbyrole#How-to-migrate-from-Testing-Library-findByRole-to-cygetByRole).
+These are intended to replace [@testing-library/cypress](https://testing-library.com/docs/cypress-testing-library/intro/)
+utilities like `findByRole`, `findByLabelText`, and `findByText`.
 
-The following example comes from the Testing Library's documentation
-
-```js
-cy.findByRole('button', { name: /Jackie Chan/i }).click()
-cy.findByRole('button', { name: /Button Text/i }).should('exist')
-cy.findByRole('button', { name: /Non-existing Button Text/i }).should(
-  'not.exist'
-)
-
-cy.findByLabelText(/Label text/i, { timeout: 7000 }).should('exist')
-
-// findAllByText _inside_ a form element
-cy.get('form')
-  .findByText('button', { name: /Button Text/i })
-  .should('exist')
-
-cy.findByRole('dialog').within(() => {
-  cy.findByRole('button', { name: /confirm/i })
-})
-```
+Cypress Testing Library can still be used as a plugin, though it is
+no longer actively maintained. If there is functionality from these commands that you are missing in Cypress,
+open an issue to let us know.
 
 ### <Icon name="angle-right" /> Can I use Cucumber to write tests?
 

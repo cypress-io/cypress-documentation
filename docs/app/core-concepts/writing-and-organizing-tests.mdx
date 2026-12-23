@@ -329,15 +329,18 @@ needs:
 - For Node.js code only, such as a database script or an API client, use
   [`before:run`](/api/node-events/before-run-api) and
   [`after:run`](/api/node-events/after-run-api), which run once at the start
-  and end of `cypress run`.
+  and end of `cypress run`, even with
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt).
 - For Cypress commands, such as `cy.request()` or a custom command, in a
-  `cypress run` on one machine, count the specs in Node and gate the
-  support-file hooks, as shown below.
-- For a parallel run, or cleanup that has to happen even if Cypress stops early,
-  use CI steps before and after the Cypress jobs. In a
-  [parallel run](/cloud/features/smart-orchestration/parallelization), every
-  Node event fires on each machine, so the gated hooks run the setup on every
-  machine and usually never run the teardown.
+  `cypress run` on one machine without `--workers`, count the specs in Node and
+  gate the support-file hooks, as shown below.
+- For a run split across machines or workers, or cleanup that has to happen
+  even if Cypress stops early, use CI steps before and after the Cypress jobs.
+  In a [parallel run](/app/guides/parallelization), every Node event fires on
+  each machine, so the gated hooks run the setup on every machine and usually
+  never run the teardown. With `--workers`, each worker keeps its own copy of
+  the counts below, so the setup runs once per worker and the teardown usually
+  never runs.
 
 To gate the support-file hooks, track the run in `setupNodeEvents`, whose Node
 process stays alive for the whole run. Count the specs with `before:run` and
