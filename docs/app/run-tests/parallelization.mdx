@@ -248,6 +248,21 @@ Check these files when you run with `--workers`:
 clears the downloads, screenshots, and videos folders once, before any worker
 starts.
 
+### Tell Cypress workers apart in your code
+
+Cypress numbers the workers from `0`. Read the number wherever your code needs a
+name, an account, or a file of its own:
+
+| Where your code runs                                                                 | How to read the worker's index     | Without `--workers` |
+| ------------------------------------------------------------------------------------ | ---------------------------------- | ------------------- |
+| Custom Mocha reporter, or a script your configuration starts                         | `process.env.CYPRESS_WORKER_INDEX` | `undefined`         |
+| [`setupNodeEvents`](/app/references/configuration#setupNodeEvents) and plugins       | `config.workerIndex`               | `null`              |
+| Spec or [support file](/app/core-concepts/writing-and-organizing-tests#Support-file) | `Cypress.config('workerIndex')`    | `null`              |
+
+`CYPRESS_WORKER_INDEX` is a string, such as `'0'`, and the other two are numbers.
+Prefer [`workerIndex`](/app/references/configuration#workerIndex) where you can
+read it. Cypress sets all three, so treat them as read-only.
+
 ### Know what Cypress workers share and what each worker keeps
 
 Keep these behaviors in mind when you run with `--workers`:

@@ -34,7 +34,9 @@ variables in your plugin. Cypress runs each part of your plugin in this order:
 
 [`config.workerIndex`](/app/references/configuration#workerIndex) tells the
 workers apart. The index is `0` for the first worker, `1` for the second, and
-so on, and `null` without `--workers`. Cypress releases that don't have
+so on, and `null` without `--workers`. Treat the index as read-only: Cypress
+keeps the workers apart whatever value you set, but plugins that read a changed
+index can overwrite each other's files. Cypress releases that don't have
 `--workers` leave `workerIndex` undefined, so treat `undefined` the same as
 `null`.
 
@@ -203,19 +205,50 @@ export function myBuildPlugin(
 Keep the code that creates the value in `before:run`. If every worker runs that
 code, each worker creates its own build and the results split between them.
 
-## Keep ports, reporters, and shared data apart
+## Keep ports and shared data apart across workers
 
 Let the operating system pick a free port for a server your plugin starts, or
 add `workerIndex` to the socket name, so each worker connects to its own server.
-
-Each worker also runs its own copy of a custom Mocha reporter. Write a separate
-output file for each spec, and keep files that another worker wrote. See
-[Merging reports across spec files](/app/tooling/reporters#Merging-reports-across-spec-files).
 
 Merging in `after:run` is too late when one spec needs another spec's data while
 the run is in progress, such as a cached session. Keep that data in a file or a
 service that every worker can reach, and add a lock if two workers could do the
 same setup at once.
+
+## Name files by worker in a custom Mocha reporter
+
+Each worker runs its own copy of a custom Mocha reporter, and Mocha doesn't pass
+the reporter the Cypress `config`. Read the worker's index from the
+`CYPRESS_WORKER_INDEX` environment variable instead:
+
+```js title="my-mocha-reporter.js"
+const fs = require('fs')
+const path = require('path')
+
+const worker = process.env.CYPRESS_WORKER_INDEX ?? '0'
+
+module.exports = function MyMochaReporter(runner) {
+  const file = path.resolve('results', `worker-${worker}.jsonl`)
+
+  runner.on('test end', (test) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.appendFileSync(
+      file,
+      `${JSON.stringify({ title: test.fullTitle(), state: test.state })}\n`
+    )
+  })
+}
+```
+
+Cypress sets `CYPRESS_WORKER_INDEX` before your configuration file loads. The
+value is a string, such as `'0'` or `'1'`, and Cypress sets no value without
+`--workers`. In Node code that receives `config`, read `config.workerIndex`,
+which Cypress works out for each run.
+
+If your reporter clears old results, delete only the current worker's file,
+because every worker writes to the same folder. To combine the files into one
+report, see
+[Merging reports across spec files](/app/tooling/reporters#Merging-reports-across-spec-files).
 
 ## Test your Cypress plugin with several workers
 
