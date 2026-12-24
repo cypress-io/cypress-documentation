@@ -490,7 +490,7 @@ Don't touch the Cypress window while cypress tap is driving it. A pin is the sam
 ### cypress tap dom {#cypress-tap-dom}
 
 Reads the app under test's DOM as HTML: the whole page, or the `outerHTML` of
-each element matching a CSS selector (each match includes its full subtree).
+the one element matching a CSS selector, including its full subtree.
 Output is capped so a heavy page never ships megabytes at once. The spec must be complete to use this command.
 
 | Option            | Description                                                                                                           | Default |
@@ -565,7 +565,7 @@ ARIA (4)  http://localhost:3000
 
 ### cypress tap inspect {#cypress-tap-inspect}
 
-Inspects the first element matching the selector: its tag, attributes, box
+Inspects the one element matching the selector: its tag, attributes, box
 model, accessibility node, and computed styles. A full computed style runs to
 roughly 350 properties, so `inspect` reports a fixed subset of two dozen that
 answer why an element looks or behaves the way it does, covering layout,
@@ -984,8 +984,9 @@ Prefer `--json` output.
 6. Drill into one command with
    `npx cypress tap command --test-id <id> --command-id <id>`.
 7. To see the DOM at a past command, pin it with
-   `npx cypress tap pin <test> <command>`, read it with `dom`, `aria`, or
-   `inspect <selector>`, then release it with `npx cypress tap pin --clear`.
+   `npx cypress tap pin --test-id <id> --command-id <id>`, read it with `dom`,
+   `aria`, or `inspect --selector <selector>`, then release it with
+   `npx cypress tap pin --clear`.
 8. Do not read the app while a run is in progress; wait for a verdict, then
    rerun the spec after each fix until it passes.
 9. Before reading the app, check that `status --json` reports the pin you
@@ -1254,7 +1255,7 @@ alongside its accessibility node.
 <CopyPrompt
   title="Verify an accessibility fix"
   subtext="Pulls failing elements from Cypress Accessibility, then confirms each fix against the accessibility tree the browser actually computes."
-  prompt={`Using Cypress Cloud MCP, get the <rule name> accessibility failures from the latest run on this branch and list the failing elements with their selectors and views. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. For each element, run a spec that reaches its view with cypress tap run --wait --json, then read the element with cypress tap aria <selector> and tell me what role, name, and states the browser resolves. Where the accessible name is missing or wrong, fix the markup, rerun the spec, and read it again to confirm the name now resolves.`}
+  prompt={`Using Cypress Cloud MCP, get the <rule name> accessibility failures from the latest run on this branch and list the failing elements with their selectors and views. If cypress tap status reports not connected, start a session in the background with npx cypress open --headless --e2e --browser chrome. For each element, run a spec that reaches its view with cypress tap run --wait --json, then read the element with cypress tap aria --selector <selector> and tell me what role, name, and states the browser resolves. Where the accessible name is missing or wrong, fix the markup, rerun the spec, and read it again to confirm the name now resolves.`}
 >
 
 ### Verify an accessibility fix
