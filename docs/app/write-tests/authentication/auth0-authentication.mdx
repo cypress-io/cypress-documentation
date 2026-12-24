@@ -776,8 +776,30 @@ You can reach this limit as the size of a test suite grows along with enabling
 [parallelized runs](/cloud/features/smart-orchestration/parallelization) to speed up test run
 duration.
 
-If you run into this rate limit, you can add a programmatic approach to the
-`loginByAuth0` command to clear a blocked IP prior to the test run.
+:::caution
+
+The login rate limit **cannot be removed once it has been imposed** — it is a
+rate limit, not an IP block. You must wait until it resets. The
+[Auth0 Anomaly "remove blocked IP" endpoint](https://auth0.com/docs/api/management/v2#!/Anomaly/delete_ips_by_id)
+described below only applies to IPs blocked by Auth0's
+[Anomaly Detection](https://auth0.com/docs/attack-protection/anomaly-detection)
+feature, which is separate from the login rate limit.
+
+:::
+
+To avoid hitting the rate limit in the first place:
+
+- Reduce the number of interactive logins — prefer
+  [`cy.session()`](/api/commands/session) to cache and reuse authenticated
+  sessions instead of logging in before every test.
+- Lower parallelization or stagger test runs that perform logins.
+- Review HTTP response headers and handle rate-limit responses (e.g. `429`)
+  in code, per Auth0's
+  [Rate Limits Policy](https://auth0.com/docs/support/policies/rate-limit-policy#review-http-response-headers).
+
+If Auth0's Anomaly Detection has blocked your IP (a separate feature from the
+login rate limit), you can add a programmatic approach to the
+`loginByAuth0` command to clear the blocked IP prior to the test run.
 
 You need to obtain an
 [API token](https://auth0.com/docs/secure/tokens/access-tokens/management-api-access-tokens) to interact with
@@ -813,7 +835,7 @@ system's current external IP address.
 
 ```jsx title='cypress/support/commands.js'
 Cypress.Commands.add('loginByAuth0Api', (username, password) => {
-  // Useful when rate limited by Auth0
+  // Useful when IP-blocked by Auth0 Anomaly Detection
   cy.request('https://ipv4.icanhazip.com')
     .its('body')
     .then((ip) => {
@@ -849,7 +871,7 @@ declare global {
 Cypress.Commands.add(
   'loginByAuth0Api',
   (username: string, password: string) => {
-    // Useful when rate limited by Auth0
+    // Useful when IP-blocked by Auth0 Anomaly Detection
     cy.request('https://ipv4.icanhazip.com')
       .its('body')
       .then((ip) => {
