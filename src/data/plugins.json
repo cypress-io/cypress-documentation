@@ -1274,6 +1274,22 @@
           "vendor": "MailSlurp"
         },
         {
+          "name": "@quickinbox/cypress",
+          "description": "Give each test its own real inbox with QuickInbox, then wait for the email or SMS and get its OTP code or verification link. 2FA (TOTP) codes too.",
+          "link": "https://github.com/quickinbox/quickinbox-cypress",
+          "keywords": [
+            "email",
+            "sms",
+            "otp",
+            "2fa",
+            "quickinbox",
+            "test",
+            "commands"
+          ],
+          "badge": "vendor",
+          "vendor": "QuickInbox"
+        },
+        {
           "name": "cypress-temp-mail",
           "description": "Lightweight npm library designed to generate temporary email addresses for end-to-end testing with Cypress",
           "link": "https://github.com/madhusaran/cypress-temp-mail",
