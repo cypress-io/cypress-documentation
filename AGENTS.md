@@ -325,9 +325,9 @@ Each rule is a hard convention. See the linked section for the how and why.
 - E2E-vs-component snippets → `:::visit-mount-example`.
 - Package-manager commands → `<PackageManagerTabs>` (with `install`, `run`, or
   `exec`) or `<CypressCommandTabs>` for `cypress` subcommands. Never hand-write
-  npm/Yarn/pnpm/Bun tab sets.
+  npm/Yarn/pnpm/Bun/vlt tab sets.
 - Tabs sync via a shared `groupId`. Fixed orders: package managers
-  **npm → Yarn → pnpm → Bun**; frameworks **React → Angular → Vue → Svelte**; JS
+  **npm → Yarn → pnpm → Bun → vlt**; frameworks **React → Angular → Vue → Svelte**; JS
   before TS.
 - A `<TabItem>` holds code blocks, code components, and admonitions, never
   plain paragraphs or lists: the site styles tab panels as a dark code surface,

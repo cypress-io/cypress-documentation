@@ -72,7 +72,7 @@ site-wide consistency and TS/JS parity. Flag and name the replacement:
 
 - A `defineConfig(...)` block or config tabs written by hand → must be
   `:::cypress-config-example` (or `:::cypress-config-plugin-example`).
-- Hand-written npm/Yarn/pnpm/Bun tab sets → `<PackageManagerTabs>` (or
+- Hand-written npm/Yarn/pnpm/Bun/vlt tab sets → `<PackageManagerTabs>` (or
   `<CypressCommandTabs>`), or one of the existing shared partials
   (`<CypressInstallCommands />`, `<CypressOpenCommands />`, …).
 - A hand-maintained JavaScript copy of a TypeScript snippet → one `ts` block
