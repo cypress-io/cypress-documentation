@@ -1274,6 +1274,14 @@
           "vendor": "MailSlurp"
         },
         {
+          "name": "mailutils",
+          "description": "Wait for the emails your app sends and read the one-time code or sign-in link from them, with test inboxes on mailutils.dev.",
+          "link": "https://github.com/mailutils-dev/examples/tree/main/packages/mailutils",
+          "keywords": ["email", "otp", "magic-link", "test", "commands"],
+          "badge": "vendor",
+          "vendor": "mailutils.dev"
+        },
+        {
           "name": "cypress-temp-mail",
           "description": "Lightweight npm library designed to generate temporary email addresses for end-to-end testing with Cypress",
           "link": "https://github.com/madhusaran/cypress-temp-mail",
