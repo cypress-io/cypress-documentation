@@ -256,9 +256,9 @@
     },
     "cy-spok": {
       "npm": "cy-spok",
-      "version": "1.8.2",
-      "lastPublished": "2026-10-14T11:31:49.118Z",
-      "cypressVersion": "16.1.1"
+      "version": "1.8.3",
+      "lastPublished": "2026-12-23T06:59:47.016Z",
+      "cypressVersion": "16.6.0"
     },
     "cy-verify-downloads": {
       "npm": "cy-verify-downloads",
@@ -442,8 +442,8 @@
     },
     "@cypress/code-coverage": {
       "npm": "@cypress/code-coverage",
-      "version": "4.1.3",
-      "lastPublished": "2026-11-02T00:50:12.815Z",
+      "version": "4.1.4",
+      "lastPublished": "2026-12-23T15:49:52.390Z",
       "cypressVersion": ">=15.10.0"
     },
     "allure-cypress": {
@@ -493,8 +493,8 @@
     },
     "@qualflare/cypress": {
       "npm": "@qualflare/cypress",
-      "version": "0.7.3",
-      "lastPublished": "2026-10-03T13:34:06.519Z",
+      "version": "0.8.0",
+      "lastPublished": "2026-12-25T12:01:37.227Z",
       "cypressVersion": ">=12.0.0"
     },
     "cypress-qase-reporter": {
@@ -511,8 +511,8 @@
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "8.1.3",
-      "lastPublished": "2026-12-18T17:29:58.894Z",
+      "version": "8.1.4",
+      "lastPublished": "2026-12-24T10:06:18.021Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
@@ -685,8 +685,8 @@
     },
     "Nx": {
       "npm": "@nx/cypress",
-      "version": "24.1.1",
-      "lastPublished": "2026-12-03T22:52:05.242Z",
+      "version": "24.2.1",
+      "lastPublished": "2026-12-23T19:58:30.027Z",
       "cypressVersion": ">= 13 < 17"
     },
     "cypress-real-events": {
