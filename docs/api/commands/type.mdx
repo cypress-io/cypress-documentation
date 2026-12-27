@@ -44,8 +44,9 @@ cy.clock().type('www.cypress.io') // Errors, 'clock' does not yield DOM elements
 The text to type into the DOM element. An empty string throws an error.
 
 Text passed to `.type()` may include any of the special character sequences
-below. The sequence names are case-insensitive, so `{selectAll}` and
-`{selectall}` are equivalent. Sequences that stand for a key pass the correct
+below. Single sequence names are case-insensitive, so `{selectAll}` and
+`{selectall}` are equivalent. In a `{modifier+key}` combination, write the
+modifier names in lowercase, such as `{shift+enter}`. Sequences that stand for a key pass the correct
 `keyCode`, `key`, and `which` codes to the events `.type()` fires. `{moveToEnd}`,
 `{moveToStart}`, and `{selectAll}` move the cursor or selection without firing
 keyboard events.
@@ -560,8 +561,10 @@ As in a real browser, preventing `mousedown` on a form field stops the click
 Cypress issues from bringing the field into focus. What `.type()` does next
 depends on what else is in focus:
 
-- When nothing else is in focus, `.type()` fails with an error saying it targeted
-  a disabled element, even though the element isn't disabled.
+- When nothing else is in focus, `.type()` fails. For a text input or textarea,
+  the error says `.type()` targeted a disabled element, even though the element
+  isn't disabled. For other elements, such as a `<select>`, the error says
+  `.type()` requires a valid typeable element.
 - When another element is in focus, Cypress types into that element instead.
 
 To type into the field, bring the field into focus first with
@@ -676,15 +679,17 @@ cy.get('#password').type('password123{enter}')
 ```
 
 What happens depends on the form's "submit" button, which is the first
-`input[type=submit]` or `button` in the form, skipping any `button` with a `type` of
-`button` or `reset`:
+`input[type=submit]` or `button` that belongs to the form, skipping any `button`
+with a `type` of `button` or `reset`. A button belongs to the form when the button
+is inside the form, or outside the form with a `form` attribute set to the form's
+`id`.
 
-| Form                                                                               | Result of `{enter}`                                                   |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Has a "submit" button                                                              | Fires a synthetic `click` event on the button, which submits the form |
-| Has a disabled "submit" button                                                     | Does not submit the form                                              |
-| Has no "submit" button and one input that allows implicit submission, such as text | Submits the form without a `click` event                              |
-| Has no "submit" button and multiple inputs that allow implicit submission          | Does not submit the form                                              |
+| Form                                                                               | Result of `{enter}`                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Has a "submit" button                                                              | Fires a synthetic `click` event on the button, which submits the form (in WebKit, the browser submits the form from the Enter keypress instead) |
+| Has a disabled "submit" button                                                     | Does not submit the form                                                                                                                        |
+| Has no "submit" button and one input that allows implicit submission, such as text | Submits the form without a `click` event                                                                                                        |
+| Has no "submit" button and multiple inputs that allow implicit submission          | Does not submit the form                                                                                                                        |
 
 If a listener calls `preventDefault()` on the form's `submit` event, the form is not
 submitted.
