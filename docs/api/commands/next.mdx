@@ -12,6 +12,10 @@ slug: /api/commands/next
 Get the immediately following sibling of each DOM element within a set of DOM
 elements.
 
+`.next()` looks one element ahead, as opposed to
+[`.nextAll()`](/api/commands/nextall), which yields every following sibling, and
+[`.nextUntil()`](/api/commands/nextuntil), which stops at an element you name.
+
 :::info
 
 The querying behavior of this command matches exactly how
@@ -34,23 +38,23 @@ The querying behavior of this command matches exactly how
 
 ```javascript
 cy.get('nav a:first').next() // Yield the element right after the first link in nav
-cy.get('nav a:first').next('.menu-item') // Yield that element only if it has class '.menu-item'
+cy.get('nav a:first').next('.menu-item') // Yield that element only if it has class 'menu-item'
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
 
 ```javascript
 cy.next() // Errors, cannot be chained off 'cy'
-cy.getCookies().next() // Errors, 'getCookies' does not yield DOM element
+cy.getCookies().next() // Errors, 'getCookies' does not yield a DOM element
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector used to filter matching DOM elements. The selector is tested against
-the immediately following sibling only, so `.next()` doesn't skip ahead to a later
-sibling that matches.
+A selector the next sibling must match to be yielded. The selector is tested
+against the immediately following sibling only, so `.next()` doesn't skip ahead
+to a later sibling that matches.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -58,7 +62,7 @@ Pass in an options object to change the default behavior of `.next()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.next()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
@@ -130,7 +134,7 @@ cy.get('dt').next().should('have.length', 3)
 
 ### Selector
 
-#### Find the very next sibling of each li. Keep only the ones with a class `selected`
+#### Keep the next sibling only when it matches a selector
 
 ```html title="index.html"
 <ul>
@@ -302,8 +306,7 @@ The commands above display in the Command Log as:
   alt="Command Log where next is listed with no selector after get .left-nav and find li.active"
 />
 
-When clicking on the `next` command within the command log, the console outputs
-the following:
+Click `next` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/next/elements-next-command-applied-to.png"
