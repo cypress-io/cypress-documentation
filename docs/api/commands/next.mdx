@@ -72,7 +72,7 @@ Pass in an options object to change the default behavior of `.next()`.
 
 #### Find the element next to `.second`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li class="second">oranges</li>
@@ -80,37 +80,59 @@ Pass in an options object to change the default behavior of `.next()`.
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li>bananas</li>
 cy.get('.second').next()
 ```
 
-#### Testing a datalist
+#### Read the table cell next to a label cell
 
-```html
-<input list="fruit" />
-<datalist id="fruit">
-  <option>Apple</option>
-  <option>Banana</option>
-  <option>Cantaloupe</option>
-</datalist>
+In a table of labels and values, find the label cell by its text, then use
+`.next()` to reach the value beside it.
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>Subtotal</td>
+    <td>$38.00</td>
+  </tr>
+  <tr>
+    <td>Total</td>
+    <td>$42.00</td>
+  </tr>
+</table>
 ```
 
-```javascript
-cy.get('#fruit option')
-  .first()
-  .should('have.text', 'Apple')
-  .next()
-  .should('have.text', 'Banana')
-  .next()
-  .should('have.text', 'Cantaloupe')
+```javascript title="spec.cy.js"
+cy.contains('td', 'Total').next().should('have.text', '$42.00')
+```
+
+#### Get the next sibling of every element in a set
+
+When the subject holds several elements, `.next()` yields the next sibling of
+each one, in a single result.
+
+```html title="index.html"
+<dl>
+  <dt>Plan</dt>
+  <dd>Team</dd>
+  <dt>Seats</dt>
+  <dd>10</dd>
+  <dt>Status</dt>
+  <dd>Active</dd>
+</dl>
+```
+
+```javascript title="spec.cy.js"
+// yields [<dd>Team</dd>, <dd>10</dd>, <dd>Active</dd>]
+cy.get('dt').next().should('have.length', 3)
 ```
 
 ### Selector
 
 #### Find the very next sibling of each li. Keep only the ones with a class `selected`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li>oranges</li>
@@ -119,7 +141,7 @@ cy.get('#fruit option')
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li class="selected">pineapples</li>
 cy.get('li').next('.selected')
 ```
@@ -131,7 +153,7 @@ To search every following sibling instead of only the adjacent one, use
 example, `.next('.selected')` finds nothing when called on the first `<li>`,
 because the element right after `apples` is `oranges`.
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li class="selected">pineapples</li>
 cy.get('li').first().nextAll('.selected')
 ```
@@ -143,7 +165,7 @@ cy.get('li').first().nextAll('.selected')
 When no sibling follows the subject, `.next()` yields an empty result, so
 `.should('not.exist')` passes.
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li>oranges</li>
@@ -151,12 +173,88 @@ When no sibling follows the subject, `.next()` yields an empty result, so
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // passes because nothing follows bananas
 cy.contains('li', 'bananas').next().should('not.exist')
 ```
 
+#### Check a validation message next to a form field
+
+`.next()` retries along with the assertion that follows it, so the test waits
+for the app to add the error message after the field, and later waits for the
+app to remove it.
+
+```html title="index.html"
+<form>
+  <input id="email" type="email" />
+  <button type="submit">Sign up</button>
+</form>
+<script>
+  const form = document.querySelector('form')
+  const email = document.querySelector('#email')
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    if (!email.value && !email.nextElementSibling.matches('.error')) {
+      email.insertAdjacentHTML(
+        'afterend',
+        '<span class="error">Email is required</span>'
+      )
+    }
+  })
+
+  email.addEventListener('input', () => {
+    form.querySelector('.error')?.remove()
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Sign up').click()
+cy.get('#email').next('.error').should('contain', 'Email is required')
+cy.get('#email').type('jane@cypress.io')
+cy.get('#email').next('.error').should('not.exist')
+```
+
+#### Open an accordion and check that its panel shows
+
+An accordion often places each panel right after the header that toggles it.
+Click the header, then use `.next()` to reach its panel.
+
+```html title="index.html"
+<button class="accordion">Shipping details</button>
+<div class="panel" hidden>Ships in 2 to 3 business days.</div>
+<script>
+  document.querySelector('.accordion').addEventListener('click', (event) => {
+    event.target.nextElementSibling.hidden = false
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Shipping details').click()
+cy.contains('button', 'Shipping details').next('.panel').should('be.visible')
+```
+
 ## Notes
+
+### Text and comment nodes skipped by `.next()`
+
+`.next()` yields elements only and skips any text or comments between two
+elements, such as a `|` separator in a nav.
+
+```html title="index.html"
+<nav>
+  <a href="/">Home</a> |
+  <!-- docs link -->
+  <a href="/docs">Docs</a>
+</nav>
+```
+
+```javascript title="spec.cy.js"
+// yields <a href="/docs">Docs</a>
+cy.contains('a', 'Home').next()
+```
 
 ### Shadow DOM boundaries and `.next()`
 
