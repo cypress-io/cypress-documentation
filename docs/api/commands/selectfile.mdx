@@ -1,6 +1,6 @@
 ---
 title: 'cy.selectFile()'
-description: Select a file or files in an HTML5 input element or simulate dragging a file or files into the browser in Cypress.
+description: Test file uploads in Cypress by selecting files in a file input or dragging and dropping them onto an element.
 sidebar_label: selectFile
 slug: /api/commands/selectfile
 ---
@@ -9,9 +9,10 @@ slug: /api/commands/selectfile
 
 # selectFile
 
-Selects a file or files in an HTML5 input element or simulates dragging a file
-or files into the browser. Use `.selectFile()` to test upload forms and drop
-zones without opening the operating system's file picker.
+Selects one or more files in a file input, or drags and drops them onto an
+element. Use `.selectFile()` to test upload forms and drop zones: Cypress can't
+control the operating system's file picker, so `.selectFile()` attaches the
+files directly.
 
 ## Syntax
 
