@@ -1,6 +1,6 @@
 ---
 title: 'cy.title()'
-description: Get the document.title property of the page that is currently active in Cypress.
+description: Get the document.title of the page under test in Cypress as a string.
 sidebar_label: title
 slug: /api/commands/title
 ---
@@ -9,7 +9,7 @@ slug: /api/commands/title
 
 # title
 
-Get the `document.title` property of the page that is currently active.
+Get the `document.title` of the page under test as a string.
 
 ## Syntax
 
@@ -35,7 +35,13 @@ cy.get('button').title() // Ignores the button, yields the page's title
 
 Cypress enqueues commands and runs them later, so `cy.title()` never returns the
 title directly. To work with the string, read it in a
-[`.then()`](/api/commands/then) callback.
+[`.then()`](/api/commands/then) callback:
+
+```javascript
+cy.title().then((title) => {
+  // title is the document's title as a string
+})
+```
 
 To check an element's `title` attribute, assert on the attribute instead:
 
@@ -51,7 +57,7 @@ Pass in an options object to change the default behavior of `cy.title()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.title()` to resolve before [timing out](#Timeouts)             |
 
 <HeaderYields />
@@ -70,7 +76,7 @@ Pass in an options object to change the default behavior of `cy.title()`.
 cy.title().should('eq', 'My Awesome Application')
 ```
 
-### Navigation
+### Page titles and navigation
 
 #### Wait for the title after client-side navigation
 
@@ -82,7 +88,7 @@ cy.contains('a', 'Settings').click()
 cy.title().should('eq', 'Settings | My Awesome Application')
 ```
 
-#### Assert that the title changed
+#### Assert that the page title changed after an action
 
 When you don't know the new title in advance, save the title before the action,
 then compare against it afterward.
@@ -93,6 +99,9 @@ cy.title().then((initialTitle) => {
   cy.title().should('not.eq', initialTitle)
 })
 ```
+
+`not.eq` passes on any different title, including a temporary one such as
+"Loading…". When you know the new title, assert on it directly.
 
 #### Check that each page has its own title
 
@@ -115,7 +124,7 @@ Object.entries(pages).forEach(([path, title]) => {
 })
 ```
 
-### Dynamic titles
+### Page titles with changing values
 
 #### Match a title that contains a changing value
 
@@ -150,8 +159,8 @@ cy.title().should('include', 'Kitchen Sink')
 
 <HeaderAssertions />
 
-- `cy.title()` automatically [retries](/app/core-concepts/retry-ability)
-  until all chained assertions have passed.
+- `cy.title()` [retries](/app/core-concepts/retry-ability) until all chained
+  assertions pass.
 - Without a chained assertion, `cy.title()` yields the title the page has when
   the command runs. To wait for a title that your application sets later, add an
   assertion.
@@ -175,8 +184,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing the title command and a passing assertion that New User includes New User"
 />
 
-When clicking on `title` within the Command Log, the console outputs the
-following:
+Click `title` in the Command Log to print the following to the console:
 
 <DocsImage
   src="/img/api/title/see-the-string-yielded-in-the-console.png"
