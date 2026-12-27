@@ -10,9 +10,8 @@ slug: /api/commands/selectfile
 # selectFile
 
 Selects one or more files in a file input, or drags and drops them onto an
-element. Use `.selectFile()` to test upload forms and drop zones: Cypress can't
-control the operating system's file picker, so `.selectFile()` attaches the
-files directly.
+element. Use `.selectFile()` to test upload forms and drop zones by attaching
+files directly to the page.
 
 ## Syntax
 
@@ -77,12 +76,12 @@ Either a single file, or an array of files. A file can be:
 
 If you provide an object, it can have the following properties.
 
-| Option         | Description                                                                                                                                                                                                                                                                                        |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contents`     | The contents of the file. The contents can be a string shorthand as described above, a `TypedArray` instance containing binary data (such as a `Cypress.Buffer` instance), or a non-TypedArray object, which Cypress converts into a string with `JSON.stringify()` and encodes as `utf8`.         |
-| `fileName`     | The name of the file. If `contents` is a path on disk or an alias from `cy.readFile()` or `cy.fixture()`, `fileName` defaults to the actual filename. In any other case, including when another command such as `.then()` or `.its()` runs before `.as()`, `fileName` defaults to an empty string. |
-| `lastModified` | The file's last modified timestamp, in milliseconds elapsed since the UNIX epoch, such as the value [`Date.prototype.getTime()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getTime) returns. `lastModified` defaults to `Date.now()`.                  |
-| `mimeType`     | The [MIME type](https://developer.mozilla.org/en-US/docs/Web/API/File/type) of the file. If omitted, Cypress infers it from the extension of `fileName`, using the [`mime`](https://github.com/broofa/mime) package. If Cypress cannot infer one, it defaults to an empty string.                  |
+| Option         | Description                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contents`     | The contents of the file. The contents can be a string shorthand as described above, a `TypedArray` instance containing binary data (such as a `Cypress.Buffer` instance), or a non-TypedArray object, which Cypress converts into a string with `JSON.stringify()` and encodes as `utf8`.             |
+| `fileName`     | The name of the file. If `contents` is a path on disk or an alias from `cy.readFile()` or `cy.fixture()`, `fileName` defaults to the actual filename. In any other case, including when another command such as `.then()` or `.its()` runs before `.as()`, `fileName` defaults to an empty string.     |
+| `lastModified` | The file's last modified timestamp, in milliseconds elapsed since the UNIX epoch, such as the value [`Date.prototype.getTime()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getTime) returns. `lastModified` defaults to `Date.now()`.                      |
+| `mimeType`     | The [MIME type](https://developer.mozilla.org/en-US/docs/Web/API/File/type) of the file. If omitted, Cypress infers it from the extension of `fileName`, using the [`mime`](https://github.com/broofa/mime) package. For an extension with no known MIME type, `mimeType` defaults to an empty string. |
 
 <Icon name="angle-right" /> **options _(Object)_**
 
