@@ -36,7 +36,7 @@ cy.get('.shadow-host').shadow()
 cy.shadow() // Errors, cannot be chained off 'cy'
 cy.task('log', 'hello').shadow() // Errors, 'task' does not yield DOM element
 cy.get('.not-a-shadow-host').shadow() // Errors, subject must host a shadow root
-cy.get('video').shadow() // Errors, the browser's own shadow roots are closed
+cy.get('video').shadow() // Errors, the browser's own shadow roots are out of reach
 ```
 
 ### Arguments
@@ -142,7 +142,9 @@ shadow roots, but they differ in how much they search:
   several components contain a similar button.
 - Use `includeShadowDom: true` to search the regular DOM and every open shadow
   root together, however deeply nested. `cy.get()` searches the whole page, and
-  `.find()` searches within its subject.
+  `.find()` searches within its subject. To apply the option to every query,
+  set the
+  [`includeShadowDom` configuration option](/app/references/configuration#Global).
 
 ```html title="index.html"
 <button>Search</button>
@@ -168,9 +170,7 @@ first, so avoid relying on position with [`.first()`](/api/commands/first) or
 
 A single selector can't cross a shadow boundary, even with
 `includeShadowDom: true`. `cy.get('checkout-panel button')` doesn't match the
-`"Checkout"` button, so select the host first, as the `.shadow()` query does. To
-search shadow roots in every query, set the
-[`includeShadowDom` configuration option](/app/references/configuration#Global).
+`"Checkout"` button, so select the host first, as the `.shadow()` query does.
 
 ### Find slotted content from the host element
 
@@ -231,9 +231,8 @@ Find an element inside the shadow root and assert on that element, as in
 `.shadow()` already fails when it finds no shadow root, so you don't need to
 assert that the root exists.
 
-Assertions such as `exist`, `have.length`, and `contain` check for elements, and a
-shadow root isn't an element. Chained directly off `.shadow()`, those assertions
-fail even when `.shadow()` finds a root.
+Chained directly off `.shadow()`, the `exist`, `have.length`, and `contain`
+assertions fail even when `.shadow()` finds a root.
 
 :::caution
 
@@ -342,9 +341,9 @@ exposes on its host element, such as its attributes, properties, and events.
 
 <HeaderRequirements />
 
-- `.shadow()` requires being chained off a command that yields DOM element(s), at
-  least one of which hosts an open shadow root directly. `.shadow()` can't traverse
-  [closed or user-agent shadow roots](#Closed-and-user-agent-shadow-roots-in-shadow).
+- `.shadow()` requires being chained off a command that yields DOM element(s),
+  at least one of which hosts an open shadow root directly. `.shadow()` can't
+  traverse [closed or user-agent shadow roots](#Closed-and-user-agent-shadow-roots-in-shadow).
 
 <HeaderAssertions />
 
@@ -360,8 +359,8 @@ exposes on its host element, such as its attributes, properties, and events.
 
 - `.shadow()` can time out waiting for the element(s) to
   [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
-- `.shadow()` can time out waiting for at least one of the element(s) to host an open shadow
-  root.
+- `.shadow()` can time out waiting for at least one of the element(s) to host an
+  open shadow root.
 - `.shadow()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
@@ -379,8 +378,8 @@ The commands above display in the Command Log as:
   alt="Command Log showing shadow chained after get .shadow-host"
 />
 
-When clicking on the `shadow` command within the command log, the console
-outputs the following:
+Click the `shadow` command in the Command Log to print the following to the
+console:
 
 <DocsImage
   src="/img/api/shadow/shadow-in-console.png"
