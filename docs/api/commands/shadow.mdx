@@ -136,12 +136,13 @@ cy.get('login-form')
 ### Choose between `.shadow()` and `includeShadowDom`
 
 `.shadow()` and the `includeShadowDom` option both reach elements inside open
-shadow roots, but they search different parts of the page:
+shadow roots, but they differ in how much they search:
 
 - Use `.shadow()` to search the shadow root of one component, such as when
   several components contain a similar button.
-- Use `includeShadowDom: true` to search the whole page, including every open
-  shadow root, however deeply nested.
+- Use `includeShadowDom: true` to search the regular DOM and every open shadow
+  root together, however deeply nested. `cy.get()` searches the whole page, and
+  `.find()` searches within its subject.
 
 ```html title="index.html"
 <button>Search</button>
