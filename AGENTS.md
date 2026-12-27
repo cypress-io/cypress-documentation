@@ -201,6 +201,12 @@ Each rule is a hard convention. See the linked section for the how and why.
     an assertion on the UI, which retries, or `cy.wait('@alias')` on a request
     from `cy.intercept()`. The one exception is a short pause between polls of
     an endpoint that has nothing else to wait on, such as a job status.
+  - Keep passwords out of examples unless signing in is what the example is
+    about. Fill a form with other data, such as a name or an address. When an
+    example does type a password, read it with `cy.env()` and type it with
+    `{ log: false }`, so the value appears in neither the spec nor the
+    Command Log. Don't assert on the password's value either, since the
+    assertion logs it. Never write a password as a literal string.
 
 - Every host an example runs against is `cypress.io` or a subdomain, as if
   Cypress only runs code it controls. When it should run as written, use a

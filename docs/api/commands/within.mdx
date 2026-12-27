@@ -109,8 +109,8 @@ cy.get('#wrap-inside-within')
 ```html
 <form>
   <input name="email" type="email" />
-  <input name="password" type="password" />
-  <button type="submit">Login</button>
+  <input name="subject" />
+  <button type="submit">Send</button>
 </form>
 ```
 
@@ -122,7 +122,7 @@ cy.get('form').within(($form) => {
   // cy.get() will only search for elements within form,
   // not within the entire document
   cy.get('input[name="email"]').type('john.doe@email.com')
-  cy.get('input[name="password"]').type('password')
+  cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
 })
 ```
@@ -170,8 +170,8 @@ which you can query elements that live outside the `.within()` context.
   <input id="name" type="text" />
   <form>
     <input name="email" type="email" />
-    <input name="password" type="password" />
-    <button type="submit">Login</button>
+    <input name="subject" />
+    <button type="submit">Send</button>
   </form>
 </section>
 ```
@@ -183,7 +183,7 @@ cy.get('form').within(($form) => {
   cy.root().closest('.example').find('#name').type('Joe')
   // continue using the .within context
   cy.get('input[name="email"]').type('john.doe@email.com')
-  cy.get('input[name="password"]').type('password')
+  cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
 })
 ```
