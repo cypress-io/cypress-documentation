@@ -73,4 +73,6 @@ Newest version first, each version linking its changelog anchor:
 ```
 
 Add a row whenever a release changes documented behavior, and add the matching
-changelog entry in the same PR (see `docs/app/releases/AGENTS.md`).
+changelog entry in the same PR (see `docs/app/releases/AGENTS.md`). Never add a
+row for a bug or regression fix: it restores intended behavior rather than
+changing it, so it belongs only in the changelog.
