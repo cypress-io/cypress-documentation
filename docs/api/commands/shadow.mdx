@@ -117,21 +117,21 @@ inside the same shadow root. Each `cy.get()` in the callback searches only that
 shadow root, so you don't repeat `.shadow()` for every field.
 
 ```html title="index.html"
-<login-form>
+<address-form>
   <template shadowrootmode="open">
-    <input name="email" type="email" />
-    <input name="password" type="password" />
-    <button>Log in</button>
+    <input name="street" />
+    <input name="city" />
+    <button>Save address</button>
   </template>
-</login-form>
+</address-form>
 ```
 
 ```javascript title="spec.cy.js"
-cy.get('login-form')
+cy.get('address-form')
   .shadow()
   .within(() => {
-    cy.get('[name="email"]').type('jane@cypress.io')
-    cy.get('[name="password"]').type('password123')
+    cy.get('[name="street"]').type('123 Main St')
+    cy.get('[name="city"]').type('Atlanta')
     cy.get('button').click()
   })
 ```
