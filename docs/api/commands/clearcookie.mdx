@@ -55,7 +55,7 @@ Pass in an options object to change the default behavior of `cy.clearCookie()`.
 | Option    | Default                                                     | Description                                                                         |
 | --------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `domain`  | Hostname of the application under test                      | Clears the cookie from the specified domain                                         |
-| `log`     | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`responseTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.clearCookie()` to resolve before [timing out](#Timeouts)       |
 
 <HeaderYields />
@@ -185,7 +185,7 @@ that name was found or removed.
 
 <HeaderRequirements />
 
-- `cy.clearCookie()` requires being chained off of `cy`.
+- `cy.clearCookie()` must be chained off `cy`.
 
 <HeaderAssertions />
 

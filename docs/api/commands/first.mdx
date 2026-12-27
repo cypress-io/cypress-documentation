@@ -48,7 +48,7 @@ Pass in an options object to change the default behavior of `.first()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.first()` to resolve before [timing out](#Timeouts)               |
 
 <HeaderYields />
@@ -165,7 +165,7 @@ cy.get('li').filter('.active').first()
 
 <HeaderRequirements />
 
-- `.first()` requires being chained off a command that yields DOM element(s) or
+- `.first()` must be chained off a command that yields DOM element(s) or
   a document.
 
 <HeaderAssertions />

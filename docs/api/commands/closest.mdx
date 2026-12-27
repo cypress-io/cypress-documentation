@@ -58,12 +58,12 @@ Pass in an options object to change the default behavior of `.closest()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.closest()` to resolve before [timing out](#Timeouts)             |
 
 <HeaderYields />
 
-- `.closest()` yields the new DOM element(s) it found. When the subject holds
+- `.closest()` yields the DOM element(s) it found. When the subject holds
   more than one element, it yields the closest match for each one, with
   duplicates removed.
 - `.closest()` is a query, and it is _safe_ to chain further commands.
@@ -206,7 +206,7 @@ cy.get('payment-panel')
 
 <HeaderRequirements />
 
-- `.closest()` requires being chained off a command that yields DOM element(s)
+- `.closest()` must be chained off a command that yields DOM element(s)
   or a document.
 
 <HeaderAssertions />
@@ -238,8 +238,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing a get entry for li.active followed by a closest entry for .nav"
 />
 
-When clicking on the `closest` command within the command log, the console
-outputs the following:
+Click `closest` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/closest/closest-console-logs-elements-found.png"

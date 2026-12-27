@@ -54,12 +54,12 @@ Pass in an options object to change the default behavior of `.prevAll()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.prevAll()` to resolve before [timing out](#Timeouts)             |
 
 <HeaderYields />
 
-- `.prevAll()` yields the new DOM element(s) it found.
+- `.prevAll()` yields the DOM element(s) it found.
 - `.prevAll()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -106,7 +106,7 @@ cy.get('li').prevAll('.selected')
 
 <HeaderRequirements />
 
-- `.prevAll()` requires being chained off a command that yields DOM element(s).
+- `.prevAll()` must be chained off a command that yields DOM element(s).
 - `.prevAll()` also accepts a document as its subject, but a document has no
   siblings, so `cy.document().prevAll()` finds nothing and times out.
 
@@ -139,8 +139,7 @@ The commands above display in the Command Log as:
   alt="Command Log prevAll"
 />
 
-When clicking on `prevAll` within the command log, the console outputs the
-following:
+Click `prevAll` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/prevall/console-log-all-previous-elements-traversed.png"

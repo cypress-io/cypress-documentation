@@ -302,7 +302,7 @@ cy.location('pathname').should('eq', '/users')
 
 <HeaderRequirements />
 
-- `cy.location()` requires being chained off of `cy`.
+- `cy.location()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -332,8 +332,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing a location command followed by an assertion that the href includes commands/querying"
 />
 
-When clicking on `location` within the Command Log, the console outputs the
-following:
+Click `location` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/location/location-object-in-console-log.png"

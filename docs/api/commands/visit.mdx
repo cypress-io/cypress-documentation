@@ -502,7 +502,7 @@ cy.visit('https://auth.example.com/login')
 
 <HeaderRequirements />
 
-- `cy.visit()` requires being chained off of `cy`.
+- `cy.visit()` must be chained off `cy`.
 - `cy.visit()` requires the response to be `content-type: text/html` or
   `application/xhtml+xml`. When the response has no `content-type` header,
   Cypress checks whether the body is HTML.

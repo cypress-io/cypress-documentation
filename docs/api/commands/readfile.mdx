@@ -311,7 +311,7 @@ or [`cy.task()`](/api/commands/task) instead of either one, see
 
 <HeaderRequirements />
 
-- `cy.readFile()` requires being chained off of `cy`.
+- `cy.readFile()` must be chained off `cy`.
 - `cy.readFile()` requires the file to exist, unless you assert that it does
   not with `.should('not.exist')`.
 - `cy.readFile()` requires the file be successfully read from disk.

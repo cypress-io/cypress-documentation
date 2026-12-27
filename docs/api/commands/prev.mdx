@@ -54,12 +54,12 @@ Pass in an options object to change the default behavior of `.prev()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.prev()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
 
-- `.prev()` yields the new DOM element(s) it found.
+- `.prev()` yields the DOM element(s) it found.
 - `.prev()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -106,7 +106,7 @@ cy.get('li').prev('.active')
 
 <HeaderRequirements />
 
-- `.prev()` requires being chained off a command that yields DOM element(s).
+- `.prev()` must be chained off a command that yields DOM element(s).
 - `.prev()` also accepts a document as its subject, but a document has no
   siblings, so `cy.document().prev()` finds nothing and times out.
 
@@ -139,8 +139,7 @@ The commands above display in the Command Log as:
   alt="Command Log prev"
 />
 
-When clicking on `prev` within the command log, the console outputs the
-following:
+Click `prev` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/prev/previous-element-in-console-log.png"

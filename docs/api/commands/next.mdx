@@ -67,7 +67,7 @@ Pass in an options object to change the default behavior of `.next()`.
 
 <HeaderYields />
 
-- `.next()` yields the new DOM element(s) it found.
+- `.next()` yields the DOM element(s) it found.
 - `.next()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -273,7 +273,7 @@ enabled.
 
 <HeaderRequirements />
 
-- `.next()` requires being chained off a command that yields DOM element(s).
+- `.next()` must be chained off a command that yields DOM element(s).
 - `.next()` also accepts a document as its subject, but a document has no
   siblings, so `cy.document().next()` finds nothing and times out.
 

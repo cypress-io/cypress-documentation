@@ -37,7 +37,7 @@ Pass in an options object to change the default behavior of `.root()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.root()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -76,7 +76,7 @@ cy.get('form').within(($form) => {
 
 <HeaderRequirements />
 
-- `cy.root()` requires being chained off of `cy`.
+- `cy.root()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -106,8 +106,7 @@ The commands above display in the Command Log as:
   alt="Command Log root"
 />
 
-When clicking on the `root` command within the command log, the console outputs
-the following:
+Click `root` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/root/console-log-root-which-is-usually-the-main-document.png"

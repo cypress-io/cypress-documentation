@@ -57,12 +57,12 @@ Pass in an options object to change the default behavior of `.parent()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.parent()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
 
-- `.parent()` yields the new DOM element(s) it found.
+- `.parent()` yields the DOM element(s) it found.
 - `.parent()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -117,7 +117,7 @@ cy.get('li').parent('.sub-nav')
 
 <HeaderRequirements />
 
-- `.parent()` requires being chained off a command that yields DOM element(s) or
+- `.parent()` must be chained off a command that yields DOM element(s) or
   a document.
 
 <HeaderAssertions />
@@ -149,8 +149,7 @@ The commands above display in the Command Log as:
   alt="Command Log parent"
 />
 
-When clicking on the `parent` command within the command log, the console
-outputs the following:
+Click `parent` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/parent/parent-command-found-elements-for-console-log.png"

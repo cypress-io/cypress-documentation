@@ -72,7 +72,7 @@ Pass in an options object to change the default behavior of `cy.request()`.
 
 | Option                     | Default                                                     | Description                                                                                                                                                                                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `log`                      | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                                                                                  |
+| `log`                      | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                                                                                  |
 | `url`                      | `null`                                                      | The URL to make the request to                                                                                                                                                                                                                                                                       |
 | `method`                   | `GET`                                                       | The HTTP method to use in the request                                                                                                                                                                                                                                                                |
 | `auth`                     | `null`                                                      | Adds an `Authorization` header for [HTTP Basic Authentication](#Authenticate-with-HTTP-Basic-or-a-bearer-token), or a bearer token with `bearer`                                                                                                                                                     |
@@ -694,7 +694,7 @@ cy.request({ method: 'POST', url: '/api/users', body: formData }).then(
 
 <HeaderRequirements />
 
-- `cy.request()` requires being chained off of `cy`.
+- `cy.request()` must be chained off `cy`.
 - `cy.request()` requires that the server sends a response.
 - `cy.request()` requires that the response status code be `2xx` or `3xx` when
   `failOnStatusCode` is `true`.

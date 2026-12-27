@@ -43,12 +43,12 @@ Pass in an options object to change the default behavior of `.shadow()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.get()` to resolve before [timing out](#Timeouts)               |
 
 <HeaderYields />
 
-- `.shadow()` yields the new DOM element(s) it found.
+- `.shadow()` yields the DOM element(s) it found.
 - `.shadow()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -127,7 +127,7 @@ exposes on its host element, such as its attributes, properties, and events.
 
 <HeaderRequirements />
 
-- `.shadow()` requires being chained off a command that yields a DOM element
+- `.shadow()` must be chained off a command that yields a DOM element
   that hosts an open shadow root directly. `.shadow()` can't traverse
   [closed or user-agent shadow roots](#Closed-and-user-agent-shadow-roots-in-shadow).
 
@@ -175,8 +175,7 @@ The commands above display in the Command Log as:
   alt="Command Log shadow"
 />
 
-When clicking on the `shadow` command within the command log, the console
-outputs the following:
+Click `shadow` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/shadow/shadow-in-console.png"

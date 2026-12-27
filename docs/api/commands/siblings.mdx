@@ -48,12 +48,12 @@ Pass in an options object to change the default behavior of `.siblings()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.siblings()` to resolve before [timing out](#Timeouts)            |
 
 <HeaderYields />
 
-- `.siblings()` yields the new DOM element(s) it found.
+- `.siblings()` yields the DOM element(s) it found.
 - `.siblings()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -89,7 +89,7 @@ cy.get('li').siblings('.active')
 
 <HeaderRequirements />
 
-- `.siblings()` requires being chained off a command that yields DOM element(s).
+- `.siblings()` must be chained off a command that yields DOM element(s).
 - `.siblings()` also accepts a document as its subject, but a document has no
   siblings, so `cy.document().siblings()` finds nothing and times out.
 
@@ -122,8 +122,7 @@ The commands above display in the Command Log as:
   alt="Command Log siblings"
 />
 
-When clicking on `siblings` within the command log, the console outputs the
-following:
+Click `siblings` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/siblings/console-log-of-sibling-elements.png"

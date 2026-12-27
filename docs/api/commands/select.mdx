@@ -56,7 +56,7 @@ Pass in an options object to change the default behavior of `.select()`.
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `force`   | `false`                                                           | Forces the action, disables [waiting for actionability](#Assertions)                |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.select()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -266,7 +266,7 @@ yield `null` after forcing one.
 
 <HeaderRequirements />
 
-- `.select()` requires being chained off a command that yields DOM element(s).
+- `.select()` must be chained off a command that yields DOM element(s).
 - `.select()` requires the element to be a `select`.
 
 <HeaderAssertions />
@@ -297,8 +297,7 @@ The commands above display in the Command Log as:
   alt="Command Log select"
 />
 
-When clicking on `select` within the command log, the console outputs the
-following:
+Click `select` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/select/console-log-for-select-shows-option-and-any-events-caused-from-clicking.png"

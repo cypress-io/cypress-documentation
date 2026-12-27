@@ -39,7 +39,7 @@ reload without cache.
 
 | Option    | Default                                                     | Description                                                                                                                                                                                        |
 | --------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `log`     | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                |
+| `log`     | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                |
 | `timeout` | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.reload()` to resolve before [timing out](#Timeouts) Note: Network requests are limited by the underlying operating system, and may still time out if this value is increased. |
 
 <HeaderYields />
@@ -75,7 +75,7 @@ cy.reload(true)
 
 <HeaderRequirements />
 
-- `cy.reload()` requires being chained off of `cy`.
+- `cy.reload()` must be chained off `cy`.
 - `cy.reload()` requires the response to be `content-type: text/html`.
 - `cy.reload()` requires the response code to be `2xx` after following
   redirects.
@@ -105,8 +105,7 @@ The commands above display in the Command Log as:
   alt="Command Log reload"
 />
 
-When clicking on `reload` within the command log, the console outputs the
-following:
+Click `reload` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/reload/command-log-for-reload-cypress.png"

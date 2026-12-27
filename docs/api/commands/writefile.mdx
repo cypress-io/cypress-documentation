@@ -335,7 +335,7 @@ file from the [`cy.fixture()`](/api/commands/fixture) cache, so a later
 
 <HeaderRequirements />
 
-- `cy.writeFile()` requires being chained off of `cy`.
+- `cy.writeFile()` must be chained off `cy`.
 - `cy.writeFile()` must be invoked from the spec file or support file.
 - `cy.writeFile()` requires the file be successfully written to disk. Anything
   preventing this, such as OS permission issues, causes it to fail.

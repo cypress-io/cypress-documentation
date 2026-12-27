@@ -42,7 +42,7 @@ Pass in an options object to change the default behavior of `cy.go()`.
 
 | Option    | Default                                                     | Description                                                                         |
 | --------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.go()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
@@ -95,7 +95,7 @@ page load (such as hash routing) and resolves immediately.
 
 <HeaderRequirements />
 
-- `cy.go()` requires being chained off of `cy`.
+- `cy.go()` must be chained off `cy`.
 - `cy.go()` requires the response to be `content-type: text/html`.
 - `cy.go()` requires the response code to be `2xx` after following redirects.
 - `cy.go()` requires the load `load` event to eventually fire.
@@ -124,8 +124,7 @@ The commands above display in the Command Log as:
   alt="Command Log go"
 />
 
-When clicking on the `go` command within the command log, the console outputs
-the following:
+Click `go` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/go/window-is-logged-when-go-back-in-browser-history.png"
