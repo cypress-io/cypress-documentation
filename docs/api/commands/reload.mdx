@@ -74,6 +74,22 @@ cy.visit('http://localhost:3000/admin')
 cy.reload(true)
 ```
 
+### Workflows
+
+#### Check that a saved preference persists after a reload
+
+Reload the page to confirm your app saved a setting, rather than only updating
+the current page:
+
+```javascript
+cy.visit('/settings')
+cy.get('[data-cy="dark-mode"]').click()
+cy.get('html').should('have.attr', 'data-theme', 'dark')
+
+cy.reload()
+cy.get('html').should('have.attr', 'data-theme', 'dark')
+```
+
 ## Rules
 
 <HeaderRequirements />

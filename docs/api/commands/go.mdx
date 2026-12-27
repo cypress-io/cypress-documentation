@@ -58,30 +58,11 @@ Pass in an options object to change the default behavior of `cy.go()`.
 
 ### Direction
 
-#### Go back in browser's history
+#### Go back or forward one page
 
 ```javascript
-cy.go('back') // equivalent to clicking back button
-```
-
-#### Go forward in browser's history
-
-```javascript
-cy.go('forward') // equivalent to clicking forward button
-```
-
-### Number
-
-#### Go back in browser's history
-
-```javascript
-cy.go(-1) // equivalent to clicking back button
-```
-
-#### Go forward in browser's history
-
-```javascript
-cy.go(1) // equivalent to clicking forward button
+cy.go('back') // same as clicking the back button, or cy.go(-1)
+cy.go('forward') // same as clicking the forward button, or cy.go(1)
 ```
 
 #### Go back more than one page
@@ -92,6 +73,60 @@ cy.visit('https://example.cypress.io/todo')
 cy.visit('https://example.cypress.io/commands/navigation')
 cy.go(-2)
 cy.location('pathname').should('eq', '/')
+```
+
+### Workflows
+
+#### Check that filters survive going back to a list
+
+When someone opens an item from a filtered list and goes back, they expect the
+list to look the way they left it. This example checks both the URL and the
+filter button:
+
+```javascript
+cy.visit('/products')
+cy.get('[data-cy="filter-shoes"]').click()
+cy.location('search').should('include', 'category=shoes')
+cy.get('[data-cy="product"]').first().click()
+cy.location('pathname').should('match', /^\/products\/\d+$/)
+
+cy.go('back')
+cy.location('search').should('include', 'category=shoes')
+cy.get('[data-cy="filter-shoes"]').should('have.attr', 'aria-pressed', 'true')
+```
+
+#### Check that a multi-step form keeps its answers
+
+Go back to an earlier step to confirm the form still holds what was typed, then
+go forward to confirm the next step still loads:
+
+```javascript
+cy.visit('/signup')
+cy.get('[data-cy="email"]').type('jane@cypress.io')
+cy.contains('button', 'Next').click()
+cy.location('pathname').should('eq', '/signup/plan')
+
+cy.go('back')
+cy.get('[data-cy="email"]').should('have.value', 'jane@cypress.io')
+
+cy.go('forward')
+cy.location('pathname').should('eq', '/signup/plan')
+```
+
+#### Check that going back after logout stays logged out
+
+After logging out, the back button shouldn't bring a private page back. This
+example starts with a logged-in user, which you can set up with
+[`cy.session()`](/api/commands/session):
+
+```javascript
+cy.visit('/account')
+cy.contains('button', 'Log out').click()
+cy.location('pathname').should('eq', '/login')
+
+cy.go('back')
+cy.location('pathname').should('eq', '/login')
+cy.contains('Account settings').should('not.exist')
 ```
 
 ## Notes
