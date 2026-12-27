@@ -1,6 +1,6 @@
 ---
 title: 'cy.siblings()'
-description: Get sibling DOM elements in Cypress.
+description: Get all siblings of each DOM element in Cypress, before and after it, optionally filtered by a selector.
 sidebar_label: siblings
 slug: /api/commands/siblings
 ---
@@ -9,7 +9,13 @@ slug: /api/commands/siblings
 
 # siblings
 
-Get sibling DOM elements.
+Get all siblings of each DOM element in a set, both before and after it. With a
+selector, `.siblings()` yields only the siblings that match.
+
+`.siblings()` looks in both directions from each element and leaves out that
+element itself. To look only after the subject, use
+[`.nextAll()`](/api/commands/nextall). To look only before it, use
+[`.prevAll()`](/api/commands/prevall).
 
 ## Syntax
 

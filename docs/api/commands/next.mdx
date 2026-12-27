@@ -1,6 +1,6 @@
 ---
 title: 'cy.next()'
-description: Get the immediately following sibling of each DOM element within a set of DOM elements in Cypress.
+description: Get the next sibling of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: next
 slug: /api/commands/next
 ---
@@ -9,12 +9,12 @@ slug: /api/commands/next
 
 # next
 
-Get the immediately following sibling of each DOM element within a set of DOM
-elements.
+Get the next sibling of each DOM element in a set. With a selector, `.next()`
+yields the sibling only when it matches.
 
-`.next()` looks one element ahead, as opposed to
-[`.nextAll()`](/api/commands/nextall), which yields every following sibling, and
-[`.nextUntil()`](/api/commands/nextuntil), which stops at an element you name.
+`.next()` looks one element ahead. To get every following sibling, use
+[`.nextAll()`](/api/commands/nextall). To stop at an element you name, use
+[`.nextUntil()`](/api/commands/nextuntil).
 
 :::info
 

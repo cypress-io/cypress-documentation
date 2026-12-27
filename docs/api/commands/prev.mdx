@@ -1,6 +1,6 @@
 ---
 title: 'cy.prev()'
-description: Get the immediately preceding sibling of each element in a set of the elements in Cypress.
+description: Get the previous sibling of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: prev
 slug: /api/commands/prev
 ---
@@ -9,7 +9,12 @@ slug: /api/commands/prev
 
 # prev
 
-Get the immediately preceding sibling of each element in a set of the elements.
+Get the previous sibling of each DOM element in a set. With a selector,
+`.prev()` yields the sibling only when it matches.
+
+`.prev()` looks one element back. To get every preceding sibling, use
+[`.prevAll()`](/api/commands/prevall). To stop at an element you name, use
+[`.prevUntil()`](/api/commands/prevuntil).
 
 :::info
 

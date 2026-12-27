@@ -1,6 +1,6 @@
 ---
 title: 'cy.nextUntil()'
-description: Get all following siblings of each DOM element in a set of matched DOM elements up to, but not including, the element provided in Cypress.
+description: Get the following siblings of each DOM element in Cypress, up to but not including the element where they stop.
 sidebar_label: nextUntil
 slug: /api/commands/nextuntil
 ---
@@ -9,8 +9,14 @@ slug: /api/commands/nextuntil
 
 # nextUntil
 
-Get all following siblings of each DOM element in a set of matched DOM elements
-up to, but not including, the element provided.
+Get the following siblings of each DOM element in a set, up to but not
+including the element where you tell `.nextUntil()` to stop. With a filter,
+`.nextUntil()` yields only the siblings that match it. When no sibling matches
+the stopping point, `.nextUntil()` yields every following sibling.
+
+`.nextUntil()` stops at the element you name. To get only the next sibling, use
+[`.next()`](/api/commands/next). To get every following sibling, use
+[`.nextAll()`](/api/commands/nextall).
 
 :::info
 

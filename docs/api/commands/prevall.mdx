@@ -1,6 +1,6 @@
 ---
 title: 'cy.prevAll()'
-description: Get all previous siblings of each DOM element in a set of matched DOM elements in Cypress.
+description: Get all preceding siblings of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: prevAll
 slug: /api/commands/prevall
 ---
@@ -9,7 +9,12 @@ slug: /api/commands/prevall
 
 # prevAll
 
-Get all previous siblings of each DOM element in a set of matched DOM elements.
+Get all preceding siblings of each DOM element in a set. With a selector,
+`.prevAll()` yields only the siblings that match.
+
+`.prevAll()` looks at every element before the subject. To get only the
+previous sibling, use [`.prev()`](/api/commands/prev). To stop at an element you
+name, use [`.prevUntil()`](/api/commands/prevuntil).
 
 :::info
 

@@ -1,6 +1,6 @@
 ---
 title: 'cy.nextAll()'
-description: Get all following siblings of each DOM element in a set of matched DOM elements in Cypress.
+description: Get all following siblings of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: nextAll
 slug: /api/commands/nextall
 ---
@@ -9,7 +9,12 @@ slug: /api/commands/nextall
 
 # nextAll
 
-Get all following siblings of each DOM element in a set of matched DOM elements.
+Get all following siblings of each DOM element in a set. With a selector,
+`.nextAll()` yields only the siblings that match.
+
+`.nextAll()` looks at every element after the subject. To get only the next
+sibling, use [`.next()`](/api/commands/next). To stop at an element you name,
+use [`.nextUntil()`](/api/commands/nextuntil).
 
 :::info
 

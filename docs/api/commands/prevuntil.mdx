@@ -1,6 +1,6 @@
 ---
 title: 'cy.prevUntil()'
-description: Get all previous siblings of each DOM element in a set of matched DOM elements up to, but not including, the element provided in Cypress.
+description: Get the preceding siblings of each DOM element in Cypress, up to but not including the element where they stop.
 sidebar_label: prevUntil
 slug: /api/commands/prevuntil
 ---
@@ -9,8 +9,14 @@ slug: /api/commands/prevuntil
 
 # prevUntil
 
-Get all previous siblings of each DOM element in a set of matched DOM elements
-up to, but not including, the element provided.
+Get the preceding siblings of each DOM element in a set, up to but not
+including the element where you tell `.prevUntil()` to stop. With a filter,
+`.prevUntil()` yields only the siblings that match it. When no sibling matches
+the stopping point, `.prevUntil()` yields every preceding sibling.
+
+`.prevUntil()` stops at the element you name. To get only the previous sibling,
+use [`.prev()`](/api/commands/prev). To get every preceding sibling, use
+[`.prevAll()`](/api/commands/prevall).
 
 :::info
 
