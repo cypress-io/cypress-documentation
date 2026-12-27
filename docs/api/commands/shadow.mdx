@@ -166,11 +166,6 @@ cy.get('checkout-panel').shadow().find('button')
 cy.get('button', { includeShadowDom: true })
 ```
 
-With `includeShadowDom: true`, `cy.get()` can yield elements in a different order
-than they appear on the page. In this example, the `"Checkout"` button comes
-first, so avoid relying on position with [`.first()`](/api/commands/first) or
-[`.eq()`](/api/commands/eq).
-
 A single selector can't cross a shadow boundary, even with
 `includeShadowDom: true`. `cy.get('checkout-panel button')` doesn't match the
 `"Checkout"` button, so select the host first, as the `.shadow()` query does.
@@ -233,58 +228,6 @@ Find an element inside the shadow root and assert on that element, as in
 [Find and click on a button inside the shadow DOM](#Find-and-click-on-a-button-inside-the-shadow-DOM).
 `.shadow()` already fails when it finds no shadow root, so you don't need to
 assert that the root exists.
-
-Chained directly off `.shadow()`, the `exist`, `have.length`, and `contain`
-assertions fail even when `.shadow()` finds a root.
-
-:::caution
-
-`.shadow().should('not.exist')` passes whether or not the subject hosts a shadow
-root, so don't use it to check that a shadow root is absent.
-
-:::
-
-To check that an element doesn't host an open shadow root, assert on the
-element's `shadowRoot` property:
-
-```html title="index.html"
-<div class="no-shadow-root">Hello</div>
-```
-
-```javascript title="spec.cy.js"
-cy.get('.no-shadow-root').invoke('prop', 'shadowRoot').should('be.null')
-```
-
-### Click a shadow DOM element that renders slotted content
-
-To click an element that renders content through a `<slot>`, pass
-[`.click()`](/api/commands/click) a [position](/api/commands/click#Arguments) that
-the slotted content doesn't cover, such as `'top'`:
-
-```html title="index.html"
-<fancy-button>
-  <template shadowrootmode="open">
-    <button class="inner-button"><slot></slot></button>
-  </template>
-  Save
-</fancy-button>
-```
-
-```javascript title="spec.cy.js"
-cy.get('fancy-button').shadow().find('.inner-button').click('top')
-```
-
-By default, `.click()` clicks the center of an element, which is often the slotted
-content. Slotted content belongs to the host's light DOM, not to the shadow root.
-In Chromium-based browsers,
-[an open Chromium issue](https://issues.chromium.org/issues/40755138) makes the
-browser report the host or the slotted element at that point instead of the
-element in the shadow root. The result depends on the slotted content:
-
-- Slotted text: Cypress clicks the host, so a `click` listener on
-  `.inner-button` doesn't run, and `.click()` still passes.
-- A slotted element, such as `<span>Save</span>`: `.click()` fails with an error
-  that the button is being covered by another element.
 
 ### Closed and user-agent shadow roots in `.shadow()`
 
