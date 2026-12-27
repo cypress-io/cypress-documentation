@@ -62,7 +62,7 @@ Pass in an options object to change the default behavior of `cy.title()`.
 
 <HeaderYields />
 
-- `cy.title()` yields the `document.title` property of the current page as a
+- `cy.title()` yields the `document.title` property of the page under test as a
   string. When the page has no title, `cy.title()` yields an empty string.
 - `cy.title()` is a query, and it is _safe_ to chain further commands.
 
@@ -103,7 +103,7 @@ cy.title().then((initialTitle) => {
 `not.eq` passes on any different title, including a temporary one such as
 "Loading…". When you know the new title, assert on it directly.
 
-#### Check that each page has its own title
+#### Check the title on each page
 
 A unique, descriptive title helps people using screen readers, browser tabs, and
 search results tell your pages apart. Generate one test per page from a list of
@@ -155,7 +155,7 @@ cy.title().should('include', 'Kitchen Sink')
 
 In a component test, `cy.title()` yields the title from your
 [component index HTML file](/app/component-testing/component-framework-configuration#Custom-Index-File) until a
-component sets `document.title` or renders a `<title>` element.
+component sets `document.title`.
 
 A title set in one test carries over to the next test in the same spec, so an
 assertion can pass on a title that an earlier test set. When your components set
@@ -168,6 +168,9 @@ beforeEach(() => {
   })
 })
 ```
+
+The reset also clears the title from your component index HTML file, so each
+test starts with an empty title.
 
 ## Rules
 
