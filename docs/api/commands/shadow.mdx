@@ -1,6 +1,6 @@
 ---
 title: 'cy.shadow()'
-description: Traverse into the shadow DOM of an element in Cypress.
+description: Get an element's shadow root in Cypress to query the elements inside its shadow DOM.
 sidebar_label: shadow
 slug: /api/commands/shadow
 ---
@@ -9,11 +9,14 @@ slug: /api/commands/shadow
 
 # shadow
 
-Traverse into the shadow DOM of an element.
+Get the shadow root of an element, so you can query the elements inside it.
 
-By default, [`cy.get()`](/api/commands/get) and [`.find()`](/api/commands/find)
-don't search inside shadow roots. Chain `.shadow()` off the element that hosts the
-shadow root to query the elements inside it.
+[`cy.get()`](/api/commands/get), [`.find()`](/api/commands/find), and
+[`cy.contains()`](/api/commands/contains) don't search inside shadow roots unless
+you pass
+[`includeShadowDom`](#Choose-between-shadow-and-includeShadowDom). Chain
+`.shadow()` off the element that hosts the shadow root to search inside it, one
+level at a time.
 
 ## Syntax
 
@@ -365,7 +368,7 @@ exposes on its host element, such as its attributes, properties, and events.
 
 ## Command Log
 
-**_Traverse into the shadow DOM of an element_**
+**_Get the shadow root of an element_**
 
 ```javascript
 cy.get('.shadow-host').shadow()
