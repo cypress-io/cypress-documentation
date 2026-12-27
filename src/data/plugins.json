@@ -1076,7 +1076,7 @@
         {
           "name": "RenderCheck",
           "description": "Check rendered text in Cypress screenshots with local OCR, including currency and date assertions.",
-          "link": "https://github.com/ParthibanRajasekaran/text-from-image",
+          "link": "https://github.com/ParthibanRajasekaran/rendercheck",
           "keywords": ["screenshots", "ocr", "text", "visual testing"],
           "badge": "community",
           "npm": "@rendercheck/sdk"
