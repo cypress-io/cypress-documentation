@@ -81,7 +81,7 @@ cy.title().should('eq', 'My Awesome Application')
 #### Wait for the title after client-side navigation
 
 `cy.title()` retries until the assertion passes, so the test waits for your
-application to update the title without a [`cy.wait()`](/api/commands/wait).
+application to update the title.
 
 ```javascript
 cy.contains('a', 'Settings').click()
