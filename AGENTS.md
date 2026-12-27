@@ -271,6 +271,12 @@ Each rule is a hard convention. See the linked section for the how and why.
   caches and restores session state", not "allows you to cache…". The same
   goes for "lets you", "enables you to", "allows users to", "gives you the
   ability to", "provides you with", and "makes it possible to".
+- **Describe what Cypress does, not what it can't do.** "`.selectFile()`
+  attaches files directly to the page", not "Cypress can't control the file
+  picker, so `.selectFile()` attaches files directly." Name a limit only when
+  the reader needs it to act: an error they will hit, a deprecation or removal,
+  an unsupported browser or platform, or a troubleshooting or known-limitations
+  section ([details](./AGENTS_REFERENCE.md#person-and-tense)).
 - **Name the subject in every sentence.** Repeat the noun instead of pointing
   back to an earlier sentence with "it", "this", or "they" ("The agent runs
   your specs", not "It runs your specs"), so each sentence stands on its own.

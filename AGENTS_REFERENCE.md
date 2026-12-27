@@ -268,6 +268,26 @@ same change. `## See also` always stays as it is.
     "allows for" with a non-reader subject ("Separating installation allows
     for reuse of various build steps"). A plainer verb such as "supports" or
     "provides" often still reads better there.
+- **Describe what Cypress does, not what it can't do.** A sentence that opens
+  with a limit makes the reader carry the problem before reaching the feature,
+  and reads as an apology for the product. Lead with the behavior.
+  - Yes: "`.selectFile()` attaches files directly to the page."
+  - No: "Cypress can't control the operating system's file picker, so
+    `.selectFile()` attaches files directly."
+  - Yes: "For an extension with no known MIME type, `mimeType` defaults to an
+    empty string."
+  - No: "If Cypress cannot infer a MIME type, it defaults to an empty string."
+
+  Name a limit when the reader needs it to act or to avoid a mistake:
+  - An error the reader will hit, such as an Incorrect Usage example
+    (`// Errors, cannot be chained off 'cy'`).
+  - A deprecation, removal, or migration note.
+  - An unsupported browser, platform, or framework version.
+  - A troubleshooting or known-limitations section, which exists to name them.
+
+  A limit on the reader or their app rather than on Cypress ("a user can't
+  activate a hidden input directly") is fine where it explains a step.
+
 - **Name the subject in every sentence.** Readers skim, search results quote a
   single sentence, and answer engines lift one out of the page, so a sentence
   that opens with a pronoun for something named earlier loses its meaning out
@@ -440,7 +460,8 @@ page keeps its fixed skeleton ([`docs/api/AGENTS.md`](./docs/api/AGENTS.md)).
    there, and so do tables and limitations.
 4. **Are behaviors framed positively and reader-first?** The framing rule in
    [`AGENTS.md`](./AGENTS.md#rules). Watch for "you will need to" chains that
-   describe the burden instead of the step.
+   describe the burden instead of the step, and for sentences that describe a
+   feature by what Cypress can't do rather than by what it does.
 5. **Does it say what something does, not what it lets or allows?** [Person and
    tense](#person-and-tense), which also covers "you", present tense, active
    voice, and keeping body text current.
