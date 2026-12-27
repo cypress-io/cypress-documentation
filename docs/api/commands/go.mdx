@@ -32,9 +32,10 @@ cy.go('back')
 
 The direction to navigate.
 
-You can use `back` or `forward` to go one step back or forward. You could also
-navigate to a specific history position (`-1` goes back one page, `1` goes
-forward one page, etc).
+Pass `'back'` or `'forward'` to go one step back or forward, or pass a number to
+move that many steps from the current page: `-1` goes back one page, `1` goes
+forward one page, and `-2` goes back two pages. `cy.go()` throws an error when
+passed `0` or any other string, including a number in quotes such as `'-1'`.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -47,7 +48,9 @@ Pass in an options object to change the default behavior of `cy.go()`.
 
 <HeaderYields />
 
-- `cy.go()` yields the `window` object after the page finishes loading.
+- `cy.go()` yields the `window` object of the page it navigates to. If the
+  navigation loads a new page, `cy.go()` waits for that page to finish loading
+  first.
 - It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
   to chain further commands that rely on the yielded `window` after `cy.go()`.
 
@@ -81,6 +84,16 @@ cy.go(-1) // equivalent to clicking back button
 cy.go(1) // equivalent to clicking forward button
 ```
 
+#### Go back more than one page
+
+```javascript
+cy.visit('https://example.cypress.io')
+cy.visit('https://example.cypress.io/todo')
+cy.visit('https://example.cypress.io/commands/navigation')
+cy.go(-2)
+cy.location('pathname').should('eq', '/')
+```
+
 ## Notes
 
 ### Refreshing and loading the page
@@ -88,49 +101,69 @@ cy.go(1) // equivalent to clicking forward button
 If going forward or back causes a full page refresh, Cypress waits for the
 new page to load before moving on to new commands.
 
-Cypress additionally handles situations where going forward or back doesn't cause a
-page load (such as hash routing) and resolves immediately.
+If going forward or back doesn't cause a page load, such as with hash routing or
+`history.pushState()`, `cy.go()` resolves without waiting for a `load` event.
+
+### Navigating past the end of the browser's history
+
+If the browser's history has no page at the position you pass, the browser stays
+on the current page and `cy.go()` doesn't fail. Assert on the URL after
+`cy.go()` to confirm where the browser landed.
+
+Going back from the first page a test visits loads `about:blank`, the blank page
+Cypress opens before each test when
+[test isolation](/app/core-concepts/test-isolation) is enabled.
 
 ## Rules
 
 <HeaderRequirements />
 
 - `cy.go()` requires being chained off of `cy`.
-- `cy.go()` requires the response to be `content-type: text/html`.
-- `cy.go()` requires the response code to be `2xx` after following redirects.
-- `cy.go()` requires the load `load` event to eventually fire.
+- `cy.go()` requires the page's `load` event to eventually fire when the
+  navigation loads a new page.
 
 <HeaderAssertions />
 
-- `cy.go()` automatically waits for assertions you have chained to pass.
+- `cy.go()` only runs assertions you have chained once, and does not
+  [retry](/app/core-concepts/retry-ability). To retry an assertion on the page
+  you navigated to, start a new query, such as `cy.location()` or `cy.get()`.
 
 <HeaderTimeouts />
 
 - `cy.go()` can time out waiting for the page to fire its `load` event.
-- `cy.go()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
 
 **_Go back in browser's history_**
 
 ```javascript
-cy.visit('http://localhost:8000/folders').go('back')
+cy.visit('https://example.cypress.io')
+cy.visit('https://example.cypress.io/todo')
+cy.go('back')
 ```
 
 The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/go/test-showing-go-back-browser-button.png"
-  alt="Command Log go"
+  alt="Command Log showing two visits followed by the go command with the argument back"
 />
 
-When clicking on the `go` command within the command log, the console outputs
-the following:
+When you click `go` in the Command Log, the console outputs the following:
 
 <DocsImage
   src="/img/api/go/window-is-logged-when-go-back-in-browser-history.png"
-  alt="console Log go"
+  alt="DevTools console after clicking go in the Command Log, listing the command and the window object it yielded"
 />
+
+## History
+
+| Version                                    | Changes                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| [16.2.0](/app/references/changelog#16-2-0) | Fixed a regression in 15.0.0 where `cy.go()` didn't wait for the page to load, yielded `undefined`, and ignored `timeout` |
+| [15.0.0](/app/references/changelog#15-0-0) | `cy.go()` can be called on a page of any origin without [`cy.origin()`](/api/commands/origin)                             |
+| [0.15.1](/app/references/changelog#0-15-1) | Added option `timeout`, which defaults to `pageLoadTimeout`                                                               |
+| [0.13.5](/app/references/changelog#0-13-5) | `cy.go()` command added                                                                                                   |
 
 ## See also
 
