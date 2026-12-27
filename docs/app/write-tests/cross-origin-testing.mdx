@@ -409,13 +409,15 @@ cy.visit('http://localhost:8080')
 cy.get('#login').click() // click a login button, which takes us to our authentication page.
 cy.origin('cypress.io', () => {
   cy.get('#username').type('User1')
-  cy.get('#password').type('Password123')
+  cy.env(['password']).then(({ password }) => {
+    cy.get('#password').type(password, { log: false })
+  })
 
   // prompts a sign in that redirects to http://localhost:8080 with a token, cookie, or other means of acknowledgement
   cy.get('button').contains('Sign In').click()
 })
 
-cy.get('#user-name-welcome').should('equal', 'Welcome, User1!')
+cy.get('#user-name-welcome').should('have.text', 'Welcome, User1!')
 ```
 
 If for any reason you can't use `cy.origin`, programmatic authentication

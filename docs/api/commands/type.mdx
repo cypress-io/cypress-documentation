@@ -595,10 +595,10 @@ cy.press(Cypress.Keyboard.Keys.ENTER)
 
 ```javascript
 // Type text content
-cy.get('input.email').type('user@example.com')
+cy.get('input.first-name').type('Jane')
 // Navigate with keyboard
 cy.press(Cypress.Keyboard.Keys.TAB)
-cy.get('input.password').type('password123')
+cy.get('input.last-name').type('Lopez')
 // Submit with keyboard
 cy.press(Cypress.Keyboard.Keys.ENTER)
 ```
@@ -653,16 +653,16 @@ The HTML spec defines this behavior in
 For instance the following submits the form.
 
 ```html
-<form action="/login">
-  <input id="username" />
-  <input id="password" />
-  <button type="submit">Log In</button>
+<form action="/subscribe">
+  <input id="name" />
+  <input id="email" />
+  <button type="submit">Subscribe</button>
 </form>
 ```
 
 ```javascript
-cy.get('#username').type('bob@burgers.com')
-cy.get('#password').type('password123{enter}')
+cy.get('#name').type('Jane Lopez')
+cy.get('#email').type('jane@cypress.io{enter}')
 ```
 
 Because there are multiple `inputs` and one `submit` button, Cypress submits the

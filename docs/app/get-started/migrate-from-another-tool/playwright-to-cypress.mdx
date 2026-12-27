@@ -44,7 +44,7 @@ test.describe('Authorization', () => {
     // Fill form
     await page.getByLabel('Email').fill('user@email.com')
     await page.getByLabel('Confirm Email').fill('user@email.com')
-    await page.getByLabel('Password').fill('testPassword1234')
+    await page.getByLabel('Password').fill(process.env.PASSWORD!)
 
     // Submit
     await page.getByRole('button', { name: 'Create new account' }).click()
@@ -66,7 +66,9 @@ describe('Authorization', () => {
     // Fill form
     cy.get('[data-testid="email"]').type('user@email.com')
     cy.get('[data-testid="confirm-email"]').type('user@email.com')
-    cy.get('[data-testid="password"]').type('testPassword1234')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-testid="password"]').type(password, { log: false })
+    })
 
     // Submit
     cy.contains('button', 'Create new account').click()

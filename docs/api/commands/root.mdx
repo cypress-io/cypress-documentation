@@ -67,7 +67,7 @@ cy.root() // yields <html>
 ```javascript
 cy.get('form').within(($form) => {
   cy.get('input[name="email"]').type('john.doe@email.com')
-  cy.get('input[name="password"]').type('password')
+  cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit() // submits the form yielded from 'within'
 })
 ```
