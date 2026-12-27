@@ -45,9 +45,8 @@ cy.clock().type('www.cypress.io') // Errors, 'clock' does not yield DOM elements
 The text to type into the DOM element. An empty string throws an error.
 
 Text passed to `.type()` may include any of the special character sequences
-below. Single sequence names are case-insensitive, so `{selectAll}` and
-`{selectall}` are equivalent. In a `{modifier+key}` combination, write the
-modifier names in lowercase, such as `{shift+enter}`. Sequences that stand for a key pass the correct
+below. Sequence names are case-insensitive, so `{selectAll}` and `{selectall}`
+are equivalent. Sequences that stand for a key pass the correct
 `keyCode`, `key`, and `which` codes to the events `.type()` fires. `{moveToEnd}`,
 `{moveToStart}`, and `{selectAll}` move the cursor or selection without firing
 keyboard events.
@@ -265,7 +264,8 @@ cy.get('input[type=range]').should('have.value', '7')
 
 Use special character sequences to activate modifier keys and type key
 combinations, such as `CTRL+R` or `SHIFT+ALT+b`. Specify a single key combination
-with the `{modifier+key}` syntax.
+with the `{modifier+key}` syntax, writing the modifier names in lowercase, such as
+`{shift+enter}`. `{Shift+Enter}` throws an error.
 
 Cypress fires a `keydown` event when it activates a modifier and a `keyup` event
 when it releases the modifier.
