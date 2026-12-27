@@ -97,6 +97,117 @@ cy.get('.user-card')
   .should('have.text', 'JL')
 ```
 
+### Fill out a form inside a shadow root
+
+Chain [`.within()`](/api/commands/within) off `.shadow()` to run several commands
+inside the same shadow root. Each `cy.get()` in the callback searches only that
+shadow root, so you don't repeat `.shadow()` for every field.
+
+```html title="index.html"
+<login-form>
+  <template shadowrootmode="open">
+    <input name="email" type="email" />
+    <input name="password" type="password" />
+    <button>Log in</button>
+  </template>
+</login-form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('login-form')
+  .shadow()
+  .within(() => {
+    cy.get('[name="email"]').type('jane@cypress.io')
+    cy.get('[name="password"]').type('password123')
+    cy.get('button').click()
+  })
+```
+
+### Choose between `.shadow()` and `includeShadowDom`
+
+`.shadow()` and the `includeShadowDom` option both reach elements inside open
+shadow roots, but they search different parts of the page:
+
+- Use `.shadow()` to search the shadow root of one component, such as when
+  several components contain a similar button.
+- Use `includeShadowDom: true` to search the whole page, including every open
+  shadow root, however deeply nested.
+
+```html title="index.html"
+<button>Search</button>
+<checkout-panel>
+  <template shadowrootmode="open">
+    <button>Checkout</button>
+  </template>
+</checkout-panel>
+```
+
+```javascript title="spec.cy.js"
+// yields the "Checkout" button only
+cy.get('checkout-panel').shadow().find('button')
+
+// yields both the "Search" and "Checkout" buttons
+cy.get('button', { includeShadowDom: true })
+```
+
+With `includeShadowDom: true`, `cy.get()` can yield elements in a different order
+than they appear on the page. In this example, the `"Checkout"` button comes
+first, so avoid relying on position with [`.first()`](/api/commands/first) or
+[`.eq()`](/api/commands/eq).
+
+A single selector can't cross a shadow boundary, even with
+`includeShadowDom: true`. `cy.get('checkout-panel button')` doesn't match the
+`"Checkout"` button, so select the host first, as the `.shadow()` query does. To
+search shadow roots in every query, set the
+[`includeShadowDom` configuration option](/app/references/configuration#Global).
+
+### Find slotted content from the host element
+
+Content that a component renders through a `<slot>` stays in the host's light
+DOM, so `.shadow().find()` doesn't match slotted content. Query the content from
+the host instead, without `.shadow()`:
+
+```html title="index.html"
+<fancy-button>
+  <template shadowrootmode="open">
+    <button class="inner-button"><slot></slot></button>
+  </template>
+  <span class="label">Save</span>
+</fancy-button>
+```
+
+```javascript title="spec.cy.js"
+cy.get('fancy-button').find('.label').should('have.text', 'Save')
+```
+
+### Wait for a component that attaches its shadow root late
+
+`.shadow()` retries until the element hosts an open shadow root, so a component
+that loads after the page doesn't need a fixed `cy.wait()`. When the component
+takes longer than
+[`defaultCommandTimeout`](/app/references/configuration#Timeouts), pass a longer
+`timeout`:
+
+```html title="index.html"
+<lazy-chart></lazy-chart>
+<script>
+  // stands in for a component that loads after the page
+  setTimeout(() => {
+    const root = document
+      .querySelector('lazy-chart')
+      .attachShadow({ mode: 'open' })
+    root.innerHTML = '<p class="legend">Sales by month</p>'
+  }, 5000)
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('lazy-chart')
+  .shadow({ timeout: 10000 })
+  .find('.legend')
+  .should('have.text', 'Sales by month')
+```
+
 ## Notes
 
 ### Assert on elements inside the shadow root
