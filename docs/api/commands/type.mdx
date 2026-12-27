@@ -124,13 +124,56 @@ Pass in an options object to change the default behavior of `.type()`.
 cy.get('textarea').type('Hello world') // yields <textarea>
 ```
 
+#### Replace an existing value
+
+`.type()` adds to the text already in the element. To replace the text, clear the
+element with [`.clear()`](/api/commands/clear) first.
+
+```javascript
+cy.get('#name').clear()
+cy.get('#name').type('New name')
+cy.get('#name').should('have.value', 'New name')
+```
+
 #### Type into a login form
 
-:::info
+Read the password with [`cy.env()`](/api/commands/env), and pass `{ log: false }`
+to keep the value out of the Command Log.
 
-[Check out our example recipe of logging in by typing username and password in HTML web forms](/app/references/recipes#Logging-In)
+```javascript
+cy.env(['password']).then(({ password }) => {
+  cy.get('#username').type('jane.lane')
+  cy.get('#password').type(password, { log: false })
+  cy.contains('button', 'Log in').click()
+})
+cy.contains('Welcome, jane.lane').should('be.visible')
+```
 
-:::
+#### Type into a search field and wait for results
+
+Wait for the request the search sends, rather than a fixed amount of time.
+
+```javascript
+cy.intercept('GET', '/api/search?q=cypress', [
+  'Cypress App',
+  'Cypress Cloud',
+]).as('search')
+
+cy.get('#search').type('cypress')
+cy.wait('@search')
+cy.get('#results li').should('have.length', 2)
+```
+
+#### Trigger validation that runs on blur
+
+The element stays in focus after `.type()` finishes. To test validation that runs
+when a field loses focus, follow `.type()` with [`.blur()`](/api/commands/blur).
+
+```javascript
+cy.get('#email').type('not-an-email')
+cy.get('#email').blur()
+cy.contains('Enter a valid email').should('be.visible')
+```
 
 #### Mimic user typing behavior
 
@@ -342,6 +385,16 @@ cy.contains('Saved').should('be.visible')
 ```
 
 For a shortcut that uses `Cmd` on macOS, type `{meta+s}` instead.
+
+#### Add a line break without submitting
+
+Chat and AI prompt fields often send the message on `ENTER` and add a line break
+on `SHIFT+ENTER`. Type `{shift+enter}` to add the line break.
+
+```javascript
+cy.get('#message').type('Line one{shift+enter}Line two')
+cy.get('#message').should('have.value', 'Line one\nLine two')
+```
 
 #### Type literal `{` or `}` characters
 
