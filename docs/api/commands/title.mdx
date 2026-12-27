@@ -26,6 +26,23 @@ cy.title(options)
 cy.title() // Yields the document's title as a string
 ```
 
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+const title = cy.title() // Yields a chainable, not the title string
+cy.get('button').title() // Ignores the button, yields the page's title
+```
+
+Cypress enqueues commands and runs them later, so `cy.title()` never returns the
+title directly. To work with the string, read it in a
+[`.then()`](/api/commands/then) callback.
+
+To check an element's `title` attribute, assert on the attribute instead:
+
+```javascript
+cy.get('button').should('have.attr', 'title', 'Save changes')
+```
+
 ### Arguments
 
 <Icon name="angle-right" /> **options _(Object)_**
@@ -51,6 +68,62 @@ Pass in an options object to change the default behavior of `cy.title()`.
 
 ```javascript
 cy.title().should('eq', 'My Awesome Application')
+```
+
+### Navigation
+
+#### Wait for the title after client-side navigation
+
+`cy.title()` retries until the assertion passes, so the test waits for your
+application to update the title without a [`cy.wait()`](/api/commands/wait).
+
+```javascript
+cy.contains('a', 'Settings').click()
+cy.title().should('eq', 'Settings | My Awesome Application')
+```
+
+#### Assert that the title changed
+
+When you don't know the new title in advance, save the title before the action,
+then compare against it afterward.
+
+```javascript
+cy.title().then((initialTitle) => {
+  cy.contains('button', 'Next article').click()
+  cy.title().should('not.eq', initialTitle)
+})
+```
+
+#### Check that each page has its own title
+
+A unique, descriptive title helps people using screen readers, browser tabs, and
+search results tell your pages apart. Generate one test per page from a list of
+paths and titles. The paths here resolve against the
+[`baseUrl`](/app/references/configuration) in your Cypress configuration.
+
+```javascript
+const pages = {
+  '/': 'Home | My Awesome Application',
+  '/pricing': 'Pricing | My Awesome Application',
+}
+
+Object.entries(pages).forEach(([path, title]) => {
+  it(`sets the title on ${path}`, () => {
+    cy.visit(path)
+    cy.title().should('eq', title)
+  })
+})
+```
+
+### Dynamic titles
+
+#### Match a title that contains a changing value
+
+When a title includes a value your test doesn't know in advance, such as an
+unread message count, match the title with a regular expression.
+
+```javascript
+cy.title().should('match', /^\(\d+\) Inbox$/)
 ```
 
 ## Notes
