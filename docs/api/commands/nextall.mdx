@@ -106,8 +106,9 @@ cy.get('li').nextAll('.selected')
 
 <HeaderRequirements />
 
-- `.nextAll()` requires being chained off a command that yields DOM element(s)
-  or a document.
+- `.nextAll()` requires being chained off a command that yields DOM element(s).
+- `.nextAll()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().nextAll()` finds nothing and times out.
 
 <HeaderAssertions />
 
