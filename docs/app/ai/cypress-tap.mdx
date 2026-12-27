@@ -464,11 +464,11 @@ command ran.
 | `--clear`          | Release the current pin and restore the app to its pre-pin state                                                     | Off                                          |
 
 ```shell title="Command"
-cypress tap pin --test-id r3 --command-id h2:1 --at after
+cypress tap pin --test-id r3 --command-id h2:1
 ```
 
 ```css title="Output"
-⚲ PINNED - (2/2) after
+⚲ PINNED - (1/1)
 BEFORE EACH · h2
    1  task  db:seed
 ```
@@ -556,11 +556,10 @@ cypress tap aria
 ```
 
 ```css title="Output"
-ARIA (4)  http://localhost:3000
-  RootWebArea  Login
-    heading  Sign in
-    textbox  Username = ada  [disabled]
-    button  Submit
+heading  Sign in
+form
+  textbox  Username = ada  [disabled]
+  button  Submit
 ```
 
 ### cypress tap inspect {#cypress-tap-inspect}
@@ -581,11 +580,12 @@ cypress tap inspect --selector "[data-testid=username]"
 ```
 
 ```css title="Output"
-input  [data-testid=username]  http://localhost:3000
-
-ATTRIBUTES (2)
+ATTRIBUTES (5)
   data-testid  username
   name         username
+  aria-label   Username
+  value        ada
+  disabled
 
 ACCESSIBILITY
   role    textbox
@@ -593,11 +593,33 @@ ACCESSIBILITY
   states  disabled
 
 BOX
-  x 8   y 40   width 200   height 30
+  x 8   y 80   width 153   height 21
 
-STYLES (2)
-  display  block
-  color    rgb(0, 0, 0)
+STYLES (24)
+  display           inline-block
+  visibility        visible
+  opacity           1
+  position          static
+  top               auto
+  right             auto
+  bottom            auto
+  left              auto
+  width             145px
+  height            15px
+  margin            0px
+  padding           1px 2px
+  border            2px inset rgba(118, 118, 118, 0.3)
+  box-sizing        content-box
+  color             rgb(84, 84, 84)
+  background-color  rgba(239, 239, 239, 0.3)
+  font-size         13.3333px
+  font-weight       400
+  line-height       normal
+  text-align        start
+  z-index           auto
+  overflow          clip
+  pointer-events    auto
+  cursor            default
 ```
 
 ## How to use the commands
@@ -647,7 +669,7 @@ npx cypress tap run cypress/e2e/checkout.cy.ts --wait
 ● cypress/e2e/checkout.cy.ts is running
 waiting for it to finish
 
-✖ cypress/e2e/checkout.cy.ts  (started at 10:15:00 AM)
+✖ cypress/e2e/checkout.cy.ts  (started at 11:34:29 AM)
 ✓ 3  ✖ 1  ○ --
 ```
 
@@ -662,14 +684,14 @@ npx cypress tap reporter
 ```
 
 ```css title="Output"
-cypress/e2e/checkout.cy.ts
-✓ 3  ✖ 1  ○ --  00:12
+cypress/e2e/checkout.cy.ts  (started at 11:34:29 AM)
+✓ 3  ✖ 1  ○ --  00:04
 
 Checkout
-   r2  ✓ shows the cart summary  1.4s
-   r3  ✓ removes an item from the cart  610ms
-   r4  ✓ shows the shipping estimate  540ms
-   r5  ✖ applies a discount code  4.5s
+   r3  ✓ shows the cart summary  60ms
+   r4  ✓ removes an item from the cart  97ms
+   r5  ✖ applies a discount code  4.2s
+   r6  ✓ shows the shipping estimate  20ms
 ```
 
 The ids on the left (`r5`) are how every other command addresses a test. From
@@ -752,23 +774,28 @@ npx cypress tap reporter --test-id r5
 ```css title="Output"
 ✖ Checkout > applies a discount code  failed
 
+BEFORE EACH · h1
+   1  visit  /checkout
+
 TEST BODY · r5
    1  get      .discount-code
    2  -type    SAVE10
    3  get      .apply-discount
    4  -click
    5  get      .cart-total
-   6  -assert  expected <div> to have text $45.00 ✖
+   6  -assert  expected <div.cart-total> to have text $45.00, but the text was $50.00 ✖
 
 ✖ AssertionError
   Timed out retrying after 4000ms: expected '<div.cart-total>' to have text '$45.00', but the text was '$50.00'
 
-  cypress/e2e/checkout.cy.ts:42:7
+  cypress/e2e/checkout.cy.ts:42:27
     40 |     cy.get(".discount-code").type("SAVE10");
     41 |     cy.get(".apply-discount").click();
   > 42 |     cy.get(".cart-total").should("have.text", "$45.00");
-       |                          ^
+       |                           ^
     43 |   });
+    44 |
+    45 |   it("shows the shipping estimate", () => {
 ```
 
 The error and code frame often answer the question on their own. Here the
@@ -779,20 +806,41 @@ When the error and code frame aren't enough on their own, drill into a single Co
 what you'd see in the browser's developer tools console after clicking the
 command in the app.
 
-Look at the `.apply-discount` click, command 3 in test r5:
+Look at the `.apply-discount` click, command 4 in test r5. Row 3 is the `get` that
+found the button, and row 4 is the click itself, with a snapshot from before the
+click and one from after:
 
 ```shell title="Command"
-npx cypress tap command --test-id r5 --command-id 3
+npx cypress tap command --test-id r5 --command-id 4
 ```
 
 ```css title="Output"
 TEST BODY · r5
-✓  3  -click  .apply-discount  passed
+✓  4  -click  passed
 
 SNAPSHOTS (2)
   #  NAME    TIME
-  1  before  14:03:22.481
-  2  after   14:03:22.613
+  1  before  11:34:29.327
+  2  after   11:34:29.397
+
+CONSOLE PROPS
+  Applied To  <button.apply-discount>
+  Elements    1
+  Coords
+    x  189
+    y  127
+
+MOUSE EVENTS (9)
+  Event Type   Target Element           Prevented Default  Stopped Propagation  Active Modifiers
+  pointerover  <button.apply-discount>  null               null                 null
+  mouseover    <button.apply-discount>  null               null                 null
+  pointermove  <button.apply-discount>  null               null                 null
+  mousemove    <button.apply-discount>  null               null                 null
+  pointerdown  <button.apply-discount>  null               null                 null
+  mousedown    <button.apply-discount>  null               null                 null
+  pointerup    <button.apply-discount>  null               null                 null
+  mouseup      <button.apply-discount>  null               null                 null
+  click        <button.apply-discount>  null               null                 null
 ```
 
 ### Read the app at the moment it broke
@@ -802,13 +850,13 @@ at the moment a given command ran, pin that command's DOM snapshot into the
 live app-under-test frame:
 
 ```shell title="Command"
-npx cypress tap pin --test-id r5 --command-id 3 --at after
+npx cypress tap pin --test-id r5 --command-id 4 --at after
 ```
 
 ```css title="Output"
 ⚲ PINNED - (2/2) after
 TEST BODY · r5
-   3  click  .apply-discount
+   4  -click
 ```
 
 Pinning from the terminal does the same thing to the Cypress window as
@@ -827,32 +875,21 @@ created.
 :::
 
 While a pin is active, `dom`, `aria`, and `inspect` read the pinned snapshot
-instead of the app's final state. Inspect the element the failing assertion
-cared about:
+instead of the app's final state. Read the element the failing assertion
+checked:
 
 ```shell title="Command"
-npx cypress tap inspect --selector ".cart-total"
+npx cypress tap dom --selector ".cart-total"
 ```
 
 ```css title="Output"
-input  .cart-total  http://localhost:3000
-
-ATTRIBUTES (2)
-  class         cart-total
-
-ACCESSIBILITY
-  role    text
-  name    $50.00
-
-BOX
-   x 220   y 480   width 120   height 28
-
-STYLES (2)
-  display  block
-  color    rgb(0, 0, 0)
+<div class="cart-total">$50.00</div>
 ```
 
-The snapshot confirms it: at the moment the assertion ran, `.cart-total` read `$50.00`, the pre-discount price. The click was logged as passed and the element is present and visible, so nothing swallowed the interaction, the discount never applied to the total. The stale total points squarely at the discount logic in the app, not the test.
+The snapshot confirms the failure: right after the click, `.cart-total` still read `$50.00`, the pre-discount price. The click was logged as passed and the element is present, but the discount never applied to the total. The stale total points squarely at the discount logic in the app, not the test.
+
+To check the element's size, position, or styles in the same snapshot, run
+[`inspect`](#cypress-tap-inspect) with the same selector.
 
 `dom` returns HTML (whole page or per selector, capped at 30,000 characters by
 default), and `aria` returns the compact role/name/state tree that browser
@@ -1214,8 +1251,7 @@ npx cypress tap aria --selector ".cart-item__remove"
 ```
 
 ```css title="Output"
-ARIA (1)  http://localhost:3000/checkout
-  button
+button
 ```
 
 A bare role with no name next to it is the violation, made concrete: the
@@ -1225,8 +1261,7 @@ button whose `aria-label` never made it to the DOM looks exactly like this.
 **4. Fix it, rerun the spec, and read the node again.**
 
 ```css title="Output"
-ARIA (1)  http://localhost:3000/checkout
-  button  Remove item
+button  Remove item
 ```
 
 The name now resolves, so the rule passes for that element. Drop the selector
@@ -1238,13 +1273,13 @@ npx cypress tap aria
 ```
 
 ```css title="Output"
-ARIA (6)  http://localhost:3000/checkout
-  RootWebArea  Checkout
-    heading  Your cart
-    list  Cart items
-      listitem  Blue hoodie
-        button  Remove item
-    button  Place order
+heading  Your cart
+list  Cart items
+  listitem
+    button  Remove item
+textbox  Discount code
+button  Apply
+button  Place order
 ```
 
 For rules that turn on presentation rather than semantics, such as
