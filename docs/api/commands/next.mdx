@@ -15,7 +15,7 @@ elements.
 :::info
 
 The querying behavior of this command matches exactly how
-[`.next()`](http://api.jquery.com/next) works in jQuery.
+[`.next()`](https://api.jquery.com/next) works in jQuery.
 
 :::
 
@@ -33,7 +33,8 @@ The querying behavior of this command matches exactly how
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.get('nav a:first').next() // Yield next link in nav
+cy.get('nav a:first').next() // Yield the element right after the first link in nav
+cy.get('nav a:first').next('.menu-item') // Yield that element only if it has class '.menu-item'
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -47,7 +48,9 @@ cy.getCookies().next() // Errors, 'getCookies' does not yield DOM element
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector used to filter matching DOM elements. The selector is tested against
+the immediately following sibling only, so `.next()` doesn't skip ahead to a later
+sibling that matches.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -117,16 +120,60 @@ cy.get('#fruit option')
 ```
 
 ```javascript
-// yields <li>pineapples</li>
+// yields <li class="selected">pineapples</li>
 cy.get('li').next('.selected')
 ```
+
+#### Find a later sibling that matches a selector
+
+To search every following sibling instead of only the adjacent one, use
+[`.nextAll()`](/api/commands/nextall). With the same HTML as the previous
+example, `.next('.selected')` finds nothing when called on the first `<li>`,
+because the element right after `apples` is `oranges`.
+
+```javascript
+// yields <li class="selected">pineapples</li>
+cy.get('li').first().nextAll('.selected')
+```
+
+### Assertions
+
+#### Assert that an element is the last sibling
+
+When no sibling follows the subject, `.next()` yields an empty result, so
+`.should('not.exist')` passes.
+
+```html
+<ul>
+  <li>apples</li>
+  <li>oranges</li>
+  <li>bananas</li>
+</ul>
+```
+
+```javascript
+// passes because nothing follows bananas
+cy.contains('li', 'bananas').next().should('not.exist')
+```
+
+## Notes
+
+### Shadow DOM boundaries and `.next()`
+
+`.next()` stays on its subject's side of a shadow boundary. Called on a shadow
+host, `.next()` yields the element after the host, not an element inside the
+host's shadow root. Called on the last element inside a shadow root, `.next()`
+finds nothing, even when an element follows the host. This behavior holds
+whether or not [`includeShadowDom`](/app/references/configuration#Global) is
+enabled.
 
 ## Rules
 
 <HeaderRequirements />
 
-- `.next()` requires being chained off a command that yields DOM element(s) or a
-  document.
+- `.next()` requires being chained off a command that yields DOM element(s).
+- `.next()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().next()` finds nothing and times out.
 
 <HeaderAssertions />
 
@@ -154,19 +201,26 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/next/find-next-element-when-testing-dom.png"
-  alt="Command Log next"
+  alt="Command Log where next is listed with no selector after get .left-nav and find li.active"
 />
 
-When clicking on `next` within the command log, the console outputs the
-following:
+When clicking on the `next` command within the command log, the console outputs
+the following:
 
 <DocsImage
   src="/img/api/next/elements-next-command-applied-to.png"
-  alt="Console Log next"
+  alt="Console output for next, listing the active li it was applied to and the one li it yielded"
 />
+
+## History
+
+| Version                                    | Changes                   |
+| ------------------------------------------ | ------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `.next()` is now a query. |
 
 ## See also
 
 - [`.nextAll()`](/api/commands/nextall)
 - [`.nextUntil()`](/api/commands/nextuntil)
 - [`.prev()`](/api/commands/prev)
+- [`.siblings()`](/api/commands/siblings)
