@@ -28,7 +28,7 @@ chain further commands that rely on the subject after `.type()`.
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.get('input').type('Hello, World') // Type 'Hello, World' into the 'input'
+cy.get('input').type('Jane Lane') // Type 'Jane Lane' into the 'input'
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -116,7 +116,7 @@ Pass an options object to change the default behavior of `.type()`.
 #### Type into a textarea
 
 ```javascript
-cy.get('textarea').type('Hello world') // yields <textarea>
+cy.get('textarea').type('Arrived on time and works great') // yields <textarea>
 ```
 
 #### Replace an existing value
@@ -147,16 +147,16 @@ cy.contains('Welcome, jane.lane').should('be.visible')
 #### Type into a search field and wait for results
 
 Wait for the request the search sends, rather than a fixed amount of time.
+Because `cy.intercept()` has no response here, the request reaches your server,
+and the test checks the results your app actually returns.
 
 ```javascript
-cy.intercept('GET', '/api/search?q=cypress', [
-  'Cypress App',
-  'Cypress Cloud',
-]).as('search')
+cy.intercept('GET', '/api/search*').as('search')
 
 cy.get('#search').type('cypress')
-cy.wait('@search')
-cy.get('#results li').should('have.length', 2)
+cy.wait('@search').its('response.statusCode').should('eq', 200)
+cy.get('#results li').should('have.length.greaterThan', 0)
+cy.get('#results').should('contain', 'Cypress')
 ```
 
 #### Trigger validation that runs on blur
@@ -172,14 +172,19 @@ cy.contains('Enter a valid email').should('be.visible')
 
 #### Mimic user typing behavior
 
-By default, there is no delay between keypresses. To simulate slower typing,
-set the `delay` option. To slow down every `.type()` command instead, set
-[`keystrokeDelay`](/app/references/configuration#Keyboard) in your Cypress
-configuration.
+By default, Cypress types with no delay between keypresses. Some fields need
+time between keystrokes, such as an input mask that reformats the value after
+each key, an autocomplete that fetches suggestions as the user types, or a
+listener that drops keys fired too quickly. For those fields, set the `delay`
+option, in milliseconds, on the `.type()` commands that need it:
 
 ```javascript
-cy.get('[contenteditable]').type('some text!', { delay: 10 })
+cy.get('#phone').type('4045551234', { delay: 50 })
 ```
+
+Prefer `delay` on the commands that need it over
+[`keystrokeDelay`](/app/references/configuration#Keyboard) in your Cypress
+configuration, which slows down every `.type()` command in every test.
 
 #### Select an option from a datalist
 
@@ -209,7 +214,7 @@ cy.get('input').type('Apple')
 ```
 
 ```javascript
-cy.get('#el').type('supercalifragilisticexpialidocious')
+cy.get('#el').type('Banana')
 ```
 
 ### Date and time inputs
@@ -242,8 +247,6 @@ These inputs accept the following special character sequences:
   input type, and some browsers treat `month` and `week` inputs as text inputs.
 - `{selectAll}{del}` clears the input.
 
-Any other sequence, such as `{leftArrow}` or `{enter}`, throws an error.
-
 ### Step an input's value with arrow keys
 
 `{upArrow}` and `{downArrow}` change the value of `number`, `range`, `date`,
@@ -256,6 +259,7 @@ event for each arrow.
 ```
 
 ```javascript title="spec.cy.js"
+cy.get('input[type=range]').should('have.value', '5')
 cy.get('input[type=range]').type('{upArrow}{upArrow}')
 cy.get('input[type=range]').should('have.value', '7')
 ```
@@ -284,9 +288,9 @@ their options.
 
 ```javascript
 // This is the same as a user holding down SHIFT and ALT, then pressing b
-// Only 'hello' is inserted, since ALT makes 'b' part of a shortcut
-// Cypress releases the modifiers before typing 'hello'
-cy.get('input').type('{shift+alt+b}hello')
+// Only 'Jane' is inserted, since ALT makes 'b' part of a shortcut
+// Cypress releases the modifiers before typing 'Jane'
+cy.get('input').type('{shift+alt+b}Jane')
 ```
 
 When you specify a modifier on its own, the modifier remains activated for the
@@ -295,9 +299,9 @@ typing all subsequent characters. To keep the modifier activated, pass
 [`{ release: false }`](#Release-behavior).
 
 ```javascript
-// This is the same as a user holding down SHIFT and ALT, then typing 'hello'
+// This is the same as a user holding down SHIFT and ALT, then typing 'Jane'
 // Cypress holds the modifiers for the duration of the command
-cy.get('input').type('{shift}{alt}hello')
+cy.get('input').type('{shift}{alt}Jane')
 ```
 
 #### Type a keyboard shortcut such as CTRL+S
@@ -343,7 +347,7 @@ cy.get('#code-input')
 ```javascript
 // all characters after {ctrl} have 'ctrlKey'
 // set to 'true' on their key events
-cy.get('input').type('{ctrl}test')
+cy.get('input').type('{ctrl}Jane')
 ```
 
 #### Release behavior
@@ -351,18 +355,18 @@ cy.get('input').type('{ctrl}test')
 By default, Cypress releases modifiers after each type command.
 
 ```javascript
-// 'ctrlKey' is true for each event while 'test' is typed
-cy.get('input').type('{ctrl}test')
-// 'ctrlKey' is false while 'everything' is typed
-cy.get('input').type('everything')
+// 'ctrlKey' is true for each event while 'Jane' is typed
+cy.get('input').type('{ctrl}Jane')
+// 'ctrlKey' is false while ' Lane' is typed
+cy.get('input').type(' Lane')
 ```
 
 To keep a modifier activated between commands, specify `{release: false}` in the
 options.
 
 ```javascript
-// 'altKey' is true while typing 'foo'
-cy.get('input').type('{alt}foo', { release: false })
+// 'altKey' is true while typing 'Jane'
+cy.get('input').type('{alt}Jane', { release: false })
 // 'altKey' is also true for the click events
 cy.get('button').click()
 ```
@@ -372,13 +376,13 @@ Cypress automatically releases modifiers between tests, even with
 
 ```javascript
 it('has modifiers activated', () => {
-  // 'altKey' is true while typing 'foo'
-  cy.get('input').type('{alt}foo', { release: false })
+  // 'altKey' is true while typing 'Jane'
+  cy.get('input').type('{alt}Jane', { release: false })
 })
 
 it('does not have modifiers activated', () => {
-  // 'altKey' is false while typing 'bar'
-  cy.get('input').type('bar')
+  // 'altKey' is false while typing 'Lane'
+  cy.get('input').type('Lane')
 })
 ```
 
@@ -386,8 +390,8 @@ To manually release modifiers within a test after using `{release: false}`, use
 another `.type()` command, and Cypress releases the modifier after that command.
 
 ```javascript
-// 'altKey' is true while typing 'foo'
-cy.get('input').type('{alt}foo', { release: false })
+// 'altKey' is true while typing 'Jane'
+cy.get('input').type('{alt}Jane', { release: false })
 // 'altKey' is true for the click events
 cy.get('button').click()
 // 'altKey' is released after this command
@@ -408,6 +412,7 @@ cy.get('button').click()
 
 ```javascript
 // Cypress fires all of the type events on the body
+// to enter the Konami code
 cy.get('body').type(
   '{upArrow}{upArrow}{downArrow}{downArrow}{leftArrow}{rightArrow}{leftArrow}{rightArrow}ba'
 )
@@ -431,7 +436,7 @@ Pass `{ force: true }` to skip the
 fire the events right away.
 
 ```javascript
-cy.get('input[type=text]').type('Test all the things', { force: true })
+cy.get('input[type=text]').type('Jane Lane', { force: true })
 ```
 
 ## Notes
@@ -586,13 +591,13 @@ following columns:
 - `Active Modifiers`: any modifiers activated for the key press
 
 When a listener cancels an event, `Events Fired` leaves out the events that didn't
-fire as a result. For example, the following table shows `{ctrl}bar` typed into an
+fire as a result. For example, the following table shows `{ctrl}Jane` typed into an
 input with a listener that cancels `keydown` for the letter `a`. Cypress fires only
 `keydown` and `keyup` for the `a`:
 
 <DocsImage
   src="/img/api/type/key-events-table-shown-in-console-for-testing-typing.png"
-  alt="Keyboard Events table for {ctrl}bar. The row for a lists only keydown and keyup, with Prevented Default set to true."
+  alt="Keyboard Events table for {ctrl}Jane. The row for a lists only keydown and keyup, with Prevented Default set to true."
 />
 
 ### When to use cy.press()
