@@ -89,8 +89,9 @@ cy.get('li').siblings('.active')
 
 <HeaderRequirements />
 
-- `.siblings()` requires being chained off a command that yields DOM element(s)
-  or a document.
+- `.siblings()` requires being chained off a command that yields DOM element(s).
+- `.siblings()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().siblings()` finds nothing and times out.
 
 <HeaderAssertions />
 
