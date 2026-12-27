@@ -151,6 +151,24 @@ cy.visit('https://example.cypress.io')
 cy.title().should('include', 'Kitchen Sink')
 ```
 
+### `cy.title()` in component tests
+
+In a component test, `cy.title()` yields the title from your
+[component index HTML file](/app/component-testing/component-framework-configuration#Custom-Index-File) until a
+component sets `document.title` or renders a `<title>` element.
+
+A title set in one test carries over to the next test in the same spec, so an
+assertion can pass on a title that an earlier test set. When your components set
+the title, reset the title before each test:
+
+```javascript
+beforeEach(() => {
+  cy.document().then((doc) => {
+    doc.title = ''
+  })
+})
+```
+
 ## Rules
 
 <HeaderRequirements />
