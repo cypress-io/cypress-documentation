@@ -24,7 +24,7 @@ cy.go(direction, options)
 
 ```javascript
 cy.go('back')
-cy.window().should('have.property', 'appReady', true) // retries until it passes
+cy.window().should('have.property', 'appReady', true) // Retries until it passes
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -62,7 +62,7 @@ Pass in an options object to change the default behavior of `cy.go()`.
 
 ## Examples
 
-### Direction
+### Direction and number
 
 #### Go back or forward one page
 
@@ -151,9 +151,10 @@ If the browser's history has no page at the position you pass, the browser stays
 on the current page and `cy.go()` doesn't fail. Assert on the URL after
 `cy.go()` to confirm where the browser landed.
 
-Going back from the first page a test visits loads `about:blank`, the blank page
-Cypress opens before each test when
-[test isolation](/app/core-concepts/test-isolation) is enabled.
+When [test isolation](/app/core-concepts/test-isolation) is enabled, Cypress
+opens `about:blank` before each test, so going back from the first page a test
+visits loads `about:blank`. When test isolation is off, going back from that
+page returns to the page the previous test ended on.
 
 ## Rules
 
