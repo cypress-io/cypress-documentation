@@ -187,12 +187,11 @@ app to remove it.
   <button type="submit">Sign up</button>
 </form>
 <script>
-  const form = document.querySelector('form')
   const email = document.querySelector('#email')
 
-  form.addEventListener('submit', (event) => {
+  document.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault()
-    if (!email.value && !email.nextElementSibling.matches('.error')) {
+    if (!email.value) {
       email.insertAdjacentHTML(
         'afterend',
         '<span class="error">Email is required</span>'
@@ -201,7 +200,7 @@ app to remove it.
   })
 
   email.addEventListener('input', () => {
-    form.querySelector('.error')?.remove()
+    document.querySelector('.error')?.remove()
   })
 </script>
 ```
