@@ -24,13 +24,11 @@ cy.go(direction, options)
 
 ```javascript
 cy.go('back')
-cy.window().should('have.property', 'appReady', true) // Retries until it passes
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
 
 ```javascript
-cy.go('back').should('have.property', 'appReady', true) // Runs once, no retries
 cy.go(0) // Errors, the number can't be 0
 cy.go('-1') // Errors, a number can't be in quotes
 ```
