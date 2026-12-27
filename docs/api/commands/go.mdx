@@ -24,13 +24,20 @@ cy.go(direction, options)
 
 ```javascript
 cy.go('back')
+cy.window().should('have.property', 'appReady', true) // retries until it passes
+```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.go('back').should('have.property', 'appReady', true) // Runs once, no retries
+cy.go(0) // Errors, the number can't be 0
+cy.go('-1') // Errors, a number can't be in quotes
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **direction _(String, Number)_**
-
-The direction to navigate.
 
 Pass `'back'` or `'forward'` to go one step back or forward, or pass a number to
 move that many steps from the current page: `-1` goes back one page, `1` goes
@@ -41,18 +48,17 @@ passed `0` or any other string, including a number in quotes such as `'-1'`.
 
 Pass in an options object to change the default behavior of `cy.go()`.
 
-| Option    | Default                                                     | Description                                                                         |
-| --------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
-| `timeout` | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.go()` to resolve before [timing out](#Timeouts)                |
+| Option    | Default                                                     | Description                                                                            |
+| --------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `log`     | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)    |
+| `timeout` | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time, in milliseconds, to wait for `cy.go()` to resolve before [timing out](#Timeouts) |
 
 <HeaderYields />
 
-- `cy.go()` yields the `window` object of the page it navigates to. If the
-  navigation loads a new page, `cy.go()` waits for that page to finish loading
-  first.
-- It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
-  to chain further commands that rely on the yielded `window` after `cy.go()`.
+- `cy.go()` yields the `window` object of the page it navigates to.
+- Start a new query after `cy.go()` instead of chaining from the yielded
+  `window`, since
+  [Cypress doesn't retry `cy.go()`](/app/core-concepts/retry-ability#Only-queries-are-retried).
 
 ## Examples
 
@@ -131,15 +137,15 @@ cy.contains('Account settings').should('not.exist')
 
 ## Notes
 
-### Refreshing and loading the page
+### When `cy.go()` waits for a page to load
 
-If going forward or back causes a full page refresh, Cypress waits for the
-new page to load before moving on to new commands.
+If going forward or back loads a new page, `cy.go()` waits for that page's `load`
+event before Cypress runs the next command.
 
 If going forward or back doesn't cause a page load, such as with hash routing or
 `history.pushState()`, `cy.go()` resolves without waiting for a `load` event.
 
-### Navigating past the end of the browser's history
+### How `cy.go()` handles the ends of the browser's history
 
 If the browser's history has no page at the position you pass, the browser stays
 on the current page and `cy.go()` doesn't fail. Assert on the URL after
@@ -202,5 +208,6 @@ When you click `go` in the Command Log, the console outputs the following:
 
 ## See also
 
+- [`cy.location()`](/api/commands/location)
 - [`cy.reload()`](/api/commands/reload)
 - [`cy.visit()`](/api/commands/visit)

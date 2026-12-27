@@ -324,9 +324,15 @@ cy.get('[data-testid="ssr-error"]', { timeout: 0 }).should('not.exist')
 
 Any command that isn't a query, such as `.click()`, does not "chain together" to
 form the subject for later commands the way queries do. Cypress retries any
-queries _leading up to_ a command, and retries any assertions _after_ a command,
+queries _leading up to_ a command, and usually retries assertions _after_ a command,
 but commands themselves only execute once. After they've executed, nothing
 leading up to them retries.
+
+Some commands are exceptions. For example, [`cy.visit()`](/api/commands/visit),
+[`cy.go()`](/api/commands/go), [`cy.reload()`](/api/commands/reload), and
+[`.then()`](/api/commands/then) run the assertions chained to them only
+once. To retry an assertion after one of these commands, start a new query, such
+as `cy.get()` or `cy.window()`.
 
 Cypress does not retry most commands because they could potentially change the state of
 the application under test. For example, Cypress does not retry the
