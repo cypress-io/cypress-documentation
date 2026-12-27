@@ -44,30 +44,130 @@ Pass in an options object to change the default behavior of `.shadow()`.
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
-| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.get()` to resolve before [timing out](#Timeouts)               |
+| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.shadow()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
 
-- `.shadow()` yields the new DOM element(s) it found.
+- `.shadow()` yields the
+  [`ShadowRoot`](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot) of
+  the subject. When the subject is several elements, `.shadow()` yields the root
+  of each one that hosts an open shadow root and skips the rest.
 - `.shadow()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
 
 ### Find and click on a button inside the shadow DOM
 
-```html
+```html title="index.html"
 <div class="shadow-host">
-  #shadow-root
-  <button class="my-button">Click me</button>
+  <template shadowrootmode="open">
+    <button class="my-button">Click me</button>
+  </template>
 </div>
 ```
 
-```javascript
-// yields [#shadow-root (open)]
+```javascript title="spec.cy.js"
+// .shadow() yields the shadow root, and .find() searches inside it
 cy.get('.shadow-host').shadow().find('.my-button').click()
 ```
 
+### Find an element inside nested shadow roots
+
+`.shadow()` traverses one level at a time. When a shadow root contains another
+shadow host, call `.shadow()` once for each host.
+
+```html title="index.html"
+<div class="user-card">
+  <template shadowrootmode="open">
+    <div class="user-avatar">
+      <template shadowrootmode="open">
+        <span class="initials">JL</span>
+      </template>
+    </div>
+  </template>
+</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.user-card')
+  .shadow()
+  .find('.user-avatar')
+  .shadow()
+  .find('.initials')
+  .should('have.text', 'JL')
+```
+
 ## Notes
+
+### Assert on elements inside the shadow root
+
+`.shadow()` already fails when it finds no shadow root, so you don't need to
+assert that the root exists. Find an element inside the shadow root and assert
+on that element instead:
+
+```html title="index.html"
+<div class="shadow-host">
+  <template shadowrootmode="open">
+    <button class="my-button">Click me</button>
+  </template>
+</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.shadow-host')
+  .shadow()
+  .find('.my-button')
+  .should('have.text', 'Click me')
+```
+
+Avoid chaining `exist`, `have.length`, or `contain` directly off `.shadow()`.
+Those assertions check for elements, and a shadow root isn't an element, so they
+fail even when `.shadow()` finds a root. For the same reason,
+`.shadow().should('not.exist')` passes whether or not the subject hosts a shadow
+root. To check that an element doesn't host an open shadow root, assert on the
+element's `shadowRoot` property:
+
+```html title="index.html"
+<div class="no-shadow-root">Hello</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.no-shadow-root').invoke('prop', 'shadowRoot').should('be.null')
+```
+
+### Click a shadow DOM element that renders slotted content
+
+[`.click()`](/api/commands/click) clicks the center of an element by default. When
+an element in a shadow root renders content through a `<slot>`, its center is
+often the slotted content, which belongs to the host's light DOM rather than to
+the shadow root:
+
+```html title="index.html"
+<fancy-button>
+  <template shadowrootmode="open">
+    <button class="inner-button"><slot></slot></button>
+  </template>
+  Save
+</fancy-button>
+```
+
+In Chromium-based browsers, the browser then reports the host or the slotted
+element at that point instead of the element in the shadow root, because of
+[an ambiguity in the spec](https://bugs.chromium.org/p/chromium/issues/detail?id=1188919).
+What happens next depends on the slotted content:
+
+- Slotted text: Cypress clicks the host, so a `click` listener on
+  `.inner-button` doesn't run, and `.click()` still passes.
+- A slotted element, such as `<span>Save</span>`: `.click()` fails with an error
+  that the button is being covered by another element.
+
+To click `.inner-button` itself, pass a
+[position](/api/commands/click#Arguments) that the slotted content doesn't cover,
+such as `'top'`:
+
+```javascript title="spec.cy.js"
+cy.get('fancy-button').shadow().find('.inner-button').click('top')
+```
 
 ### Closed and user-agent shadow roots in `.shadow()`
 
@@ -127,8 +227,8 @@ exposes on its host element, such as its attributes, properties, and events.
 
 <HeaderRequirements />
 
-- `.shadow()` requires being chained off a command that yields a DOM element
-  that hosts an open shadow root directly. `.shadow()` can't traverse
+- `.shadow()` requires being chained off a command that yields DOM element(s), at
+  least one of which hosts an open shadow root directly. `.shadow()` can't traverse
   [closed or user-agent shadow roots](#Closed-and-user-agent-shadow-roots-in-shadow).
 
 <HeaderAssertions />
@@ -137,7 +237,7 @@ exposes on its host element, such as its attributes, properties, and events.
   until the element(s)
   [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
 - `.shadow()` automatically [retries](/app/core-concepts/retry-ability)
-  until the element(s) host(s) a shadow root.
+  until at least one of the element(s) hosts an open shadow root.
 - `.shadow()` automatically [retries](/app/core-concepts/retry-ability)
   until all chained assertions have passed.
 
@@ -145,20 +245,9 @@ exposes on its host element, such as its attributes, properties, and events.
 
 - `.shadow()` can time out waiting for the element(s) to
   [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
-- `.shadow()` can time out waiting for the element(s) to host a shadow root.
+- `.shadow()` can time out waiting for at least one of the element(s) to host an open shadow
+  root.
 - `.shadow()` can time out waiting for assertions you've added to pass.
-
-## Known Issue
-
-When working with `cy.click()`, it sometimes doesn't click the right element in
-Chrome. The misclick happens because of
-[the ambiguity in spec](https://bugs.chromium.org/p/chromium/issues/detail?id=1188919&q=shadowRoot%20elementFromPoint&can=2).
-
-In this case, pass `'top'` to `cy.click()` like below:
-
-```js
-cy.get('#element').shadow().find('[data-test-id="my-button"]').click('top')
-```
 
 ## Command Log
 
@@ -172,7 +261,7 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/shadow/shadow-command-log.png"
-  alt="Command Log shadow"
+  alt="Command Log showing shadow chained after get .shadow-host"
 />
 
 When clicking on the `shadow` command within the command log, the console
@@ -180,13 +269,21 @@ outputs the following:
 
 <DocsImage
   src="/img/api/shadow/shadow-in-console.png"
-  alt="console.log shadow"
+  alt="Console output for shadow, listing the shadow-host div it was applied to, the open shadow root it yielded, and an element count of 1"
 />
+
+## History
+
+| Version                                    | Changes                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `.shadow()` is now a query.                                                                  |
+| [5.2.0](/app/references/changelog#5-2-0)   | `.shadow()` no longer requires the `experimentalShadowDomSupport` option, which was removed. |
+| [4.8.0](/app/references/changelog#4-8-0)   | Added the `.shadow()` command behind the `experimentalShadowDomSupport` option.              |
 
 ## See also
 
 - [`cy.get()`](/api/commands/get#Arguments) with `includeShadowDom` option
-- [`cy.find()`](/api/commands/find#Arguments) with `includeShadowDom` option
+- [`.find()`](/api/commands/find#Arguments) with `includeShadowDom` option
 - [`cy.contains()`](/api/commands/contains#Shadow-DOM) with `includeShadowDom`
   option
 - [`includeShadowDom` config option](/app/references/configuration#Global)
