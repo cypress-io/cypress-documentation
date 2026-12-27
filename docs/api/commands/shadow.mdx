@@ -153,7 +153,7 @@ the shadow root:
 
 In Chromium-based browsers, the browser then reports the host or the slotted
 element at that point instead of the element in the shadow root, because of
-[an ambiguity in the spec](https://bugs.chromium.org/p/chromium/issues/detail?id=1188919).
+[an open Chromium issue](https://issues.chromium.org/issues/40755138).
 What happens next depends on the slotted content:
 
 - Slotted text: Cypress clicks the host, so a `click` listener on

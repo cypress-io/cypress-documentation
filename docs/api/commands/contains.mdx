@@ -333,21 +333,22 @@ By default, `.contains()` does not search inside shadow roots. Pass
 [`includeShadowDom` configuration option](/app/references/configuration#Global)
 to search them in every query.
 
-```html
+```html title="index.html"
 <checkout-panel>
-  #shadow-root
-  <button>Checkout</button>
+  <template shadowrootmode="open">
+    <button>Checkout</button>
+  </template>
 </checkout-panel>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.contains('button', 'Checkout', { includeShadowDom: true }).click()
 ```
 
 To search one shadow root only, chain `.contains()` off of
 [`.shadow()`](/api/commands/shadow):
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('checkout-panel').shadow().contains('button', 'Checkout').click()
 ```
 
