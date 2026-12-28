@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.arch'
-description: Cypress.arch returns you the CPU architecture name of the underlying OS.
+description: Cypress.arch returns the CPU architecture Cypress runs on, as returned from Node's os.arch().
 sidebar_label: arch
 sidebar_position: 40
 ---
@@ -9,8 +9,8 @@ sidebar_position: 40
 
 # Cypress.arch
 
-`Cypress.arch` returns you the CPU architecture name of the underlying OS, as
-returned from Node's [`os.arch()`](https://nodejs.org/api/os.html#os_os_arch).
+`Cypress.arch` returns the CPU architecture Cypress runs on, as returned from
+Node's [`os.arch()`](https://nodejs.org/api/os.html#osarch).
 
 Even though Cypress runs in the browser, it automatically makes this property
 available for use in your tests.
@@ -27,7 +27,7 @@ Cypress.arch // 'x64'
 
 ```javascript
 it('has expected CPU architecture', () => {
-  expect(Cypress.arch).to.be.oneOf(['x64', 'ia32'])
+  expect(Cypress.arch).to.be.oneOf(['arm64', 'x64'])
 })
 ```
 
@@ -43,8 +43,23 @@ it('does something differently', () => {
 })
 ```
 
+## Notes
+
+### Architecture value under x64 emulation
+
+`os.arch()` reports the architecture the Cypress binary was built for, which can
+differ from the machine's own processor. On Windows on Arm, Cypress runs in
+[x64 emulation](/app/get-started/install-cypress#Operating-System), so
+`Cypress.arch` is `'x64'`.
+
 ## History
 
 | Version                                  | Changes              |
 | ---------------------------------------- | -------------------- |
 | [1.1.3](/app/references/changelog#1-1-3) | `Cypress.arch` added |
+
+## See also
+
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
+- [`Cypress.version`](/api/cypress-api/version)
