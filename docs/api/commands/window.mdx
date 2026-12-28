@@ -182,6 +182,21 @@ cy.window({ timeout: 10000 }).should('have.property', 'foo')
 
 ## Notes
 
+### Read the window after a cross-origin navigation
+
+`cy.window()` yields the application's current window, even after the
+application navigates to another origin. The browser's same-origin policy still
+applies to that window, so reading one of its properties from the test, such as
+with `.its()`, throws a `SecurityError`. To read the window of another origin,
+call `cy.window()` inside [`cy.origin()`](/api/commands/origin):
+
+```javascript
+// the application navigated to https://auth.cypress.io
+cy.origin('https://auth.cypress.io', () => {
+  cy.window().its('appReady').should('be.true')
+})
+```
+
 ### Cypress uses 2 different windows.
 
 Let's say you want to check the type of the events. You might write code like
@@ -270,6 +285,8 @@ Click `window` in the Command Log to print these details to the console:
 
 | Version                                    | Changes                                                                                     |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| [15.0.0](/app/references/changelog#15-0-0) | `cy.window()` yields the current window regardless of its origin                            |
+| [5.0.0](/app/references/changelog#5-0-0)   | `Cypress.ApplicationWindow` can be extended with custom `window` properties                 |
 | [0.20.0](/app/references/changelog#0-20-0) | Can call [.focus()](/api/commands/focus) and [.blur()](/api/commands/blur) on `cy.window()` |
 | [0.11.6](/app/references/changelog#0-11-6) | `cy.window()` logs to Command Log                                                           |
 
