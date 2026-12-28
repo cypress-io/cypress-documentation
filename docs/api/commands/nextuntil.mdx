@@ -82,7 +82,7 @@ options object goes in place of the filter when you don't pass one.
 
 #### Find all of the element's siblings following `#veggies` until `#nuts`
 
-```html
+```html title="index.html"
 <ul>
   <li id="fruits" class="header">Fruits</li>
   <li>apples</li>
@@ -99,7 +99,7 @@ options object goes in place of the filter when you don't pass one.
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
 cy.get('#veggies').nextUntil('#nuts')
 ```
@@ -110,7 +110,7 @@ cy.get('#veggies').nextUntil('#nuts')
 
 Using the HTML above, pass a DOM element or jQuery object as the stopping point.
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('#nuts').then(($nuts) => {
   // yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
   cy.get('#veggies').nextUntil($nuts)
@@ -123,9 +123,130 @@ cy.get('#nuts').then(($nuts) => {
 
 Using the HTML above, the filter keeps only the siblings that match `.organic`.
 
-```javascript
+```javascript title="spec.cy.js"
 // yields [<li class="organic">carrots</li>, <li class="organic">corn</li>]
 cy.get('#veggies').nextUntil('#nuts', '.organic')
+```
+
+### Sections
+
+#### Get the items under a heading found by its text
+
+Anchor the subject with [`cy.contains()`](/api/commands/contains) to find a
+section by its visible label. In a definition list, each `<dt>` can own several
+`<dd>` elements, and `.nextUntil('dt')` yields them all.
+
+```html title="index.html"
+<dl>
+  <dt>Shipping</dt>
+  <dd>Standard</dd>
+  <dd>Express</dd>
+  <dt>Payment</dt>
+  <dd>Card</dd>
+</dl>
+```
+
+```javascript title="spec.cy.js"
+// yields [<dd>Standard</dd>, <dd>Express</dd>]
+cy.contains('dt', 'Shipping')
+  .nextUntil('dt')
+  .should('have.length', 2)
+  .and('contain', 'Express')
+```
+
+#### Type into a field in one section of a form
+
+When form sections sit under plain headings with no wrapper element,
+`.nextUntil()` scopes the query to one section.
+
+```html title="index.html"
+<form>
+  <h2>Contact</h2>
+  <label>Name <input name="name" /></label>
+  <h2>Address</h2>
+  <label>Street <input name="street" /></label>
+  <label>City <input name="city" /></label>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('h2', 'Address')
+  .nextUntil('h2')
+  .find('input[name="city"]')
+  .type('Atlanta')
+```
+
+#### Get any section's items with one stopping selector
+
+Using the list from the [Selector example](#Selector), stop at `.header`, the
+class every heading shares, and the same call works for each section. No
+`.header` follows the last section, so `.nextUntil()` yields every remaining
+sibling.
+
+```javascript title="spec.cy.js"
+// yields [<li>walnuts</li>, <li>cashews</li>, <li>almonds</li>]
+cy.get('#nuts').nextUntil('.header')
+```
+
+#### Count the items in a section
+
+Using the same list, assert on the length of what `.nextUntil()` yields.
+
+```javascript title="spec.cy.js"
+cy.get('#fruits').nextUntil('.header').should('have.length', 3)
+```
+
+#### Assert that a section is empty
+
+When the stopping element directly follows the subject, `.nextUntil()` yields
+nothing, and `.should('not.exist')` passes.
+
+```html title="index.html"
+<ul>
+  <li id="drinks" class="header">Drinks</li>
+  <li id="snacks" class="header">Snacks</li>
+  <li>pretzels</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#drinks').nextUntil('.header').should('not.exist')
+```
+
+## Notes
+
+### Collect the siblings of several subjects at once
+
+When the subject holds more than one element, `.nextUntil()` gathers the
+siblings that follow each element into one set, in document order and without
+duplicates. Using the list from the [Selector example](#Selector), this call
+yields every item that isn't a heading:
+
+```javascript title="spec.cy.js"
+// yields [<li>apples</li>, <li>oranges</li>, ..., <li>almonds</li>]
+cy.get('.header').nextUntil('.header')
+```
+
+### Stop at a sibling, not at an element nested inside one
+
+`.nextUntil()` matches the stopping point against each following sibling
+itself, not against the elements inside that sibling. When the stopping
+selector matches only a nested element, `.nextUntil()` never stops and yields
+every following sibling.
+
+```html title="index.html"
+<div>
+  <p id="intro">Intro</p>
+  <section>
+    <p class="stop">Nested</p>
+  </section>
+  <p>Outro</p>
+</div>
+```
+
+```javascript title="spec.cy.js"
+// yields [<section>...</section>, <p>Outro</p>], since .stop is not a sibling
+cy.get('#intro').nextUntil('.stop')
 ```
 
 ## Rules
