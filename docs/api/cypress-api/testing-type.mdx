@@ -8,11 +8,15 @@ sidebar_label: testingType
 
 # Cypress.testingType
 
-`Cypress.testingType` returns the current testing type, determined by your
-selection in the Cypress Launchpad. The `Cypress.testingType` returns `e2e` for
+`Cypress.testingType` returns the testing type Cypress is running: `e2e` for
 [E2E Testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
 `component` for
 [Component Testing](/app/core-concepts/testing-types#What-is-Component-Testing).
+Cypress sets the value from how you launched it: the testing type you select in
+the Cypress Launchpad, or the `--e2e` or `--component` flag passed to
+[`cypress open`](/app/references/command-line#cypress-open) or
+[`cypress run`](/app/references/command-line#cypress-run). Without a flag,
+`cypress run` runs end-to-end tests, so `Cypress.testingType` returns `e2e`.
 
 ## Syntax
 
@@ -22,7 +26,7 @@ Cypress.testingType // returns 'e2e' or 'component'
 
 ## Examples
 
-### Testing Type
+### Assert on the current testing type
 
 ```javascript
 it('is running component testing mode', () => {
@@ -30,7 +34,7 @@ it('is running component testing mode', () => {
 })
 ```
 
-### Conditionals
+### Run different code for each testing type
 
 ```javascript
 it('does something differently', () => {
@@ -42,8 +46,27 @@ it('does something differently', () => {
 })
 ```
 
+## Notes
+
+### Read the testing type in specs and in `setupNodeEvents`
+
+In spec and support files, read the testing type from `Cypress.testingType`.
+[`Cypress.config()`](/api/cypress-api/config) leaves `testingType` out of the
+configuration it returns, so `Cypress.config('testingType')` is `undefined`.
+
+In [`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin), read the
+testing type from
+[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins)
+instead.
+
 ## History
 
 | Version                                  | Changes                     |
 | ---------------------------------------- | --------------------------- |
 | [7.0.0](/app/references/changelog#7-0-0) | Added `Cypress.testingType` |
+
+## See also
+
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
+- [`Cypress.spec`](/api/cypress-api/spec)
