@@ -1,6 +1,6 @@
 ---
 title: 'cy.submit()'
-description: Submit a form in Cypress.
+description: Submit a form element in Cypress by firing its submit event.
 sidebar_label: submit
 ---
 
@@ -61,22 +61,20 @@ Pass in an options object to change the default behavior of `.submit()`.
 
 ## Examples
 
-### No Args
+### Submit a contact form with no arguments
 
-#### Submit a contact form with no arguments
-
-```html
+```html title="index.html"
 <form id="contact">
   <input type="text" name="message" />
   <button type="submit">Send</button>
 </form>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('#contact').submit()
 ```
 
-#### Fill in form fields, then submit the form
+### Fill in form fields, then submit the form
 
 Fill in the fields with commands such as [`.type()`](/api/commands/type) and
 [`.select()`](/api/commands/select), then submit the form:
@@ -101,7 +99,7 @@ cy.get('#shipping').submit()
 cy.location('search').should('eq', '?name=Jane+Lane&country=ca')
 ```
 
-#### Submit one form on a page with several forms
+### Submit one form on a page with several forms
 
 `.submit()` runs on a single form. A selector that matches every form on the
 page fails:
@@ -159,7 +157,7 @@ longer in the document, so an assertion chained off `.submit()` fails:
 ```
 
 ```javascript title="spec.cy.js"
-cy.get('#contact').submit().should('have.class', 'sent') // Errors, the form is detached
+cy.get('#contact').submit().should('have.attr', 'action', '/thanks') // Errors, the form is no longer in the document
 ```
 
 Start a new chain instead, and assert on what changed on the page:
@@ -172,18 +170,16 @@ cy.contains('h1', 'Thanks for your message')
 
 ## Notes
 
-### Submit fires the form's submit event and its handlers
+### Compare `.submit()` with clicking the submit button
 
 `.submit()` dispatches a `submit` event on the form, which bubbles, so your
 application's submit handlers run. When a handler cancels the event with
 `event.preventDefault()`, `.submit()` leaves the form unsubmitted. Otherwise,
 `.submit()` submits the form.
 
-### Compare `.submit()` with clicking the submit button
-
-`.submit()` and a user's submit both fire the form's `submit` event. A user
-submits by clicking the submit button or pressing Enter in a field, and that
-path goes through steps `.submit()` skips:
+A user submits by clicking the submit button or pressing Enter in a field. That
+path fires the same `submit` event, and also goes through steps `.submit()`
+skips:
 
 | Behavior                              | `.submit()` | Clicking the submit button |
 | ------------------------------------- | ----------- | -------------------------- |
@@ -281,6 +277,8 @@ cy.get('#signup input[name="email"]')
 - `.submit()` must be chained off a command that yields DOM element(s).
 - `.submit()` requires the subject to be a single `<form>`, and fails when the
   subject is another element or contains more than one form.
+- `.submit()` requires the form to be in the document, and fails when the page
+  has removed or replaced the form.
 
 <HeaderAssertions />
 
@@ -295,11 +293,10 @@ cy.get('#signup input[name="email"]')
 **_Submit a form_**
 
 ```javascript
-cy.intercept('POST', '/users', { fixture: 'user' }).as('userSuccess')
 cy.get('form').submit()
 ```
 
-The commands above display in the Command Log as:
+The command above displays in the Command Log as:
 
 <DocsImage
   src="/img/api/submit/form-submit-shows-in-command-log-of-cypress.png"
