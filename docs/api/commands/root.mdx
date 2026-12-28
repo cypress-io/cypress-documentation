@@ -60,6 +60,16 @@ you are "within".
 cy.root() // yields <html>
 ```
 
+#### Get the root element after other commands
+
+Outside a [`.within()`](/api/commands/within) callback, `cy.root()` yields
+`<html>` no matter which commands ran before it.
+
+```javascript
+cy.get('.card')
+cy.root().should('match', 'html') // yields <html>, not .card
+```
+
 ### Within
 
 #### Get the root element in a [`.within()`](/api/commands/within) callback function
@@ -69,6 +79,76 @@ cy.get('form').within(() => {
   cy.get('input[name="email"]').type('john.doe@email.com')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit() // submits the form yielded from 'within'
+})
+```
+
+#### Assert on the element you are within
+
+`cy.root()` checks the state of the scoped element, such as a card or an
+accordion, without leaving the `.within()` callback.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.root().should('have.attr', 'aria-expanded', 'true')
+  cy.get('.items').should('be.visible')
+})
+```
+
+#### Get the innermost element in nested `.within()` callbacks
+
+In nested `.within()` callbacks, `cy.root()` yields the element of the
+innermost callback it runs in.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.get('.items').within(() => {
+    cy.root().should('have.class', 'items') // innermost scope
+  })
+  cy.root().should('have.class', 'card') // back to the outer scope
+})
+```
+
+#### Check each row of a table with `.within()`
+
+`.within()` scopes to a single element, so pair it with
+[`.each()`](/api/commands/each) to run the same checks against every row.
+
+```javascript
+cy.get('tr.row').each(($row) => {
+  cy.wrap($row).within(() => {
+    cy.root().should('have.attr', 'data-status', 'paid')
+  })
+})
+```
+
+#### Reach elements outside the `.within()` scope
+
+Chain [`.closest()`](/api/commands/closest) off `cy.root()` to walk up to an
+ancestor outside the scoped element, then search from there. The
+[`.within()` page](/api/commands/within#Temporarily-escape) covers this pattern
+in more detail.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.root().closest('.example').find('#name').type('Jane')
+})
+```
+
+## Notes
+
+### Root element in component tests
+
+In a component test, `cy.root()` yields `<html>`, not the mounted component.
+`cy.mount()` renders the component inside the `[data-cy-root]` element, so call
+`cy.root()` inside a `.within()` callback on that element to yield the
+component's container.
+
+```javascript
+// after cy.mount()
+cy.root().should('match', 'html')
+
+cy.get('[data-cy-root]').within(() => {
+  cy.root().should('match', '[data-cy-root]')
 })
 ```
 
@@ -122,5 +202,6 @@ Click `root` in the Command Log to print these details to the console:
 
 ## See also
 
+- [`.closest()`](/api/commands/closest)
 - [`cy.get()`](/api/commands/get)
 - [`.within()`](/api/commands/within)
