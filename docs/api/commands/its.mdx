@@ -55,7 +55,7 @@ Pass in an options object to change the default behavior of `.its()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.its()` to resolve before [timing out](#Timeouts)                 |
 
 <HeaderYields />
@@ -320,7 +320,7 @@ so prefer `.its()` or `.invoke()` whenever you assert on the value they yield.
 
 <HeaderRequirements />
 
-- `.its()` requires being chained off a previous command.
+- `.its()` must be chained off a previous command.
 
 <HeaderAssertions />
 

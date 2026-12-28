@@ -130,18 +130,20 @@ Use `cy.prompt` to generate tests, then export and commit the code.
 
 ```typescript
 // Generate the test
-cy.prompt(
-  [
-    'visit https://cloud.cypress.io/login',
-    'type "user@example.com" in the email field',
-    'type {{password}} in the password field',
-    'click the login button',
-    'verify we are redirected to the dashboard',
-  ],
-  {
-    placeholders: { password: 'secret123' },
-  }
-)
+cy.env(['PASSWORD']).then(({ PASSWORD }) => {
+  cy.prompt(
+    [
+      'visit https://cloud.cypress.io/login',
+      'type "user@example.com" in the email field',
+      'type {{password}} in the password field',
+      'click the login button',
+      'verify we are redirected to the dashboard',
+    ],
+    {
+      placeholders: { password: PASSWORD },
+    }
+  )
+})
 ```
 
 After the test runs, click the **Code** button in the Command Log to view the generated Cypress code, then [save it to your test file](#View-and-export-generated-code). In this workflow, AI generates the test code, and you commit the exact generated code to your repository for predictable, version-controlled tests.
@@ -348,7 +350,7 @@ Reference values with the `{{placeholder}}` syntax and pass them through the `pl
 ```typescript
 describe('Campaign Management', () => {
   it('creates multiple campaigns with different discount percentages', () => {
-    cy.env(['ADMIN_PASSWORD']).then(({ adminPassword }) => {
+    cy.env(['ADMIN_PASSWORD']).then(({ ADMIN_PASSWORD }) => {
       const campaigns = [
         { name: 'Fall Sale', discountPct: 10 },
         { name: 'Spring Sale', discountPct: 15 },
@@ -378,7 +380,7 @@ describe('Campaign Management', () => {
           ],
           {
             placeholders: {
-              adminPassword,
+              adminPassword: ADMIN_PASSWORD,
               campaignName,
               campaignDiscountPct,
             },
@@ -418,9 +420,9 @@ The string `"hunter2"` is part of your test code, so this feature does not affec
 To keep sensitive values out of your step strings entirely, use placeholders:
 
 ```javascript
-cy.env(['USER_PASSWORD']).then(({ userPassword }) => {
+cy.env(['USER_PASSWORD']).then(({ USER_PASSWORD }) => {
   cy.prompt(['type {{password}} in the password field'], {
-    placeholders: { password: userPassword },
+    placeholders: { password: USER_PASSWORD },
   })
 })
 ```

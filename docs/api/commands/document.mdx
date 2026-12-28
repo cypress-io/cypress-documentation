@@ -34,7 +34,7 @@ Pass in an options object to change the default behavior of `cy.document()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.document()` to resolve before [timing out](#Timeouts)          |
 
 <HeaderYields />
@@ -160,7 +160,7 @@ cy.origin('https://other-origin.example.com', () => {
 
 <HeaderRequirements />
 
-- `cy.document()` requires being chained off of `cy`.
+- `cy.document()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -188,8 +188,7 @@ The command above displays in the Command Log as:
   alt="Command log document"
 />
 
-When clicking on `document` within the command log, the console outputs the
-following:
+Click `document` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/document/console-yields-the-document-of-aut.png"

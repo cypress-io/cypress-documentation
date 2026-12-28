@@ -92,8 +92,8 @@ cy.getCookies().spread((cookie1, cookie2, cookie3) => {
 
 <HeaderRequirements />
 
-- `.spread()` requires being chained off a previous command.
-- `.spread()` requires being chained off a command that yields an array-like
+- `.spread()` must be chained off a previous command.
+- `.spread()` must be chained off a command that yields an array-like
   structure.
 
 <HeaderAssertions />

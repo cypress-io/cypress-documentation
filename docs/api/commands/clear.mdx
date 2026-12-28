@@ -61,7 +61,7 @@ Pass in an options object to change the default behavior of `.clear()`.
 | ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
-| `log`                        | `true`                                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
 | `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)             | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
 | `timeout`                    | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)           | Time to wait for `.clear()` to resolve before [timing out](#Timeouts)                                                                                                                                                           |
 | `waitForAnimations`          | [`waitForAnimations`](/app/references/configuration#Actionability)          | Whether to wait for elements to [finish animating](/app/core-concepts/interacting-with-elements#Animations) before executing the command.                                                                                       |
@@ -172,7 +172,7 @@ Read the [`.type()`](/api/commands/type) documentation for more details.
 
 <HeaderRequirements />
 
-- `.clear()` requires being chained off a command that yields DOM element(s).
+- `.clear()` must be chained off a command that yields DOM element(s).
 - `.clear()` requires every element in the subject to be one of the following:
   - a `textarea`
   - an `input` of type `text`, `password`, `email`, `number`, `search`, `tel`,
@@ -210,8 +210,7 @@ The commands above display in the Command Log as:
   alt="Command log for clear"
 />
 
-When clicking on `clear` within the command log, the console outputs the
-following:
+Click `clear` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/clear/one-input-cleared-in-tests.png"

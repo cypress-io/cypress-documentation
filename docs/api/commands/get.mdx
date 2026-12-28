@@ -12,13 +12,6 @@ slug: /api/commands/get
 Get one or more DOM elements by selector or
 [alias](/app/core-concepts/variables-and-aliases).
 
-:::info
-
-The querying behavior of this command is similar to how
-[`$(...)`](http://api.jquery.com/jQuery/) works in jQuery.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -69,7 +62,7 @@ Pass in an options object to change the default behavior of `cy.get()`.
 
 | Option             | Default                                                                        | Description                                                                                                                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `log`              | `true`                                                                         | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                  |
+| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                  |
 | `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.get()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                           |
 | `withinSubject`    | the [`.within()`](/api/commands/within) subject, otherwise the document        | Element to search within. Pass `null` to search from the document.                                                                                                                                                                   |
 | `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow). |
@@ -467,8 +460,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing a get command for the firstName input followed by a passing assertion that its value is Homer"
 />
 
-When clicking on the `get` command within the command log, the console outputs
-the following:
+Click `get` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/get/console-log-get-command-and-elements-found.png"

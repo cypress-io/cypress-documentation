@@ -228,25 +228,27 @@ Several of these examples use [placeholders](/app/guides/ai-test-generation#Plac
 ```javascript
 describe('Feature: User Registration', () => {
   it('Scenario: Successful user registration with valid data', () => {
-    cy.prompt(
-      [
-        'Given the user is on the "/register" page',
-        'When the user enters "Avery Lopez" in the name field',
-        'And the user enters "avery.lopez@example.com" in the email field',
-        'And the user enters {{password}} in the password field',
-        'And the user enters {{password}} in the confirm password field',
-        'And the user selects "admin" from the role dropdown',
-        'And the user checks the terms and conditions checkbox',
-        'And the user clicks the "Register User" button',
-        'Then the user should see a success notification',
-        'And the user should be added to the user list',
-      ],
-      {
-        placeholders: {
-          password: 'PASSWORD_PLACEHOLDER', // Use cy.env(['PASSWORD']) to get the actual value
-        },
-      }
-    )
+    cy.env(['PASSWORD']).then(({ PASSWORD }) => {
+      cy.prompt(
+        [
+          'Given the user is on the "/register" page',
+          'When the user enters "Avery Lopez" in the name field',
+          'And the user enters "avery.lopez@example.com" in the email field',
+          'And the user enters {{password}} in the password field',
+          'And the user enters {{password}} in the confirm password field',
+          'And the user selects "admin" from the role dropdown',
+          'And the user checks the terms and conditions checkbox',
+          'And the user clicks the "Register User" button',
+          'Then the user should see a success notification',
+          'And the user should be added to the user list',
+        ],
+        {
+          placeholders: {
+            password: PASSWORD,
+          },
+        }
+      )
+    })
   })
 })
 ```
@@ -363,7 +365,7 @@ The commands in the generated code may look like:
 ### Login flow
 
 ```javascript
-cy.env(['ADMIN_PASSWORD']).then(({ adminPassword }) => {
+cy.env(['ADMIN_PASSWORD']).then(({ ADMIN_PASSWORD }) => {
   cy.prompt(
     [
       'visit the login page',
@@ -373,7 +375,7 @@ cy.env(['ADMIN_PASSWORD']).then(({ adminPassword }) => {
       'verify we are redirected to the dashboard',
     ],
     {
-      placeholders: { password: adminPassword },
+      placeholders: { password: ADMIN_PASSWORD },
     }
   )
 })
@@ -468,18 +470,20 @@ nonMatchingSearchTerms.forEach((term) => {
 
 ```javascript
 cy.origin('https://cloud.cypress.io/login', () => {
-  cy.prompt(
-    [
-      'type "may@example.com" in the email field',
-      'type {{password}} in the password field',
-      'click the login button',
-    ],
-    {
-      placeholders: {
-        password: 'PASSWORD_PLACEHOLDER',
-      },
-    }
-  )
+  cy.env(['PASSWORD']).then(({ PASSWORD }) => {
+    cy.prompt(
+      [
+        'type "may@example.com" in the email field',
+        'type {{password}} in the password field',
+        'click the login button',
+      ],
+      {
+        placeholders: {
+          password: PASSWORD,
+        },
+      }
+    )
+  })
 })
 ```
 

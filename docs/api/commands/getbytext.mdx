@@ -80,7 +80,7 @@ Pass in an options object to change the default behavior of `cy.getByText()`.
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `exact`            | `true`                                                                         | When `true`, a string must match the whole text, with the same case. When `false`, a string [matches any text that contains it](#Match-part-of-the-text-with-exact-false), in any case. A regular expression or a function ignores `exact`. |
 | `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow).        |
-| `log`              | `true`                                                                         | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                         |
+| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                         |
 | `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByText()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                            |
 
 `cy.getByText()` throws an error for any other option. The error for an option
@@ -576,9 +576,9 @@ cy.getByText('Save changes').click()
 ```
 
 The Command Log shows a `getByText` row with the text and any options, followed
-by the `click`. When clicking on the `getByText` command within the command log,
-the console outputs the text, the options, the element the query was applied
-to, the yielded element(s), and the number of elements found.
+by the `click`. Click `getByText` in the Command Log to print the text, the
+options, the element the query was applied to, the yielded element(s), and the
+number of elements found to the console.
 
 ## History
 

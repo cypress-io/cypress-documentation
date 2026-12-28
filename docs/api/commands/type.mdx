@@ -96,7 +96,7 @@ Pass an options object to change the default behavior of `.type()`.
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability)                                                               | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `delay`                      | [`keystrokeDelay`](/app/references/configuration#Keyboard), then [`Cypress.Keyboard.defaults()`](/api/cypress-api/keyboard-api), then `0` | Delay after each keypress, in milliseconds. Must be `0` or a positive number.                                                                                                                                                   |
 | `force`                      | `false`                                                                                                                                   | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
-| `log`                        | `true`                                                                                                                                    | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `log`                        | `true`                                                                                                                                    | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
 | `parseSpecialCharSequences`  | `true`                                                                                                                                    | Parse special characters for strings surrounded by `{}`, such as `{esc}`. Set to `false` to type the literal characters instead                                                                                                 |
 | `release`                    | `true`                                                                                                                                    | Whether to release activated modifiers when the command finishes. Set to `false` to [keep modifiers activated between commands](#Release-behavior).                                                                             |
 | `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)                                                                           | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
@@ -673,16 +673,16 @@ browser does, following the HTML spec for
 For example, the following test submits the form:
 
 ```html title="index.html"
-<form action="/login">
-  <input id="username" />
-  <input id="password" />
-  <button type="submit">Log In</button>
+<form action="/subscribe">
+  <input id="name" />
+  <input id="email" />
+  <button type="submit">Subscribe</button>
 </form>
 ```
 
 ```javascript title="spec.cy.js"
-cy.get('#username').type('jane.lane@cypress.io')
-cy.get('#password').type('password123{enter}')
+cy.get('#name').type('Jane Lane')
+cy.get('#email').type('jane.lane@cypress.io{enter}')
 ```
 
 What happens depends on the form's "submit" button, which is the first
@@ -705,7 +705,7 @@ submitted.
 
 <HeaderRequirements />
 
-- `.type()` requires being chained off a command that yields a single DOM element.
+- `.type()` must be chained off a command that yields a single DOM element.
 
 <HeaderAssertions />
 
@@ -735,7 +735,7 @@ The command above displays in the Command Log as:
   alt="Command Log showing get input[name=firstName], then type Jane Lane"
 />
 
-When you click `type` within the Command Log, the console outputs the following:
+Click `type` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/type/console-log-of-typing-with-entire-key-events-table-for-each-character.png"
@@ -746,11 +746,9 @@ When you click `type` within the Command Log, the console outputs the following:
 
 | Version                                      | Changes                                                                                                                                 |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [16.4.0](/app/references/changelog#16-4-0)   | Added support for consecutive `{upArrow}` and `{downArrow}` sequences on date, month, week, time, and datetime-local input types        |
 | [16.0.0](/app/references/changelog#16-0-0)   | Changed default `delay` from `10` to `0`                                                                                                |
 | [15.20.0](/app/references/changelog#15-20-0) | Option `scrollBehavior` now accepts a per-axis `{ block, inline }` object and the `'start'` and `'end'` alignments                      |
 | [13.14.0](/app/references/changelog#13-14-0) | Added support for `.type({upArrow})` and `.type({downArrow})` to work on date, month, week, time, datetime-local, and range input types |
-| [10.4.0](/app/references/changelog#10-4-0)   | Added support for typing seconds in inputs of type `datetime-local`                                                                     |
 | [6.1.0](/app/references/changelog#6-1-0)     | Added option `scrollBehavior`                                                                                                           |
 | [5.6.0](/app/references/changelog#5-6-0)     | Support single key combination syntax                                                                                                   |
 | [5.5.0](/app/references/changelog#5-5-0)     | Support `beforeinput` event                                                                                                             |

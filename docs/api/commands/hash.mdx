@@ -57,7 +57,7 @@ Pass in an options object to change the default behavior of `cy.hash()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.hash()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -197,7 +197,7 @@ cy.hash().should((hash) => {
 
 <HeaderRequirements />
 
-- `cy.hash()` requires being chained off of `cy`.
+- `cy.hash()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -223,8 +223,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing the hash command and a passing assertion that the hash equals #users/new"
 />
 
-When clicking on `hash` within the Command Log, the console outputs the
-following:
+Click `hash` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/hash/hash-command-yields-url-after-hash.png"

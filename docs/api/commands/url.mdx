@@ -64,7 +64,7 @@ Pass in an options object to change the default behavior of `cy.url()`.
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `decode`  | `false`                                                           | Decode the URL with `decodeURI()` before yielding it                                |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.url()` to resolve before [timing out](#Timeouts)               |
 
 <HeaderYields />
@@ -277,7 +277,7 @@ without wrapping the command in [`cy.origin()`](/api/commands/origin).
 
 <HeaderRequirements />
 
-- `cy.url()` requires being chained off of `cy`.
+- `cy.url()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -303,8 +303,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing the url command and a passing assertion that the URL includes #users/new"
 />
 
-When clicking on `url` within the Command Log, the console outputs the
-following:
+Click `url` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/url/console-log-of-browser-url-string.png"

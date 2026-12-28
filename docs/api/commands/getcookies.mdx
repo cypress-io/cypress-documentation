@@ -34,7 +34,7 @@ Pass in an options object to change the default behavior of `cy.getCookies()`.
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `domain`  | Hostname of the application under test                            | Retrieves the cookies from the specified domain                                     |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.getCookies()` to resolve before [timing out](#Timeouts)        |
 
 <HeaderYields />
@@ -126,7 +126,7 @@ cy.getCookies().then((cookies) => {
 
 <HeaderRequirements />
 
-- `cy.getCookies()` requires being chained off of `cy`.
+- `cy.getCookies()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -161,8 +161,7 @@ The commands above display in the Command Log as:
   alt="Command Log getcookies"
 />
 
-When clicking on `getCookies` within the command log, the console outputs the
-following:
+Click `getCookies` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/getcookies/test-application-cookies.png"

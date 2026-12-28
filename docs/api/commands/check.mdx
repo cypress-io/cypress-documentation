@@ -64,7 +64,7 @@ Pass in an options object to change the default behavior of `.check()`.
 | Option                       | Default                                                                     | Description                                                                                                                                                                                                                     |
 | ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
-| `log`                        | `true`                                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
 | `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)             | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
 | `timeout`                    | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)           | Time to wait for `.check()` to resolve before [timing out](#Timeouts)                                                                                                                                                           |
@@ -213,7 +213,7 @@ state leaves that state when you check it, whether or not the click happens.
 
 <HeaderRequirements />
 
-- `.check()` requires being chained off a command that yields DOM element(s).
+- `.check()` must be chained off a command that yields DOM element(s).
 - `.check()` requires the element to have type `checkbox` or `radio`.
 
 <HeaderAssertions />
@@ -244,8 +244,7 @@ The commands above display in the Command Log as:
   alt="Command log for check"
 />
 
-When clicking on `check` within the command log, the console outputs the
-following:
+Click `check` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/check/console-showing-events-on-check.png"

@@ -247,8 +247,9 @@ When a rule should apply only to elements inside a specific shadow DOM host, use
 <body>
   <button id="root-button">Root Button</button>
   <custom-component>
-    #shadow-root
-    <button id="shadow-button">Shadow Button</button>
+    <template shadowrootmode="open">
+      <button id="shadow-button">Shadow Button</button>
+    </template>
   </custom-component>
 </body>
 ```
