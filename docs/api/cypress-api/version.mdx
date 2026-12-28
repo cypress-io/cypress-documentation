@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.version'
-description: Get the current version of Cypress you are running.
+description: Get the Cypress App version running your tests with Cypress.version.
 sidebar_label: version
 ---
 
@@ -8,37 +8,132 @@ sidebar_label: version
 
 # Cypress.version
 
-`Cypress.version` returns you the current version of Cypress you are running.
+`Cypress.version` returns the version of the Cypress App that is running your
+tests, as a semantic version string such as `'16.0.0'`.
 
 ## Syntax
 
 ```javascript
-Cypress.version // '1.1.0'
+Cypress.version // '16.0.0'
 ```
 
 ## Examples
 
-### Conditionals
+### Log the Cypress version once per spec
+
+A `before()` hook in your support file runs once at the start of every spec, so
+the Command Log of each spec shows which version ran it. For component tests,
+add the hook to `cypress/support/component.js`. `cy.log()` writes only to the
+Command Log, so to print the version in the terminal, read it in Node as shown in
+[Read the Cypress version in Node code](#Read-the-Cypress-version-in-Node-code).
+
+```javascript title="cypress/support/e2e.js"
+before(() => {
+  cy.log(`Running on Cypress ${Cypress.version}`)
+})
+```
+
+### Run tests only on certain Cypress versions
+
+`Cypress.version` follows semantic versioning, so the
+[semver](https://github.com/npm/node-semver#readme) package compares it
+correctly where a string comparison would not (`'9.0.0' > '10.0.0'` is `true`).
+Install semver in your project:
+
+<PackageManagerTabs install="semver" dev />
+
+#### Skip a test on older Cypress versions
+
+Call `this.skip()` when the running version is below a minimum. The test shows
+as pending in the results, so unlike a test you leave out, the report still lists
+it. Mocha binds `this` only in a `function () {}` callback, so write the test
+with one rather than an arrow function.
 
 ```javascript
 const semver = require('semver')
 
-if (semver.gte(Cypress.version, '1.1.3')) {
-  it('has Cypress.platform', () => {
-    expect(Cypress.platform).to.be.a('string')
+it('runs on Cypress 16 and later', function () {
+  if (semver.lt(Cypress.version, '16.0.0')) {
+    this.skip()
+  }
+
+  cy.visit('https://example.cypress.io')
+  cy.contains('h1', 'Kitchen Sink')
+})
+```
+
+#### Leave a test out on older Cypress versions
+
+Wrap `it()` in a version check to register the test only when the running
+version meets a minimum, so the results leave it out entirely on older versions.
+
+```javascript
+const semver = require('semver')
+
+if (semver.gte(Cypress.version, '16.0.0')) {
+  it('runs on Cypress 16 and later', () => {
+    cy.visit('https://example.cypress.io')
+    cy.contains('h1', 'Kitchen Sink')
   })
 }
 ```
 
-:::note
+### Compare the major Cypress version without semver
 
-**Hint:** you can use [semver](https://github.com/npm/node-semver#readme)
-library to work with semantic versions.
+When a check only needs the major version, read the first number of the version
+string instead of installing semver.
+
+```javascript
+const major = Number(Cypress.version.split('.')[0])
+
+it('runs on Cypress 16 and later', function () {
+  if (major < 16) {
+    this.skip()
+  }
+
+  cy.visit('https://example.cypress.io')
+  cy.contains('h1', 'Kitchen Sink')
+})
+```
+
+### Read the Cypress version in Node code
+
+`Cypress.version` is defined in the browser, where your specs run. Code that
+runs in Node, such as `setupNodeEvents` in your Cypress configuration, reads the
+same value from `config.version`:
+
+:::cypress-config-plugin-example
+
+```ts
+console.log(`Running on Cypress ${config.version}`)
+```
 
 :::
 
+The details passed to the [`before:run`](/api/node-events/before-run-api) event
+and the [Module API results](/app/references/module-api#Results) of a completed
+run also include the version, in a `cypressVersion` property.
+
+## Notes
+
+### Cypress.version reports the binary version
+
+`Cypress.version` is the version of the Cypress binary that runs your tests. The
+`cypress` npm package installed in your project has its own version, which is
+usually the same. When the two differ, such as when
+[`CYPRESS_RUN_BINARY`](/app/references/advanced-installation#Run-binary) points
+to another binary, `Cypress.version` reports the binary's version. The
+[`cypress version`](/app/references/command-line#cypress-version) command prints
+both.
+
+## History
+
+| Version                                  | Changes                 |
+| ---------------------------------------- | ----------------------- |
+| [1.1.3](/app/references/changelog#1-1-3) | Added `Cypress.version` |
+
 ## See also
 
-To find the version of the Electron component, or the bundled Node version, use
-the Cypress CLI command
-[cypress version](/app/references/command-line#cypress-version).
+- [`Cypress.arch`](/api/cypress-api/arch)
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
