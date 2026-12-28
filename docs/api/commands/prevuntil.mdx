@@ -41,7 +41,7 @@ cy.get('p').prevUntil('.intro') // Yield siblings before 'p' until '.intro'
 
 ```javascript
 cy.prevUntil() // Errors, cannot be chained off 'cy'
-cy.location().prevUntil('path') // Errors, 'location' does not yield DOM element
+cy.location().prevUntil('path') // Errors, 'location' does not yield a DOM element
 ```
 
 ### Arguments

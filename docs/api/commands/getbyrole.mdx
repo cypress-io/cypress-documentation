@@ -60,7 +60,7 @@ cy.get('nav').getByRole('link') // Yield every link inside <nav>
 
 ```javascript
 cy.getByRole(/button/) // Errors, the role must be a string
-cy.title().getByRole('heading') // Errors, 'title' does not yield DOM element
+cy.title().getByRole('heading') // Errors, 'title' does not yield a DOM element
 cy.getByRole('switch checkbox') // Errors, query one role at a time
 cy.getByRole('tab', { native: true }) // Errors, HTML has no native tab element
 cy.getByRole('heading', { level: 2 }) // Errors, narrow by level with .filter()
