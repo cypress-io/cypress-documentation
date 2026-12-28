@@ -12,8 +12,8 @@ sidebar_label: testingType
 [end-to-end testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
 `component` for
 [component testing](/app/core-concepts/testing-types#What-is-Component-Testing).
-Cypress sets the value from how you launch Cypress: the testing type you select
-in the Cypress Launchpad, the `--e2e` or `--component` flag passed to
+The value comes from how you launch Cypress: the testing type you select in the
+Cypress Launchpad, the `--e2e` or `--component` flag passed to
 [`cypress open`](/app/references/command-line#cypress-open) or
 [`cypress run`](/app/references/command-line#cypress-run), or the `testingType`
 option of the [Module API](/app/references/module-api). Without a flag or
@@ -48,7 +48,7 @@ end-to-end tests seed the database, since these component tests don't need
 seeded data. The `db:seed` task is registered in
 [Register Node events for one testing type](#Register-Node-events-for-one-testing-type).
 
-```javascript
+```javascript title="cypress/support/commands.js"
 beforeEach(() => {
   if (Cypress.testingType === 'e2e') {
     cy.task('db:seed')
@@ -65,7 +65,7 @@ file. To run a shared suite in only one testing type, pick `describe` or
 `describe.skip` from `Cypress.testingType`. Cypress reports the skipped tests as
 pending.
 
-```javascript
+```javascript title="cypress/shared/checkout.js"
 const describeE2E = Cypress.testingType === 'e2e' ? describe : describe.skip
 
 describeE2E('checkout flow', () => {
@@ -94,8 +94,8 @@ it('completes a purchase', function () {
 A custom command defined in `cypress/support/commands.js` also runs in both
 testing types, so the command branches on `Cypress.testingType`. The
 `cy.signIn()` command below signs in through the app's API in end-to-end tests
-and stores the user in `localStorage` for the component to read in component
-tests.
+and, in component tests, stores the user in `localStorage` for the component to
+read.
 
 ```javascript title="cypress/support/commands.js"
 Cypress.Commands.add('signIn', (name) => {
