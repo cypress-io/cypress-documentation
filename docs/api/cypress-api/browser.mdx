@@ -56,7 +56,63 @@ it('log browser info', () => {
 })
 ```
 
+#### Print the browser in the terminal output
+
+`console.log()` writes to the browser's DevTools console, which a CI run doesn't
+show. To see which browser ran each spec in the terminal output, send the
+details to a [`cy.task()`](/api/commands/task) that logs in Node.
+
+:::cypress-config-plugin-example
+
+```javascript
+on('task', {
+  log(message) {
+    console.log(message)
+
+    return null
+  },
+})
+```
+
+:::
+
+```javascript title="cypress/support/e2e.js"
+before(() => {
+  const { displayName, version, isHeadless } = Cypress.browser
+
+  cy.task(
+    'log',
+    `Running in ${displayName} ${version} (${isHeadless ? 'headless' : 'headed'})`
+  )
+})
+```
+
+A `before()` hook in the support file runs once before each spec, so each spec
+prints a line like `Running in Chrome 143.0.7499.40 (headless)`.
+
 ### Conditionals
+
+#### Run a test only in some browsers
+
+To skip a whole test or suite in some browsers, pass a `browser` option in its
+[test configuration](/app/core-concepts/writing-and-organizing-tests#Test-Configuration) instead
+of wrapping the test body in an `if` block. Cypress marks the test as skipped,
+so the run reports it, rather than passing a test whose assertions never ran.
+
+```javascript
+it('has access to clipboard', { browser: { family: 'chromium' } }, () => {
+  // runs in Chrome, Chromium, Edge, and Electron
+})
+
+it('runs everywhere except Firefox', { browser: '!firefox' }, () => {
+  // runs in every browser except Firefox
+})
+```
+
+The `browser` option takes the same matchers as
+[`Cypress.isBrowser()`](/api/cypress-api/isbrowser). A string matches the
+browser's `name`, so `{ browser: 'chromium' }` runs only in the browser named
+`chromium`. Match on `family` to cover every Chromium-based browser.
 
 #### Check that Chromium-specific styles are applied
 
@@ -73,6 +129,21 @@ it('has correct Chromium-specific css property', () => {
   // in Chromium-based browsers, check css property was properly applied
   if (Cypress.browser.family === 'chromium') {
     cy.get('.header').should('have.css', 'margin-right', '0px')
+  }
+})
+```
+
+#### Compare the browser's major version
+
+`majorVersion` is a `number` in Electron and a `string` in other browsers.
+Convert it with `Number()` before comparing, so the check works in both.
+
+```javascript
+it('uses the newer behavior in recent Chromium versions', () => {
+  const majorVersion = Number(Cypress.browser.majorVersion)
+
+  if (Cypress.browser.family === 'chromium' && majorVersion >= 120) {
+    // assertions for the newer behavior
   }
 })
 ```
