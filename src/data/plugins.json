@@ -1074,6 +1074,14 @@
           "npm": "cypress-image-diff-js"
         },
         {
+          "name": "RenderCheck",
+          "description": "Check rendered text in Cypress screenshots with local OCR, including currency and date assertions.",
+          "link": "https://github.com/ParthibanRajasekaran/rendercheck",
+          "keywords": ["screenshots", "ocr", "text", "visual testing"],
+          "badge": "community",
+          "npm": "@rendercheck/sdk"
+        },
+        {
           "name": "Cypress Image Snapshot",
           "description": "Catch visual regressions and compare image diffs locally and in Cypress Cloud.",
           "link": "https://github.com/simonsmith/cypress-image-snapshot",
