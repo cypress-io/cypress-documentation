@@ -14,44 +14,47 @@ sidebar_position: 50
 ## Syntax
 
 ```javascript
-Cypress.browser // returns browser object
+Cypress.browser // { name: 'chrome', family: 'chromium', ... }
 ```
 
 The object has the following properties:
 
-| Property       | Type                 | Description                                                                                                     |
-| -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `channel`      | `string`             | Release channel of the browser, such as `stable`, `beta`, `dev`, `canary`, or `nightly`.                        |
-| `displayName`  | `string`             | Human-readable display name for the browser.                                                                    |
-| `family`       | `string`             | Rendering engine being used: `chromium`, `firefox`, or `webkit`.                                                |
-| `isHeaded`     | `boolean`            | Whether the browser runs headed, with a visible window.                                                         |
-| `isHeadless`   | `boolean`            | Whether the browser runs headlessly.                                                                            |
-| `majorVersion` | `number` \| `string` | The major version number of the browser. Electron reports a `number`; browsers found on disk report a `string`. |
-| `name`         | `string`             | Machine-friendly name, such as `chrome`, `chromium`, `edge`, `electron`, `firefox`, or `webkit`.                |
-| `path`         | `string`             | Path to the browser on disk. Blank for Electron.                                                                |
-| `version`      | `string`             | Full version.                                                                                                   |
+| Property       | Type                 | Description                                                                                                                                                  |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `channel`      | `string`             | Release channel of the browser, such as `stable`, `beta`, `dev`, `canary`, or `nightly`.                                                                     |
+| `displayName`  | `string`             | Name shown in the Cypress App, such as `Chrome` or `Electron`.                                                                                               |
+| `family`       | `string`             | Browser engine: `chromium`, `firefox`, or `webkit`. `webkit` requires [experimental WebKit support](/app/references/launching-browsers#WebKit-Experimental). |
+| `isHeaded`     | `boolean`            | Whether the browser runs headed, with a visible window. Always the opposite of `isHeadless`.                                                                 |
+| `isHeadless`   | `boolean`            | Whether the browser runs headlessly.                                                                                                                         |
+| `majorVersion` | `number` \| `string` | The major version number of the browser. Electron reports a `number`; browsers found on disk report a `string`.                                              |
+| `name`         | `string`             | Machine-friendly name, such as `chrome`, `chromium`, `edge`, `electron`, `firefox`, or `webkit`.                                                             |
+| `path`         | `string`             | Path to the browser on disk. Blank for Electron.                                                                                                             |
+| `version`      | `string`             | Full version, such as `143.0.7499.40`.                                                                                                                       |
 
-Depending on the browser, the object also carries optional fields, such as `info` or `warning` text that the browser selector shows.
+Depending on the browser, the object also carries optional fields, such as
+`info` or `warning` text that the Cypress App shows in its browser list.
+
+In TypeScript, the object's type is `Cypress.Browser`.
 
 ## Examples
 
 ### Log browser information
 
-#### `Cypress.browser` returns browser object
+#### Log the browser object to the console
 
 ```js
-it('log browser info', () => {
+it('logs browser info', () => {
   console.log(Cypress.browser)
   // {
   //   channel: 'stable',
   //   displayName: 'Chrome',
   //   family: 'chromium',
-  //   majorVersion: '80',
+  //   isHeaded: true,
+  //   isHeadless: false,
+  //   majorVersion: '143',
   //   name: 'chrome',
   //   path: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  //   version: '80.0.3987.87',
-  //   isHeaded: true,
-  //   isHeadless: false
+  //   version: '143.0.7499.40'
   // }
 })
 ```
@@ -90,7 +93,7 @@ before(() => {
 A `before()` hook in the support file runs once before each spec, so each spec
 prints a line like `Running in Chrome 143.0.7499.40 (headless)`.
 
-### Conditionals
+### Branch tests on the current browser
 
 #### Run a test only in some browsers
 
@@ -114,7 +117,12 @@ The `browser` option takes the same matchers as
 browser's `name`, so `{ browser: 'chromium' }` runs only in the browser named
 `chromium`. Match on `family` to cover every Chromium-based browser.
 
-#### Check that Chromium-specific styles are applied
+#### Assert styles that apply in Chromium-based browsers
+
+When only part of a test differs by browser, branch inside the test with an `if`
+on a `Cypress.browser` property. In this example, the stylesheet removes the
+header's margin in browsers that support the `::-webkit-scrollbar` selector, so
+the test checks the margin in Chromium-based browsers.
 
 ```css title="styles.css"
 @supports selector(::-webkit-scrollbar) {
@@ -125,8 +133,7 @@ browser's `name`, so `{ browser: 'chromium' }` runs only in the browser named
 ```
 
 ```javascript title="spec.cy.js"
-it('has correct Chromium-specific css property', () => {
-  // in Chromium-based browsers, check css property was properly applied
+it('removes the header margin in Chromium-based browsers', () => {
   if (Cypress.browser.family === 'chromium') {
     cy.get('.header').should('have.css', 'margin-right', '0px')
   }
@@ -148,22 +155,26 @@ it('uses the newer behavior in recent Chromium versions', () => {
 })
 ```
 
-#### Screenshot only in headless browser
+#### Take screenshots only in headless runs
 
-```javascript
+A headed run is usually a local debugging session, where screenshots add files
+you don't need. Overwrite [`cy.screenshot()`](/api/commands/screenshot) so it
+captures only when the browser runs headless, such as in CI.
+
+```javascript title="cypress/support/commands.js"
 Cypress.Commands.overwrite(
   'screenshot',
   (originalFn, subject, name, options) => {
-    // only take screenshots in headless browser
     if (Cypress.browser.isHeadless) {
-      // return the original screenshot function
       return originalFn(subject, name, options)
     }
 
     return cy.log('No screenshot taken when headed')
   }
 )
+```
 
+```javascript title="spec.cy.js"
 it('takes a screenshot only in a headless browser', () => {
   cy.screenshot()
 })
@@ -171,13 +182,22 @@ it('takes a screenshot only in a headless browser', () => {
 
 ## History
 
-| Version                                  | Changes                      |
-| ---------------------------------------- | ---------------------------- |
-| [3.0.2](/app/references/changelog#3-0-2) | `Cypress.browser` introduced |
+| Version                                    | Changes                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [14.0.0](/app/references/changelog#14-0-0) | Removed the undocumented `minSupportedVersion` property                                   |
+| [10.8.0](/app/references/changelog#10-8-0) | Added `webkit` as a `family` value, with experimental WebKit support                      |
+| [4.0.0](/app/references/changelog#4-0-0)   | Added `channel`. Chromium-based browsers, including Electron, report `family: 'chromium'` |
+| [3.0.2](/app/references/changelog#3-0-2)   | `Cypress.browser` introduced                                                              |
 
 ## See also
 
-- [Browser Launch API](/api/node-events/browser-launch-api)
-- [Cross Browser Testing](/app/guides/cross-browser-testing)
-- [Cypress.isBrowser](/api/cypress-api/isbrowser)
-- [Launching Browsers](/app/references/launching-browsers)
+- [Browser Launch API](/api/node-events/browser-launch-api) - change how Cypress
+  launches a browser, from the Node side
+- [Cross Browser Testing](/app/guides/cross-browser-testing) - run your suite in
+  more than one browser in CI
+- [`Cypress.isBrowser()`](/api/cypress-api/isbrowser) - check the current
+  browser against a name or filter
+- [`Cypress.platform`](/api/cypress-api/platform) - the operating system
+  Cypress runs on
+- [Launching Browsers](/app/references/launching-browsers) - the browsers
+  Cypress supports and how it launches each one
