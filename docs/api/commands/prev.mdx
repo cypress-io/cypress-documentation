@@ -1,6 +1,6 @@
 ---
 title: 'cy.prev()'
-description: Get the immediately preceding sibling of each element in a set of the elements in Cypress.
+description: Get the previous sibling of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: prev
 slug: /api/commands/prev
 ---
@@ -9,14 +9,12 @@ slug: /api/commands/prev
 
 # prev
 
-Get the immediately preceding sibling of each element in a set of the elements.
+Get the previous sibling of each DOM element in a set. With a selector,
+`.prev()` yields the sibling only when it matches.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.prev()`](http://api.jquery.com/prev) works in jQuery.
-
-:::
+`.prev()` looks one element back. To get every preceding sibling, use
+[`.prevAll()`](/api/commands/prevall). To stop at an element you name, use
+[`.prevUntil()`](/api/commands/prevuntil).
 
 ## Syntax
 
@@ -54,12 +52,12 @@ Pass in an options object to change the default behavior of `.prev()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.prev()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
 
-- `.prev()` yields the new DOM element(s) it found.
+- `.prev()` yields the DOM element(s) it found.
 - `.prev()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -106,8 +104,9 @@ cy.get('li').prev('.active')
 
 <HeaderRequirements />
 
-- `.prev()` requires being chained off a command that yields DOM element(s) or a
-  document.
+- `.prev()` must be chained off a command that yields DOM element(s).
+- `.prev()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().prev()` finds nothing and times out.
 
 <HeaderAssertions />
 
@@ -138,8 +137,7 @@ The commands above display in the Command Log as:
   alt="Command Log prev"
 />
 
-When clicking on `prev` within the command log, the console outputs the
-following:
+Click `prev` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/prev/previous-element-in-console-log.png"

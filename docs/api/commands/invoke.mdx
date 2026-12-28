@@ -66,7 +66,7 @@ most commands, `.invoke()` takes `options` as its first argument, before
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.invoke()` to resolve before [timing out](#Timeouts)              |
 
 <Icon name="angle-right" /> **args...**
@@ -322,7 +322,7 @@ cy.wrap(english).invoke('greeting').should('equal', 'bye')
 
 <HeaderRequirements />
 
-- `.invoke()` requires being chained off a previous command.
+- `.invoke()` must be chained off a previous command.
 
 <HeaderAssertions />
 
@@ -354,8 +354,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing get, an assertion that the element is hidden, invoke .show(), and an assertion that it is visible"
 />
 
-When clicking on `invoke` within the command log, the console outputs the
-following:
+Click `invoke` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/invoke/log-function-invoked-and-return.png"

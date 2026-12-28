@@ -148,7 +148,7 @@ Pass in an options object to change the default behavior of `cy.task()`.
 
 | Option    | Default                                                 | Description                                                                         |
 | --------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                  | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                  | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`taskTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.task()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -871,7 +871,7 @@ on('task', {
 
 <HeaderRequirements />
 
-- `cy.task()` requires being chained off of `cy`.
+- `cy.task()` must be chained off `cy`.
 - `cy.task()` requires a non-empty string as its first argument.
 - `cy.task()` requires the `task` event to be registered in
   [setupNodeEvents](/app/plugins/plugins-guide#Using-a-plugin), with a handler

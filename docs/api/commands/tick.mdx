@@ -45,7 +45,7 @@ Pass in an options object to change the default behavior of `cy.tick()`.
 
 | Option | Default | Description                                                                         |
 | ------ | ------- | ----------------------------------------------------------------------------------- |
-| `log`  | `true`  | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`  | `true`  | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 
 <HeaderYields />
 
@@ -126,7 +126,7 @@ cy.clock().invoke('restore')
 
 <HeaderRequirements />
 
-- `cy.tick()` requires being chained off of `cy`.
+- `cy.tick()` must be chained off `cy`.
 - `cy.tick()` requires that `cy.clock()` be called before it.
 
 <HeaderAssertions />
@@ -155,8 +155,7 @@ The command above displays in the Command Log as:
   alt="Console Log tick"
 />
 
-When clicking on the `tick` command within the command log, the console outputs
-the following:
+Click `tick` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/tick/console-shows-same-clock-object-as-clock-command.png"

@@ -51,9 +51,10 @@ When `baseUrl` is set, Cypress prefixes the URL with it. Without a `baseUrl`,
 provide a fully qualified URL, or Cypress serves the path as a local file. See
 [how `cy.visit()` prefixes URLs with `baseUrl`](#How-cyvisit-prefixes-URLs-with-baseUrl).
 
-Visiting a new origin reloads the Cypress window. To visit a different origin
-in the same test, use [`cy.origin()`](/api/commands/origin), even when the
-origins share a superdomain (unless
+When the first `cy.visit()` in a test goes to a new origin, the Cypress window
+reloads. To interact with a page on a different origin later in the same test,
+use [`cy.origin()`](/api/commands/origin), even when the origins share a
+superdomain (unless
 [`injectDocumentDomain`](/app/references/configuration#injectDocumentDomain) is
 enabled).
 
@@ -61,21 +62,21 @@ enabled).
 
 Pass in an options object to control the behavior of `cy.visit()`.
 
-| Option                     | Default                                                     | Description                                                                                                                                                                                |
-| -------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `url`                      | `null`                                                      | The URL to visit. Cypress appends it to the `baseUrl` if one is configured. Behaves the same as the `url` argument.                                                                        |
-| `method`                   | `GET`                                                       | The HTTP method to use in the visit. Can be `GET` or `POST`.                                                                                                                               |
-| `body`                     | `null`                                                      | An optional body to send with a `POST` request. Cypress sends a string unmodified, and URL-encodes an object and sends it with a `Content-Type: application/x-www-form-urlencoded` header. |
-| `headers`                  | `{}`                                                        | An object that maps HTTP header names to values to send with the request. Cypress sends `headers` only with the initial `cy.visit()` request, not with any later requests.                 |
-| `qs`                       | `null`                                                      | Query parameters to append to the `url` of the request. Must be an object.                                                                                                                 |
-| `log`                      | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log).                                                                                                       |
-| `auth`                     | `null`                                                      | Adds Basic Authorization headers.                                                                                                                                                          |
-| `failOnStatusCode`         | `true`                                                      | Whether to fail on response codes other than `2xx` and `3xx`.                                                                                                                              |
-| `onBeforeLoad`             | none                                                        | Called before your page has loaded all of its resources.                                                                                                                                   |
-| `onLoad`                   | none                                                        | Called once your page has fired its load event.                                                                                                                                            |
-| `retryOnStatusCodeFailure` | `false`                                                     | Whether Cypress retries the request when the status code is outside `2xx` and `3xx`. When `true`, Cypress retries up to 4 times. Requires `failOnStatusCode` to be `true`.                 |
-| `retryOnNetworkFailure`    | `true`                                                      | Whether Cypress retries the request after a transient network error. When `true`, Cypress retries up to 4 times.                                                                           |
-| `timeout`                  | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.visit()` to resolve before [timing out](#Timeouts). The request for the page can still time out sooner, at `responseTimeout` or the operating system's network limit. |
+| Option                     | Default                                                     | Description                                                                                                                                                                                           |
+| -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                      | `null`                                                      | The URL to visit. Cypress appends it to the `baseUrl` if one is configured. Behaves the same as the `url` argument.                                                                                   |
+| `method`                   | `GET`                                                       | The HTTP method to use in the visit. Can be `GET` or `POST`.                                                                                                                                          |
+| `body`                     | `null`                                                      | An optional body to send with a `POST` request. Cypress sends a string unmodified, and URL-encodes an object and sends it with a `Content-Type: application/x-www-form-urlencoded` header.            |
+| `headers`                  | `{}`                                                        | An object that maps HTTP header names to values to send with the request. Cypress sends `headers` only with the initial `cy.visit()` request, not with any later requests.                            |
+| `qs`                       | `null`                                                      | Query parameters to append to the `url` of the request. Must be an object.                                                                                                                            |
+| `log`                      | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log).                                                                                                                  |
+| `auth`                     | `null`                                                      | Adds Basic Authorization headers.                                                                                                                                                                     |
+| `failOnStatusCode`         | `true`                                                      | Whether to fail on response codes other than `2xx` and `3xx`.                                                                                                                                         |
+| `onBeforeLoad`             | none                                                        | Called before your page has loaded all of its resources.                                                                                                                                              |
+| `onLoad`                   | none                                                        | Called once your page has fired its load event.                                                                                                                                                       |
+| `retryOnStatusCodeFailure` | `false`                                                     | Whether Cypress retries the request when the status code is outside `2xx` and `3xx`. When `true`, Cypress retries up to 4 times within about half a second. Requires `failOnStatusCode` to be `true`. |
+| `retryOnNetworkFailure`    | `true`                                                      | Whether Cypress retries the request after a transient network error. When `true`, Cypress retries up to 4 times.                                                                                      |
+| `timeout`                  | [`pageLoadTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.visit()` to resolve before [timing out](#Timeouts). The request for the page can still time out sooner, at `responseTimeout` or the operating system's network limit.            |
 
 To change `pageLoadTimeout` and `baseUrl` for every `cy.visit()`, set them in
 your [Cypress configuration](/app/references/configuration#Global).
@@ -286,11 +287,14 @@ cy.visit('/does-not-exist', { failOnStatusCode: false })
 cy.contains('h1', 'Page not found')
 ```
 
-#### Retry `cy.visit()` while your server finishes starting
+#### Retry `cy.visit()` after a brief server error
 
-When your server answers with an error status for a few seconds after it
-starts, such as a `503` in CI, set `retryOnStatusCodeFailure` to `true`.
-Cypress retries the request up to 4 times before failing.
+When your server occasionally answers with an error status, such as a
+momentary `503`, set `retryOnStatusCodeFailure` to `true`. Cypress retries the
+request up to 4 times within about half a second before failing. For a server
+that takes longer to start,
+[wait for it to boot](/app/continuous-integration/overview#Boot-your-server)
+before you run Cypress.
 
 ```javascript
 cy.visit('/', { retryOnStatusCodeFailure: true })
@@ -502,7 +506,7 @@ cy.visit('https://auth.example.com/login')
 
 <HeaderRequirements />
 
-- `cy.visit()` requires being chained off of `cy`.
+- `cy.visit()` must be chained off `cy`.
 - `cy.visit()` requires the response to be `content-type: text/html` or
   `application/xhtml+xml`. When the response has no `content-type` header,
   Cypress checks whether the body is HTML.
@@ -513,12 +517,13 @@ cy.visit('https://auth.example.com/login')
 
 <HeaderAssertions />
 
-- `cy.visit()` automatically waits for assertions you have chained to pass.
+- `cy.visit()` only runs assertions you have chained once, and does not
+  [retry](/app/core-concepts/retry-ability). To retry an assertion on the page,
+  start a new query, such as `cy.window()` or `cy.get()`.
 
 <HeaderTimeouts />
 
 - `cy.visit()` can time out waiting for the page to fire its `load` event.
-- `cy.visit()` can time out waiting for assertions you've added to pass.
 - `cy.visit()` fails with a network error if the server doesn't respond within
   [`responseTimeout`](/app/references/configuration#Timeouts), even when
   `pageLoadTimeout` is longer.
@@ -549,20 +554,20 @@ When you click `visit` in the Command Log, the console outputs the following:
 
 ## History
 
-| Version                                    | Changes                                                                                                     |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [14.0.0](/app/references/changelog#14-0-0) | `cy.origin()` is required to visit a different origin in the same test, rather than a different superdomain |
-| [11.0.0](/app/references/changelog#11-0-0) | Removed `experimentalSessionAndOrigin` reference                                                            |
-| [3.5.0](/app/references/changelog#3-5-0)   | Added support for options `qs`                                                                              |
-| [3.3.0](/app/references/changelog#3-3-0)   | Added support for options `retryOnStatusCodeFailure` and `retryOnNetworkFailure`                            |
-| [3.2.0](/app/references/changelog#3-2-0)   | Added options `url`, `method`, `body`, and `headers`                                                        |
-| [1.1.3](/app/references/changelog#1-1-3)   | Added option `failOnStatusCode`                                                                             |
-| [0.18.2](/app/references/changelog#0-18-2) | Automatically send `Accept: text/html,*/*` request header                                                   |
-| [0.18.2](/app/references/changelog#0-18-2) | Automatically send `User-Agent` header                                                                      |
-| [0.17.0](/app/references/changelog#0-17-0) | Cannot `cy.visit()` two different super domains in a single test                                            |
-| [0.6.8](/app/references/changelog#0-6-8)   | Added option `log`                                                                                          |
-| [0.4.3](/app/references/changelog#0-4-3)   | Added option `onBeforeLoad`                                                                                 |
-| [< 0.3.3](/app/references/changelog#0-3-3) | `cy.visit()` command added                                                                                  |
+| Version                                    | Changes                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| [14.0.0](/app/references/changelog#14-0-0) | `cy.origin()` is required to interact with a different origin in the same test, rather than a different superdomain |
+| [11.0.0](/app/references/changelog#11-0-0) | Removed `experimentalSessionAndOrigin` reference                                                                    |
+| [3.5.0](/app/references/changelog#3-5-0)   | Added support for options `qs`                                                                                      |
+| [3.3.0](/app/references/changelog#3-3-0)   | Added support for options `retryOnStatusCodeFailure` and `retryOnNetworkFailure`                                    |
+| [3.2.0](/app/references/changelog#3-2-0)   | Added options `url`, `method`, `body`, and `headers`                                                                |
+| [1.1.3](/app/references/changelog#1-1-3)   | Added option `failOnStatusCode`                                                                                     |
+| [0.18.2](/app/references/changelog#0-18-2) | Automatically send `Accept: text/html,*/*` request header                                                           |
+| [0.18.2](/app/references/changelog#0-18-2) | Automatically send `User-Agent` header                                                                              |
+| [0.17.0](/app/references/changelog#0-17-0) | Cannot `cy.visit()` two different super domains in a single test                                                    |
+| [0.6.8](/app/references/changelog#0-6-8)   | Added option `log`                                                                                                  |
+| [0.4.3](/app/references/changelog#0-4-3)   | Added option `onBeforeLoad`                                                                                         |
+| [< 0.3.3](/app/references/changelog#0-3-3) | `cy.visit()` command added                                                                                          |
 
 ## See also
 

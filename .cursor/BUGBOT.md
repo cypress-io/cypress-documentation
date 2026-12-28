@@ -109,6 +109,10 @@ repo rather than accepting them:
   retrying assertion or `cy.wait('@alias')` instead. Exempt a short pause
   between polls of an endpoint with nothing else to wait on, and pages that
   exist to show the pattern.
+- **A password typed as a literal string in added test code**
+  (`.type('password123')`). Use other form data unless the example is about
+  signing in. When it is, the password comes from `cy.env()` and `.type()`
+  passes `{ log: false }`.
 - **Hosts outside `cypress.io` in examples.** `example.com`, a third-party site,
   or an invented domain as a host a test runs against (`cy.visit`, `cy.request`,
   `cy.origin`, `cy.intercept`, `baseUrl`) or as a sample URL in prose

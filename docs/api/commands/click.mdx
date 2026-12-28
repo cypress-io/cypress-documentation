@@ -69,7 +69,7 @@ Pass in an options object to change the default behavior of `.click()`.
 | `altKey`                     | `false`                                                                     | Activates the alt key (option key for Mac). Aliases: `optionKey`.                                                                                                                                                               |
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `ctrlKey`                    | `false`                                                                     | Activates the control key. Aliases: `controlKey`.                                                                                                                                                                               |
-| `log`                        | `true`                                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
 | `metaKey`                    | `false`                                                                     | Activates the meta key (Windows key or command key for Mac). Aliases: `commandKey`, `cmdKey`.                                                                                                                                   |
 | `multiple`                   | `false`                                                                     | Serially click multiple elements                                                                                                                                                                                                |
@@ -332,7 +332,7 @@ and `click`.
 
 <HeaderRequirements />
 
-- `.click()` requires being chained off a command that yields DOM element(s).
+- `.click()` must be chained off a command that yields DOM element(s).
 - `.click()` requires a single element unless you pass `{ multiple: true }`.
 - `.click()` cannot be called on a `<select>` element. Use
   [`.select()`](/api/commands/select) to change its value.
@@ -367,8 +367,7 @@ The commands above display in the Command Log as:
   alt="Command log for click"
 />
 
-When clicking on `click` within the command log, the console outputs the
-following:
+Click `click` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/click/click-coords-and-events-in-console.png"

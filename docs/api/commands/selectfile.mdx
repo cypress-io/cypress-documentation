@@ -92,7 +92,7 @@ Pass in an options object to change the default behavior of `.selectFile()`.
 | `action`                     | `'select'`                                                                  | The user action to simulate: `select` or `drag-drop`. See [Action](#Action) below for more details.                                                                                                                             |
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions).                                                                                                                                                           |
-| `log`                        | `true`                                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log).                                                                                                                                            |
+| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log).                                                                                                                                            |
 | `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)             | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
 | `timeout`                    | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)           | Time to wait for `.selectFile()` to resolve before [timing out](#Timeouts).                                                                                                                                                     |
 | `waitForAnimations`          | [`waitForAnimations`](/app/references/configuration#Actionability)          | Whether to wait for elements to [finish animating](/app/core-concepts/interacting-with-elements#Animations) before executing the command.                                                                                       |
@@ -390,10 +390,9 @@ is hidden.
 
 <HeaderRequirements />
 
-- `.selectFile()` requires being chained off a command that yields DOM
-  element(s). The subject must be a single element. With the `select` action
-  (default), that element must be an `input` with `type="file"`, or a `label`
-  connected to one.
+- `.selectFile()` must be chained off a command that yields DOM element(s). The
+  subject must be a single element. With the `select` action (default), that
+  element must be an `input` with `type="file"`, or a `label` connected to one.
 - If given a path, `.selectFile()` requires the file to exist.
 - If given an alias, `.selectFile()` requires that the alias exists and that its
   subject is not `null`, `undefined`, or a DOM element.
@@ -440,7 +439,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing a get command for .file-input followed by a selectFile command"
 />
 
-Click `selectFile` in the Command Log to print the following to the console:
+Click `selectFile` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/selectfile/selectfile-console.png"
@@ -452,7 +451,6 @@ Click `selectFile` in the Command Log to print the following to the console:
 | Version                                      | Changes                                                                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | [15.20.0](/app/references/changelog#15-20-0) | Option `scrollBehavior` now accepts a per-axis `{ block, inline }` object and the `'start'` and `'end'` alignments.             |
-| [15.18.0](/app/references/changelog#15-18-0) | An aliased fixture keeps its file name when a later test loads the same fixture.                                                |
 | [9.4.0](/app/references/changelog#9-4-0)     | Added support for `TypedArray` and the `mimeType` property. The default `fileName` is no longer lost when working with aliases. |
 | [9.3.0](/app/references/changelog#9-3-0)     | `.selectFile()` command added.                                                                                                  |
 

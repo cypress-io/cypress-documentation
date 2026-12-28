@@ -327,7 +327,9 @@ A full login flow (filling a form, submitting, waiting for a redirect) typically
 beforeEach(() => {
   cy.visit('/login')
   cy.get('[data-cy="username"]').type('admin@example.com')
-  cy.get('[data-cy="password"]').type('password123')
+  cy.env(['password']).then(({ password }) => {
+    cy.get('[data-cy="password"]').type(password, { log: false })
+  })
   cy.get('[data-cy="submit"]').click()
   cy.url().should('include', '/dashboard')
 })
@@ -337,13 +339,15 @@ beforeEach(() => {
 
 ```js title="cypress/support/commands.js"
 // ✅ Faster approach: cache authentication with cy.session()
-Cypress.Commands.add('login', (username, password) => {
+Cypress.Commands.add('login', (username) => {
   cy.session(
-    [username, password],
+    username,
     () => {
       cy.visit('/login')
       cy.get('[data-cy="username"]').type(username)
-      cy.get('[data-cy="password"]').type(password)
+      cy.env(['password']).then(({ password }) => {
+        cy.get('[data-cy="password"]').type(password, { log: false })
+      })
       cy.get('[data-cy="submit"]').click()
       cy.url().should('include', '/dashboard')
     },
@@ -358,7 +362,7 @@ Cypress.Commands.add('login', (username, password) => {
 
 ```js title="cypress/e2e/test.cy.js"
 beforeEach(() => {
-  cy.login('admin@example.com', 'password123')
+  cy.login('admin@example.com')
   cy.visit('/dashboard')
 })
 ```
@@ -374,7 +378,7 @@ Navigating through multiple screens to build state for a test is slow and brittl
 ```js
 // ❌ Slower approach: navigating through UI to create test data
 beforeEach(() => {
-  cy.login('admin@example.com', 'password123')
+  cy.login('admin@example.com')
   cy.visit('/products/new')
   cy.get('[data-cy="name"]').type('Widget Pro')
   cy.get('[data-cy="price"]').type('49.99')
@@ -384,7 +388,7 @@ beforeEach(() => {
 
 // ✅ Faster approach: seed data via API, then visit the page directly
 beforeEach(() => {
-  cy.login('admin@example.com', 'password123')
+  cy.login('admin@example.com')
   cy.request('POST', '/api/products', {
     name: 'Widget Pro',
     price: '49.99',

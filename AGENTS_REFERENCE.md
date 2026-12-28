@@ -622,6 +622,18 @@ differ. Those examples stay as they are. Everywhere else, follow these:
   `defaultCommandTimeout`. The one exception is a short pause between polls of
   an endpoint that has nothing else to wait on, such as a background job's
   status, so the loop doesn't hammer the server.
+- **Keep passwords out of examples unless the example is about signing in.**
+  A form example reads the same with a name, an address, or a search term, and
+  a literal password in an example becomes a literal password in every test
+  copied from it. When an example has to type a password, such as a login flow
+  or a page about `cy.env()`, read the password with
+  [`cy.env()`](/api/commands/env) and pass `{ log: false }` to `.type()`.
+  `cy.env()` logs only the key name, but `.type()` logs the text it types,
+  so without `log: false` the password still shows in the Command Log. An
+  assertion on the value, such as `.should('have.value', password)`, logs it
+  the same way, so check the outcome of signing in instead.
+  Never write the password as a literal string, even a placeholder such as
+  `'password123'`.
 
 **❌ Calls the app in a callback, waits a fixed time, reads the DOM in a
 callback, and hand-builds an event:**
@@ -652,6 +664,20 @@ cy.get('.sidebar').invoke('outerWidth').should('be.greaterThan', 200)
 cy.get('.target').trigger('mousedown', {
   eventConstructor: 'MouseEvent',
   button: 0,
+})
+```
+
+**❌ Types a literal password, which the spec and the Command Log both show:**
+
+```js
+cy.get('[name="password"]').type('password123')
+```
+
+**✅ Reads the password with `cy.env()` and keeps it out of the Command Log:**
+
+```js
+cy.env(['password']).then(({ password }) => {
+  cy.get('[name="password"]').type(password, { log: false })
 })
 ```
 

@@ -170,7 +170,7 @@ Calling `.focus()` on anything else fails with an error. The window and the
 
 <HeaderRequirements />
 
-- `.focus()` requires being chained off a command that yields a DOM element or
+- `.focus()` must be chained off a command that yields a DOM element or
   the window.
 - `.focus()` requires the subject to contain a single element.
 - `.focus()` requires the element to be able to receive focus. The window and
@@ -199,8 +199,7 @@ The commands above display in the Command Log as:
   alt="Command Log showing the get command followed by the focus command"
 />
 
-When clicking on the `focus` command within the command log, the console outputs
-the following:
+Click `focus` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/focus/console-log-textarea-that-was-focused-on.png"

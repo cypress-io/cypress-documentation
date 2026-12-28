@@ -45,7 +45,7 @@ Pass in an options object to change the default behavior of `cy.getCookie()`.
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `domain`  | Hostname of the application under test                            | Retrieves the cookie from the specified domain                                      |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.getCookie()` to resolve before [timing out](#Timeouts)         |
 
 <HeaderYields />
@@ -267,7 +267,7 @@ causes:
 
 <HeaderRequirements />
 
-- `cy.getCookie()` requires being chained off of `cy`.
+- `cy.getCookie()` must be chained off `cy`.
 
 <HeaderAssertions />
 

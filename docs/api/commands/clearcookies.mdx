@@ -44,7 +44,7 @@ Pass in an options object to change the default behavior of `cy.clearCookies()`.
 | Option    | Default                                                     | Description                                                                         |
 | --------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `domain`  | Hostname of the application under test                      | Clears the cookies from the specified domain                                        |
-| `log`     | `true`                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`responseTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.clearCookies()` to resolve before [timing out](#Timeouts)      |
 
 <HeaderYields />
@@ -80,7 +80,7 @@ cy.url().should('include', 'login')
 
 <HeaderRequirements />
 
-- `cy.clearCookies()` requires being chained off of `cy`.
+- `cy.clearCookies()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -118,8 +118,7 @@ The commands above display in the Command Log as:
   alt="Command Log"
 />
 
-When clicking on `clearCookies` within the command log, the console outputs the
-following:
+Click `clearCookies` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/clearcookies/inspect-cleared-cookies-in-console.png"

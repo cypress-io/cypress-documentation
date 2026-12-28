@@ -44,7 +44,7 @@ test.describe('Authorization', () => {
     // Fill form
     await page.getByLabel('Email').fill('user@email.com')
     await page.getByLabel('Confirm Email').fill('user@email.com')
-    await page.getByLabel('Password').fill('testPassword1234')
+    await page.getByLabel('Password').fill(process.env.PASSWORD!)
 
     // Submit
     await page.getByRole('button', { name: 'Create new account' }).click()
@@ -66,7 +66,9 @@ describe('Authorization', () => {
     // Fill form
     cy.get('[data-testid="email"]').type('user@email.com')
     cy.get('[data-testid="confirm-email"]').type('user@email.com')
-    cy.get('[data-testid="password"]').type('testPassword1234')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-testid="password"]').type(password, { log: false })
+    })
 
     // Submit
     cy.contains('button', 'Create new account').click()
@@ -1548,7 +1550,7 @@ export class LoginPage {
 export class LoginPage {
   login(username: string, password: string) {
     cy.get('[data-testid="username"]').type(username)
-    cy.get('[data-testid="password"]').type(password)
+    cy.get('[data-testid="password"]').type(password, { log: false })
     cy.contains('button', 'Login').click()
   }
 }
@@ -1600,7 +1602,7 @@ export const test = base.extend({
   authenticatedPage: async ({ page }, use) => {
     await page.goto('/login')
     await page.getByLabel('Username').fill('user')
-    await page.getByLabel('Password').fill('pass')
+    await page.getByLabel('Password').fill(process.env.PASSWORD!)
     await page.getByRole('button', { name: 'Login' }).click()
     await use(page)
   },
@@ -1613,16 +1615,18 @@ export const test = base.extend({
 declare global {
   namespace Cypress {
     interface Chainable {
-      login(username: string, password: string): Chainable<void>
+      login(username: string): Chainable<void>
     }
   }
 }
 
-Cypress.Commands.add('login', (username: string, password: string) => {
-  cy.session([username, password], () => {
+Cypress.Commands.add('login', (username: string) => {
+  cy.session(username, () => {
     cy.visit('/login')
     cy.get('[data-testid="username"]').type(username)
-    cy.get('[data-testid="password"]').type(password)
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-testid="password"]').type(password, { log: false })
+    })
     cy.contains('button', 'Login').click()
     cy.url().should('include', '/dashboard')
   })

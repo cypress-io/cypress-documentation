@@ -65,7 +65,7 @@ describe('Authorization', function () {
 
     await driver.findElement(By.id('email')).sendKeys('user@email.com')
     await driver.findElement(By.id('confirm-email')).sendKeys('user@email.com')
-    await driver.findElement(By.id('password')).sendKeys('testPassword1234')
+    await driver.findElement(By.id('password')).sendKeys(process.env.PASSWORD)
 
     await driver.findElement(By.css('button[type=submit]')).click()
 
@@ -89,7 +89,9 @@ describe('Authorization', () => {
 
     cy.get('[data-testid="email"]').type('user@email.com')
     cy.get('[data-testid="confirm-email"]').type('user@email.com')
-    cy.get('[data-testid="password"]').type('testPassword1234')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-testid="password"]').type(password, { log: false })
+    })
 
     cy.get('button[type=submit]').click()
 
@@ -110,7 +112,9 @@ describe('Authorization', () => {
 
     cy.get('[data-testid="email"]').type('user@email.com')
     cy.get('[data-testid="confirm-email"]').type('user@email.com')
-    cy.get('[data-testid="password"]').type('testPassword1234')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-testid="password"]').type(password, { log: false })
+    })
 
     cy.get('button[type=submit]').click()
 
