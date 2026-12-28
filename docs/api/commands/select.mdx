@@ -42,12 +42,17 @@ cy.clock().select() // Errors, 'clock' does not yield a <select> element
 
 <Icon name="angle-right" /> **value _(String, Number)_**
 
-The `value`, `index`, or text content of the `<option>` to be selected.
+The `<option>` to select. A number selects the `<option>` at that index, which
+must be a non-negative integer. A string selects the `<option>` whose `value`
+matches. When no `<option>` has that `value`, Cypress selects the `<option>`
+whose text content, trimmed of surrounding whitespace, matches.
 
 <Icon name="angle-right" /> **values _(Array)_**
 
-An array of `values`, `indexes`, or text contents of the `<option>`s to be
-selected.
+An array of values, indexes, or text contents of the `<option>`s to select.
+The `<select>` needs the `multiple` attribute. Cypress matches the array by
+text only when no entry matches a `value` or index, so an array that mixes
+values and text selects only the options matched by `value` or index.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -80,9 +85,7 @@ Pass in an options object to change the default behavior of `.select()`.
 ```
 
 ```javascript
-// yields <option value="456">apples</option>
-cy.get('select').select('apples')
-cy.get('select').should('have.value', '456')
+cy.get('select').select('apples').should('have.value', '456')
 ```
 
 ### Value
@@ -98,9 +101,7 @@ cy.get('select').should('have.value', '456')
 ```
 
 ```javascript
-// yields <option value="456">apples</option>
-cy.get('select').select('456')
-cy.get('select').should('have.value', '456')
+cy.get('select').select('456').should('have.value', '456')
 ```
 
 ### Index
@@ -116,9 +117,7 @@ cy.get('select').should('have.value', '456')
 ```
 
 ```javascript
-// yields <option value="456">apples</option>
-cy.get('select').select(0)
-cy.get('select').should('have.value', '456')
+cy.get('select').select(0).should('have.value', '456')
 ```
 
 ### Select multiple options
@@ -176,10 +175,9 @@ cy.get('select')
 
 :::info
 
-**Note:** Passing an array into `cy.select()` selects only the options
-matching values in the array, leaving all other options unselected (even those
-that were previously selected). In the same manner, calling `cy.select([])` with
-an empty array clears selections on all options.
+Passing an array to `.select()` selects only the options that match the
+array and deselects every other option, including options that were already
+selected. Passing an empty array, `.select([])`, clears the selection.
 
 :::
 
@@ -207,12 +205,9 @@ cy.get('select')
 
 #### Force select a disabled `<select>`
 
-Passing `{ force: true }` to `.select()` overrides the actionability checks
-for selecting a disabled `<select>`. However, it does not override the
-actionability checks for selecting a disabled `<option>` or an option within a
-disabled `<optgroup>`. Cypress keeps those checks because `.invoke('val')`
-reads the value with jQuery's `.val()`, which skips disabled options, so it would
-yield `null` after forcing one.
+Passing `{ force: true }` to `.select()` skips the actionability checks for a
+disabled `<select>`. `.select()` still errors on a disabled `<option>` or an
+`<option>` within a disabled `<optgroup>`, with or without `force`.
 
 ```html
 <select disabled>
@@ -234,8 +229,9 @@ cy.get('select')
 
 ### Selected option
 
-You can get the currently selected option using the jQuery's
-[:selected selector](https://api.jquery.com/selected-selector/).
+The jQuery
+[`:selected` selector](https://api.jquery.com/selected-selector/) finds the
+currently selected option.
 
 ```html
 <select id="name">
@@ -256,21 +252,32 @@ cy.get('select#name option:selected').should('have.text', 'Peter')
 `.select()` is an action command that follows the rules of
 [Actionability](/app/core-concepts/interacting-with-elements).
 
-However, passing `{ force: true }` to `.select()` does not override the
-actionability checks for selecting a disabled `<option>` or an option within a
-disabled `<optgroup>`. Cypress keeps those checks because `.invoke('val')`
-reads the value with jQuery's `.val()`, which skips disabled options, so it would
-yield `null` after forcing one.
+Passing `{ force: true }` skips the actionability checks on the `<select>`,
+but `.select()` still errors on a disabled `<option>` or an `<option>` within a
+disabled `<optgroup>`.
+
+### Events fired by `.select()`
+
+`.select()` clicks the `<select>`, then clicks each matching `<option>`, and
+then sets the new selection. Each click fires the `mousedown`, `focus`,
+`mouseup`, and `click` events. When the selection changes, `.select()` then
+fires an `input` event and a `change` event on the `<select>`. Selecting an
+option that is already selected fires neither event, the same as choosing it
+again in the browser.
 
 ## Rules
 
 <HeaderRequirements />
 
 - `.select()` must be chained off a command that yields DOM element(s).
-- `.select()` requires the element to be a `select`.
+- `.select()` requires the subject to be a single `<select>` element.
+- `.select()` requires the `<select>` to have the `multiple` attribute when you
+  pass an array with more than one entry.
 
 <HeaderAssertions />
 
+- `.select()` automatically retries until the `<select>` contains an enabled
+  `<option>` matching each argument.
 - `.select()` automatically waits for the element to reach an
   [actionable state](/app/core-concepts/interacting-with-elements).
 - `.select()` automatically [retries](/app/core-concepts/retry-ability)
@@ -278,6 +285,7 @@ yield `null` after forcing one.
 
 <HeaderTimeouts />
 
+- `.select()` can time out waiting for a matching, enabled `<option>`.
 - `.select()` can time out waiting for the element to reach an
   [actionable state](/app/core-concepts/interacting-with-elements).
 - `.select()` can time out waiting for assertions you've added to pass.
@@ -304,8 +312,16 @@ Click `select` in the Command Log to print these details to the console:
   alt="Console Log select"
 />
 
+## History
+
+| Version                                  | Changes                                                     |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| [8.5.0](/app/references/changelog#8-5-0) | Added support for selecting an `<option>` by index          |
+| [4.6.0](/app/references/changelog#4-6-0) | Added `force` option to select within a disabled `<select>` |
+
 ## See also
 
 - Read
   [Working with Select elements and Select2 widgets in Cypress](https://www.cypress.io/blog/2020/03/20/working-with-select-elements-and-select2-widgets-in-cypress/?utm_source=docs.cypress.io&utm_medium=api-select)
+- [`.check()`](/api/commands/check)
 - [`.click()`](/api/commands/click)
