@@ -66,6 +66,62 @@ it('saves a report named after the spec', () => {
 })
 ```
 
+### Run setup for the specs in one folder
+
+`Cypress.spec` is set in support files as well as in specs, so a hook in the
+support file can run setup only for the specs in one folder.
+
+```js title="cypress/support/e2e.js"
+beforeEach(() => {
+  if (Cypress.spec.relative.startsWith('cypress/e2e/admin/')) {
+    cy.loginAsAdmin()
+  }
+})
+```
+
+### Load a fixture named after the spec
+
+A data-driven spec can load a fixture that shares its name, so
+`checkout.cy.js` reads `cypress/fixtures/checkout.json`.
+
+```js title="cypress/e2e/checkout.cy.js"
+beforeEach(() => {
+  cy.fixture(Cypress.spec.fileName).as('data')
+})
+
+it('shows the order total', function () {
+  cy.visit('/checkout')
+  cy.contains(this.data.total)
+})
+```
+
+### Pass the current spec to a task
+
+`Cypress.spec` is the browser-side copy of the spec object that
+[`before:spec`](/api/node-events/before-spec-api) receives in Node. Pass a
+property to [`cy.task()`](/api/commands/task) to use the spec in Node code, such
+as seeding a database for each spec.
+
+```js title="cypress/e2e/checkout.cy.js"
+before(() => {
+  cy.task('db:seed', { spec: Cypress.spec.relative })
+})
+```
+
+:::cypress-config-plugin-example
+
+```js
+on('task', {
+  'db:seed'({ spec }) {
+    console.log('Seeding the database for', spec)
+
+    return null
+  },
+})
+```
+
+:::
+
 ## Notes
 
 ### `Cypress.spec` when running all specs
@@ -74,6 +130,16 @@ When you run every spec together with
 [`experimentalRunAllSpecs`](/app/references/experiments#Configuration) in
 `cypress open`, `Cypress.spec` describes the combined run rather than one file:
 `name`, `relative`, and `absolute` are all `__all`.
+
+Guard setup that depends on a single spec file, so the combined run skips it:
+
+```js title="cypress/support/e2e.js"
+beforeEach(() => {
+  if (Cypress.spec.relative !== '__all') {
+    cy.fixture(Cypress.spec.fileName).as('data')
+  }
+})
+```
 
 ## History
 
