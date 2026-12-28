@@ -110,7 +110,8 @@ When a strategy stops retrying early, `this.currentTest.retries()` drops to the
 retry count of the final attempt. The `detect-flake-but-always-fail` strategy
 fails a test when any attempt fails, so the final attempt can pass while the
 test fails. A test retries only after its first attempt fails, so with that
-strategy, treat any test that reached a retry as failed:
+strategy, treat any test that reached a retry as failed. Keep the first version
+for other retry settings, which pass a test that passes on a retry:
 
 ```javascript
 afterEach(function () {
