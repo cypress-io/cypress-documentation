@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.spec'
-description: 'Get the properties of the spec under test in Cypress'
+description: 'Get the name, path, and testing type of the spec file Cypress is running.'
 sidebar_label: spec
 ---
 
@@ -8,27 +8,154 @@ sidebar_label: spec
 
 # Cypress.spec
 
-`Cypress.spec` returns you the properties of the spec under test.
+`Cypress.spec` is an object describing the spec file Cypress is running: its
+name, its path, and whether it is an end-to-end or a component spec. Specs and
+support files read `Cypress.spec` to run setup, load data, or name output based
+on which file is running.
 
 ## Syntax
 
 ```javascript
-Cypress.spec // returns spec object
+Cypress.spec // an object describing the current spec file
 ```
+
+### Properties
+
+| Property               | Type                           | Description                                                                                                                                                   |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `absolute`             | `string`                       | The absolute path to the spec file.                                                                                                                           |
+| `baseName`             | `string`                       | The spec's file name with its extension, such as `filter.cy.js`.                                                                                              |
+| `fileExtension`        | `string`                       | The file's last extension, such as `.js`.                                                                                                                     |
+| `fileName`             | `string`                       | The spec's file name without its spec extension, such as `filter` for `filter.cy.js`.                                                                         |
+| `name`                 | `string`                       | The same value as `baseName`, kept for backward compatibility. Prefer `baseName`.                                                                             |
+| `relative`             | `string`                       | The path to the spec file, relative to the project root.                                                                                                      |
+| `relativeToCommonRoot` | `string`                       | The path to the spec file, relative to the deepest folder that holds every spec in the project.                                                               |
+| `specFileExtension`    | `string`                       | The spec extension and file extension together, such as `.cy.js`. Cypress recognizes `.cy`, `.spec`, `.test`, `-spec`, and `-test`.                           |
+| `specType`             | `'integration' \| 'component'` | `integration` in end-to-end testing, `component` in component testing. To branch on testing type, use [`Cypress.testingType`](/api/cypress-api/testing-type). |
+
+Paths use forward slashes on every operating system, Windows included. When
+every spec runs together, some properties are `__all` and others are missing,
+as described in
+[Spec properties when running all specs together](#Spec-properties-when-running-all-specs-together).
 
 ## Examples
 
-### Log spec information
+### Log the current spec's properties
 
-#### `Cypress.spec` returns an object
-
-```js
+```js title="cypress/e2e/filter.cy.js"
 it('log spec info', () => {
   console.log(Cypress.spec)
   // {
+  //   absolute: '/home/user/project/cypress/e2e/filter.cy.js',
+  //   baseName: 'filter.cy.js',
+  //   fileExtension: '.js',
+  //   fileName: 'filter',
   //   name: 'filter.cy.js',
   //   relative: 'cypress/e2e/filter.cy.js',
-  //   absolute: '/Users/janelane/Dev/web-app/cypress/e2e/filter.cy.js',
+  //   relativeToCommonRoot: 'filter.cy.js',
+  //   specFileExtension: '.cy.js',
+  //   specType: 'integration',
   // }
 })
 ```
+
+### Name a report file after the current spec
+
+```js title="cypress/e2e/filter.cy.js"
+it('saves a report named after the spec', () => {
+  cy.writeFile(`cypress/reports/${Cypress.spec.fileName}.json`, {
+    spec: Cypress.spec.relative,
+  })
+})
+```
+
+### Run setup for the specs in one folder
+
+A hook in the support file reads `Cypress.spec` to run setup only for the specs
+in one folder.
+
+```js title="cypress/support/e2e.js"
+beforeEach(() => {
+  if (Cypress.spec.relative.startsWith('cypress/e2e/admin/')) {
+    cy.loginAsAdmin()
+  }
+})
+```
+
+When every spec runs together, `relative` is `__all` for every test, so this
+check skips the setup. For admin specs that run in a combined run, call
+`cy.loginAsAdmin()` in a `beforeEach` in those spec files instead.
+
+### Load a fixture named after the spec
+
+A data-driven spec loads a fixture that shares its name, so `checkout.cy.ts`
+reads `cypress/fixtures/checkout.json`. The `if` skips the fixture when every
+spec runs together and `fileName` is `__all`, and it narrows `fileName` to a
+`string` for TypeScript.
+
+```ts copyTsToJs title="cypress/e2e/checkout.cy.ts"
+beforeEach(() => {
+  const { fileName } = Cypress.spec
+
+  if (fileName && fileName !== '__all') {
+    cy.fixture(fileName).as('data')
+  }
+})
+
+it('shows the order total', function () {
+  cy.visit('/checkout')
+  cy.contains(this.data.total)
+})
+```
+
+### Pass the current spec to a task
+
+`Cypress.spec` is the browser-side copy of the spec object that
+[`before:spec`](/api/node-events/before-spec-api) receives in Node. Pass a
+property to [`cy.task()`](/api/commands/task) to use the spec in Node code, such
+as seeding a database for each spec.
+
+```ts copyTsToJs title="cypress/e2e/checkout.cy.ts"
+before(() => {
+  cy.task('db:seed', { spec: Cypress.spec.relative })
+})
+```
+
+:::cypress-config-plugin-example
+
+```js
+on('task', {
+  'db:seed'({ spec }) {
+    console.log('Seeding the database for', spec)
+
+    return null
+  },
+})
+```
+
+:::
+
+## Notes
+
+### Spec properties when running all specs together
+
+When you run every spec together with
+[`experimentalRunAllSpecs`](/app/references/experiments#Configuration) in
+`cypress open`, `Cypress.spec` describes the combined run rather than one file.
+`absolute`, `baseName`, `fileName`, `name`, and `relative` are all `__all`, and
+`fileExtension`, `relativeToCommonRoot`, `specFileExtension`, and `specType` are
+not set. Setup keyed to a single file checks for `__all` first, as in
+[Load a fixture named after the spec](#Load-a-fixture-named-after-the-spec).
+
+## History
+
+| Version                                  | Changes              |
+| ---------------------------------------- | -------------------- |
+| [3.0.2](/app/references/changelog#3-0-2) | `Cypress.spec` added |
+
+## See also
+
+- [`Cypress.currentTest`](/api/cypress-api/currenttest)
+- [`Cypress.testingType`](/api/cypress-api/testing-type)
+- [`before:spec` event](/api/node-events/before-spec-api)
+- [`after:spec` event](/api/node-events/after-spec-api)
