@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.arch'
-description: Cypress.arch returns the CPU architecture Cypress runs on, as returned from Node's os.arch().
+description: Get the CPU architecture Cypress runs on, such as arm64 or x64, as returned from Node's os.arch().
 sidebar_label: arch
 sidebar_position: 40
 ---
@@ -9,11 +9,11 @@ sidebar_position: 40
 
 # Cypress.arch
 
-`Cypress.arch` returns the CPU architecture Cypress runs on, as returned from
-Node's [`os.arch()`](https://nodejs.org/api/os.html#osarch).
+`Cypress.arch` returns the CPU architecture Cypress runs on, from Node's
+[`os.arch()`](https://nodejs.org/api/os.html#osarch).
 
-Even though Cypress runs in the browser, it automatically makes this property
-available for use in your tests.
+Cypress reads the value in its Node.js process and passes it to the browser, so
+tests read `Cypress.arch` directly, without `cy.task()`.
 
 ## Syntax
 
@@ -21,9 +21,11 @@ available for use in your tests.
 Cypress.arch // 'x64'
 ```
 
+On the platforms Cypress supports, the value is `'arm64'` or `'x64'`.
+
 ## Examples
 
-### CPU Architecture
+### Check the CPU architecture in a test
 
 ```javascript
 it('has expected CPU architecture', () => {
@@ -31,7 +33,7 @@ it('has expected CPU architecture', () => {
 })
 ```
 
-### Conditionals
+### Choose a fixture by CPU architecture
 
 Branch on `Cypress.arch` when the expected result depends on the architecture,
 such as a build your server publishes separately for arm64 and x64. The test
@@ -51,7 +53,7 @@ it('loads the build for the current architecture', () => {
 ### Skip a test on an unsupported architecture
 
 When a test needs a dependency that ships for only one architecture, skip the
-test elsewhere instead of letting it fail. `this.skip()` needs the test written
+test on other architectures instead of letting it fail. `this.skip()` needs the test written
 as a `function () {}`, since an arrow function has no `this`.
 
 ```javascript
@@ -77,9 +79,9 @@ const isAppleSilicon = Cypress.platform === 'darwin' && Cypress.arch === 'arm64'
 ### Log the CPU architecture for CI debugging
 
 When a CI matrix mixes x64 and arm64 runners, log the architecture at the start
-of each test. The Command Log, and
-[Test Replay](/cloud/features/test-replay) when you record to Cypress Cloud,
-then show which kind of machine ran a failing test.
+of each test, so a failing test shows which kind of machine ran it. The
+architecture appears in the Command Log. When you record to Cypress Cloud, the
+architecture also appears in [Test Replay](/cloud/features/test-replay).
 
 ```javascript
 beforeEach(() => {
@@ -89,7 +91,7 @@ beforeEach(() => {
 
 ## Notes
 
-### Architecture value under x64 emulation
+### Cypress.arch on Windows on Arm
 
 `os.arch()` reports the architecture the Cypress binary was built for, which can
 differ from the machine's own processor. On Windows on Arm, Cypress runs in
