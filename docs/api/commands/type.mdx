@@ -1,6 +1,6 @@
 ---
 title: 'cy.type()'
-description: Type into a DOM element in Cypress.
+description: Type text, special keys, and key combinations into inputs, textareas, and other focusable elements in Cypress.
 sidebar_label: type
 slug: /api/commands/type
 ---
@@ -9,7 +9,9 @@ slug: /api/commands/type
 
 # type
 
-Type into a DOM element.
+Type text, special keys, and key combinations into a DOM element. `.type()`
+clicks the element first if it isn't in focus, then fires the keyboard and input
+events a user's typing fires.
 
 It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
 chain further commands that rely on the subject after `.type()`.
@@ -26,7 +28,7 @@ chain further commands that rely on the subject after `.type()`.
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.get('input').type('Hello, World') // Type 'Hello, World' into the 'input'
+cy.get('input').type('Jane Lane') // Type 'Jane Lane' into the 'input'
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -40,46 +42,40 @@ cy.clock().type('www.cypress.io') // Errors, 'clock' does not yield DOM elements
 
 <Icon name="angle-right" /> **text _(String)_**
 
-The text to type into the DOM element.
+The text to type into the DOM element. An empty string throws an error.
 
 Text passed to `.type()` may include any of the special character sequences
-below. These characters pass along the correct `keyCode`, `key`, and
-`which` codes to any events issued during `.type()`. Some of the special
-character sequences may perform actions during typing such as `{moveToEnd}`,
-`{moveToStart}`, or `{selectAll}`.
+below. Sequence names are case-insensitive, so `{selectAll}` and `{selectall}`
+are equivalent. Sequences that stand for a key pass the correct
+`keyCode`, `key`, and `which` codes to the events `.type()` fires. `{moveToEnd}`,
+`{moveToStart}`, and `{selectAll}` move the cursor or selection without firing
+keyboard events.
 
-:::info
+To type the sequences as literal text, set the
+[`parseSpecialCharSequences`](#Type-literal--or--characters) option to `false`.
 
-To disable parsing special characters sequences, set the
-`parseSpecialCharSequences` option to `false`.
+| Sequence        | Notes                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `{{}`           | Types the literal `{` key                                                                                           |
+| `{backspace}`   | Deletes character to the left of the cursor                                                                         |
+| `{del}`         | Deletes character to the right of the cursor                                                                        |
+| `{downArrow}`   | Moves cursor down, or steps the value down in [inputs that support stepping](#Step-an-inputs-value-with-arrow-keys) |
+| `{end}`         | Moves cursor to the end of the line                                                                                 |
+| `{enter}`       | Types the Enter key                                                                                                 |
+| `{esc}`         | Types the Escape key                                                                                                |
+| `{home}`        | Moves cursor to the start of the line                                                                               |
+| `{insert}`      | Fires the Insert key events without changing the text                                                               |
+| `{leftArrow}`   | Moves cursor left                                                                                                   |
+| `{moveToEnd}`   | Moves cursor to the end of the typeable element                                                                     |
+| `{moveToStart}` | Moves cursor to the start of the typeable element                                                                   |
+| `{pageDown}`    | Fires the Page Down key events without scrolling                                                                    |
+| `{pageUp}`      | Fires the Page Up key events without scrolling                                                                      |
+| `{rightArrow}`  | Moves cursor right                                                                                                  |
+| `{selectAll}`   | Selects all text by creating a `selection range`                                                                    |
+| `{upArrow}`     | Moves cursor up, or steps the value up in [inputs that support stepping](#Step-an-inputs-value-with-arrow-keys)     |
 
-:::
-
-| Sequence        | Notes                                            |
-| --------------- | ------------------------------------------------ |
-| `{{}`           | Types the literal `{` key                        |
-| `{backspace}`   | Deletes character to the left of the cursor      |
-| `{del}`         | Deletes character to the right of the cursor     |
-| `{downArrow}`   | Moves cursor down                                |
-| `{end}`         | Moves cursor to the end of the line              |
-| `{enter}`       | Types the Enter key                              |
-| `{esc}`         | Types the Escape key                             |
-| `{home}`        | Moves cursor to the start of the line            |
-| `{insert}`      | Inserts character to the right of the cursor     |
-| `{leftArrow}`   | Moves cursor left                                |
-| `{moveToEnd}`   | Moves cursor to end of typeable element          |
-| `{moveToStart}` | Moves cursor to the start of typeable element    |
-| `{pageDown}`    | Scrolls down                                     |
-| `{pageUp}`      | Scrolls up                                       |
-| `{rightArrow}`  | Moves cursor right                               |
-| `{selectAll}`   | Selects all text by creating a `selection range` |
-| `{upArrow}`     | Moves cursor up                                  |
-
-:::info
-
-**Note**: For navigation keys like `Tab`, `Arrow` keys, and `Enter` in non-form contexts, consider using [`cy.press()`](/api/commands/press) for more accurate native keyboard event simulation.
-
-:::
+To press `Tab`, or to send a native key press, see
+[When to use cy.press()](#When-to-use-cypress).
 
 Text passed to `.type()` may also include any of these modifier character
 sequences:
@@ -89,23 +85,23 @@ sequences:
 | `{alt}`   | Activates the `altKey` modifier. Aliases: `{option}`            |
 | `{ctrl}`  | Activates the `ctrlKey` modifier. Aliases: `{control}`          |
 | `{meta}`  | Activates the `metaKey` modifier. Aliases: `{command}`, `{cmd}` |
-| `{shift}` | Activates the `shiftKey` modifier.                              |
+| `{shift}` | Activates the `shiftKey` modifier                               |
 
 <Icon name="angle-right" /> **options _(Object)_**
 
-Pass in an options object to change the default behavior of `.type()`.
+Pass an options object to change the default behavior of `.type()`.
 
-| Option                       | Default                                                                     | Description                                                                                                                                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
-| `delay`                      | `0`                                                                         | Delay after each keypress                                                                                                                                                                                                       |
-| `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
-| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
-| `parseSpecialCharSequences`  | `true`                                                                      | Parse special characters for strings surrounded by `{}`, such as `{esc}`. Set to `false` to type the literal characters instead                                                                                                 |
-| `release`                    | `true`                                                                      | Keep a modifier activated between commands                                                                                                                                                                                      |
-| `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)             | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
-| `timeout`                    | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)           | Time to wait for `.type()` to resolve before [timing out](#Timeouts)                                                                                                                                                            |
-| `waitForAnimations`          | [`waitForAnimations`](/app/references/configuration#Actionability)          | Whether to wait for elements to [finish animating](/app/core-concepts/interacting-with-elements#Animations) before executing the command.                                                                                       |
+| Option                       | Default                                                                                                                                   | Description                                                                                                                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability)                                                               | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
+| `delay`                      | [`keystrokeDelay`](/app/references/configuration#Keyboard), then [`Cypress.Keyboard.defaults()`](/api/cypress-api/keyboard-api), then `0` | Delay after each keypress, in milliseconds. Must be `0` or a positive number.                                                                                                                                                   |
+| `force`                      | `false`                                                                                                                                   | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
+| `log`                        | `true`                                                                                                                                    | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `parseSpecialCharSequences`  | `true`                                                                                                                                    | Parse special characters for strings surrounded by `{}`, such as `{esc}`. Set to `false` to type the literal characters instead                                                                                                 |
+| `release`                    | `true`                                                                                                                                    | Whether to release activated modifiers when the command finishes. Set to `false` to [keep modifiers activated between commands](#Release-behavior).                                                                             |
+| `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)                                                                           | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
+| `timeout`                    | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)                                                                         | Time to wait for `.type()` to resolve before [timing out](#Timeouts)                                                                                                                                                            |
+| `waitForAnimations`          | [`waitForAnimations`](/app/references/configuration#Actionability)                                                                        | Whether to wait for elements to [finish animating](/app/core-concepts/interacting-with-elements#Animations) before executing the command.                                                                                       |
 
 <HeaderYields />
 
@@ -117,32 +113,82 @@ Pass in an options object to change the default behavior of `.type()`.
 
 ### Input/Textarea
 
-#### Type into a textarea.
+#### Type into a textarea
 
 ```javascript
-cy.get('textarea').type('Hello world') // yields <textarea>
+cy.get('textarea').type('Arrived on time and works great') // yields <textarea>
+```
+
+#### Replace an existing value
+
+`.type()` adds to the text already in the element. To replace the text, clear the
+element with [`.clear()`](/api/commands/clear) first.
+
+```javascript
+cy.get('#name').clear()
+cy.get('#name').type('New name')
+cy.get('#name').should('have.value', 'New name')
 ```
 
 #### Type into a login form
 
-:::info
+Read the password with [`cy.env()`](/api/commands/env), and pass `{ log: false }`
+to keep the value out of the Command Log.
 
-[Check out our example recipe of logging in by typing username and password in HTML web forms](/app/references/recipes#Logging-In)
+```javascript
+cy.env(['password']).then(({ password }) => {
+  cy.get('#username').type('jane.lane')
+  cy.get('#password').type(password, { log: false })
+  cy.contains('button', 'Log in').click()
+})
+cy.contains('Welcome, jane.lane').should('be.visible')
+```
 
-:::
+#### Type into a search field and wait for results
+
+Wait for the request the search sends, rather than a fixed amount of time.
+Because `cy.intercept()` has no response here, the request reaches your server,
+and the test checks the results your app actually returns.
+
+```javascript
+cy.intercept('GET', '/api/search*').as('search')
+
+cy.get('#search').type('cypress')
+cy.wait('@search').its('response.statusCode').should('eq', 200)
+cy.get('#results li').should('have.length.greaterThan', 0)
+cy.get('#results').should('contain', 'Cypress')
+```
+
+#### Trigger validation that runs on blur
+
+The element stays in focus after `.type()` finishes. To test validation that runs
+when a field loses focus, follow `.type()` with [`.blur()`](/api/commands/blur).
+
+```javascript
+cy.get('#email').type('not-an-email')
+cy.get('#email').blur()
+cy.contains('Enter a valid email').should('be.visible')
+```
 
 #### Mimic user typing behavior
 
-By default, there is no delay between keypresses. To simulate slower typing,
-set the `delay` option.
+By default, Cypress types with no delay between keypresses. Some fields need
+time between keystrokes, such as an input mask that reformats the value after
+each key, an autocomplete that fetches suggestions as the user types, or a
+listener that drops keys fired too quickly. For those fields, set the `delay`
+option, in milliseconds, on the `.type()` commands that need it:
 
 ```javascript
-cy.get('[contenteditable]').type('some text!', { delay: 10 })
+cy.get('#phone').type('4045551234', { delay: 50 })
 ```
 
-#### 'Selecting' an option from datalist
+Prefer `delay` on the commands that need it over
+[`keystrokeDelay`](/app/references/configuration#Keyboard) in your Cypress
+configuration, which slows down every `.type()` command in every test.
 
-For 'selecting' an option, type it into the input.
+#### Select an option from a datalist
+
+To select an option from a `<datalist>`, type the option into the input.
 
 ```html
 <input list="fruit" />
@@ -168,91 +214,62 @@ cy.get('input').type('Apple')
 ```
 
 ```javascript
-cy.get('#el').type('supercalifragilisticexpialidocious')
+cy.get('#el').type('Banana')
 ```
 
-### Date Inputs
+### Date and time inputs
 
-Using `.type()` on a date input (`<input type="date">`) requires specifying a
-valid date in the format:
+To type into a date or time input, pass the complete value in the format for the
+input's `type`:
 
-- `yyyy-MM-dd` (e.g. `1999-12-31`)
+| Input type       | Format                                                               | Example                                                              | Arrow key step |
+| ---------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------- |
+| `date`           | `yyyy-MM-dd`                                                         | `1999-12-31`                                                         | One day        |
+| `datetime-local` | `yyyy-MM-ddTHH:mm`, `yyyy-MM-ddTHH:mm:ss`, `yyyy-MM-ddTHH:mm:ss.SSS` | `1999-12-31T23:15`, `1999-12-31T23:15:30`, `1999-12-31T23:15:30.384` | One minute     |
+| `month`          | `yyyy-MM`                                                            | `1999-12`                                                            | One month      |
+| `time`           | `HH:mm`, `HH:mm:ss`, `HH:mm:ss.SSS`                                  | `23:15`, `10:00:30`, `12:00:00.384`                                  | One minute     |
+| `week`           | `yyyy-Www`, where `ww` is the week number (01-53)                    | `1999-W23`                                                           | One week       |
 
-This format isn't exactly how a user would type into a date input, but is a workaround
-since date input support varies between browsers and the format varies based on
-locale. `yyyy-MM-dd` is the format required by
-[the W3 spec](https://www.w3.org/TR/html/infrastructure.html#dates-and-times)
-and is what Cypress sets the input's `value` to regardless of browser or locale.
+```javascript
+cy.get('input[type=date]').type('1999-12-31')
+cy.get('input[type=date]').should('have.value', '1999-12-31')
+```
 
-`{upArrow}` and `{downArrow}` can increase and decrease the day value,
-depending on "step" parameter provided. Using `.type()` with `{upArrow}` and `{downArrow}`
-mimics behavior of `stepUp` and `stepDown` input methods.
+Browsers display these inputs differently, and the format a user types varies by
+locale. Cypress uses the format the
+[HTML spec](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#dates-and-times)
+defines for the input's `value`, regardless of browser or locale.
 
-You can't use special characters (`{leftArrow}`, `{selectAll}`, etc.).
+These inputs accept the following special character sequences:
 
-### Month Inputs
+- `{upArrow}` and `{downArrow}` step the value by the amount in the table, or by
+  the input's `step` attribute when it has one. The browser must support the
+  input type, and some browsers treat `month` and `week` inputs as text inputs.
+- `{selectAll}{del}` clears the input.
 
-Using `.type()` on a month input (`<input type="month">`) requires specifying a
-valid month in the format:
+### Step an input's value with arrow keys
 
-- `yyyy-MM` (e.g. `1999-12`)
+`{upArrow}` and `{downArrow}` change the value of `number`, `range`, `date`,
+`month`, `week`, `time`, and `datetime-local` inputs the way the browser's
+`stepUp()` and `stepDown()` methods do. Cypress fires an `input` and a `change`
+event for each arrow.
 
-This format isn't exactly how a user would type into a month input, but is a workaround
-since month input support varies between browsers and the format varies based on
-locale. `yyyy-MM` is the format required by
-[the W3 spec](https://www.w3.org/TR/html/infrastructure.html#months) and is what
-Cypress sets the input's `value` to regardless of browser or locale.
+```html title="index.html"
+<input type="range" min="0" max="10" value="5" />
+```
 
-`{upArrow}` and `{downArrow}` can increase and decrease the month value,
-depending on "step" parameter provided. Using `.type()` with `{upArrow}` and `{downArrow}`
-mimics behavior of `stepUp` and `stepDown` input methods.
-
-You can't use special characters (`{leftArrow}`, `{selectAll}`, etc.).
-
-### Week Inputs
-
-Using `.type()` on a week input (`<input type="week">`) requires specifying a
-valid week in the format:
-
-- `yyyy-Www` (e.g. `1999-W23`)
-
-Where `W` is the literal character 'W' and `ww` is the number of the week
-(01-53).
-
-This format isn't exactly how a user would type into a week input, but is a workaround
-since week input support varies between browsers and the format varies based on
-locale. `yyyy-Www` is the format required by
-[the W3 spec](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-week-string)
-and is what Cypress sets the input's `value` to regardless of browser or locale.
-
-You can't use special characters (`{leftArrow}`, `{selectAll}`, etc.).
-
-`{upArrow}` and `{downArrow}` can increase and decrease the week value,
-depending on "step" parameter provided. Using `.type()` with `{upArrow}` and `{downArrow}`
-mimics behavior of `stepUp` and `stepDown` input methods.
-
-### Time Inputs
-
-Using `.type()` on a time input (`<input type="time">`) requires specifying a
-valid time in the format:
-
-- `HH:mm` (e.g. `01:30` or `23:15`)
-- `HH:mm:ss` (e.g. `10:00:30`)
-- `HH:mm:ss.SSS` (e.g. `12:00:00.384`)
-
-Where `HH` is 00-23, `mm` is 00-59, `ss` is 00-59, and `SSS` is 000-999.
-
-`{upArrow}` and `{downArrow}` can increase and decrease the seconds value,
-depending on "step" parameter provided. Using `.type()` with `{upArrow}` and `{downArrow}`
-mimics behavior of `stepUp` and `stepDown` input methods.
-
-You can't use special characters (`{leftArrow}`, `{selectAll}`, etc.).
+```javascript title="spec.cy.js"
+cy.get('input[type=range]').should('have.value', '5')
+cy.get('input[type=range]').type('{upArrow}{upArrow}')
+cy.get('input[type=range]').should('have.value', '7')
+```
 
 ### Key Combinations
 
-When using special character sequences, it's possible to activate modifier keys
-and type key combinations, such as `CTRL+R` or `SHIFT+ALT+b`. You can
-specify single key combinations with `{modifier+key}` syntax.
+Use special character sequences to activate modifier keys and type key
+combinations, such as `CTRL+R` or `SHIFT+ALT+b`. Specify a single key combination
+with the `{modifier+key}` syntax, writing the modifier names in lowercase, such as
+`{shift+enter}`. `{Shift+Enter}` throws an error.
 
 Cypress fires a `keydown` event when it activates a modifier and a `keyup` event
 when it releases the modifier.
@@ -260,10 +277,10 @@ when it releases the modifier.
 :::info
 
 You can also use key combinations during
-[.click()](/api/commands/click#Click-with-key-combinations),
-[.rightclick()](/api/commands/rightclick#Right-click-with-key-combinations) and
-[.dblclick()](/api/commands/dblclick#Double-click-with-key-combinations) through
-their options. See each doc for more information.
+[`.click()`](/api/commands/click#Click-with-key-combinations),
+[`.rightclick()`](/api/commands/rightclick#Right-click-with-key-combinations), and
+[`.dblclick()`](/api/commands/dblclick#Double-click-with-key-combinations) through
+their options.
 
 :::
 
@@ -271,19 +288,20 @@ their options. See each doc for more information.
 
 ```javascript
 // This is the same as a user holding down SHIFT and ALT, then pressing b
-// The modifiers are released before typing 'hello'
-cy.get('input').type('{shift+alt+b}hello')
+// Only 'Jane' is inserted, since ALT makes 'b' part of a shortcut
+// Cypress releases the modifiers before typing 'Jane'
+cy.get('input').type('{shift+alt+b}Jane')
 ```
 
 When you specify a modifier on its own, the modifier remains activated for the
 duration of the `.type()` command, and Cypress releases the modifier after
-typing all subsequent characters. However, you can pass
-[\{release: false\}](#Options) as an [option](#Key-Combinations).
+typing all subsequent characters. To keep the modifier activated, pass
+[`{ release: false }`](#Release-behavior).
 
 ```javascript
-// This is the same as a user holding down SHIFT and ALT, then typing 'hello'
-// The modifiers are held for the duration of the command.
-cy.get('input').type('{shift}{alt}hello')
+// This is the same as a user holding down SHIFT and ALT, then typing 'Jane'
+// Cypress holds the modifiers for the duration of the command
+cy.get('input').type('{shift}{alt}Jane')
 ```
 
 #### Type a keyboard shortcut such as CTRL+S
@@ -301,14 +319,24 @@ cy.contains('Saved').should('be.visible')
 
 For a shortcut that uses `Cmd` on macOS, type `{meta+s}` instead.
 
+#### Add a line break without submitting
+
+Chat and AI prompt fields often send the message on `ENTER` and add a line break
+on `SHIFT+ENTER`. Type `{shift+enter}` to add the line break.
+
+```javascript
+cy.get('#message').type('Line one{shift+enter}Line two')
+cy.get('#message').should('have.value', 'Line one\nLine two')
+```
+
 #### Type literal `{` or `}` characters
 
-To disable parsing special characters sequences, set the
+To type text that contains `{` or `}` exactly as written, set the
 `parseSpecialCharSequences` option to `false`.
 
 ```js
 cy.get('#code-input')
-  // will not escape { } characters
+  // { and } are typed as literal characters
   .type('function (num) {return num * num;}', {
     parseSpecialCharSequences: false,
   })
@@ -317,9 +345,9 @@ cy.get('#code-input')
 #### Hold down modifier key and type a word
 
 ```javascript
-// all characters after {ctrl} will have 'ctrlKey'
+// all characters after {ctrl} have 'ctrlKey'
 // set to 'true' on their key events
-cy.get('input').type('{ctrl}test')
+cy.get('input').type('{ctrl}Jane')
 ```
 
 #### Release behavior
@@ -327,18 +355,19 @@ cy.get('input').type('{ctrl}test')
 By default, Cypress releases modifiers after each type command.
 
 ```javascript
-// 'ctrlKey' will be true for each event while 'test' is typed
-// but false while 'everything' is typed
-cy.get('input').type('{ctrl}test').type('everything')
+// 'ctrlKey' is true for each event while 'Jane' is typed
+cy.get('input').type('{ctrl}Jane')
+// 'ctrlKey' is false while ' Lane' is typed
+cy.get('input').type(' Lane')
 ```
 
 To keep a modifier activated between commands, specify `{release: false}` in the
 options.
 
 ```javascript
-// 'altKey' will be true while typing 'foo'
-cy.get('input').type('{alt}foo', { release: false })
-// 'altKey' will also be true during 'get' and 'click' commands
+// 'altKey' is true while typing 'Jane'
+cy.get('input').type('{alt}Jane', { release: false })
+// 'altKey' is also true for the click events
 cy.get('button').click()
 ```
 
@@ -347,47 +376,43 @@ Cypress automatically releases modifiers between tests, even with
 
 ```javascript
 it('has modifiers activated', () => {
-  // 'altKey' will be true while typing 'foo'
-  cy.get('input').type('{alt}foo', { release: false })
+  // 'altKey' is true while typing 'Jane'
+  cy.get('input').type('{alt}Jane', { release: false })
 })
 
 it('does not have modifiers activated', () => {
-  // 'altKey' will be false while typing 'bar'
-  cy.get('input').type('bar')
+  // 'altKey' is false while typing 'Lane'
+  cy.get('input').type('Lane')
 })
 ```
 
 To manually release modifiers within a test after using `{release: false}`, use
-another `type` command, and Cypress releases the modifier after that command.
+another `.type()` command, and Cypress releases the modifier after that command.
 
 ```javascript
-// 'altKey' will be true while typing 'foo'
-cy.get('input').type('{alt}foo', { release: false })
-// 'altKey' will be true during the 'get' and 'click' commands
+// 'altKey' is true while typing 'Jane'
+cy.get('input').type('{alt}Jane', { release: false })
+// 'altKey' is true for the click events
 cy.get('button').click()
-// 'altKey' will be released after this command
+// 'altKey' is released after this command
 cy.get('input').type('{alt}')
-// 'altKey' will be false during the 'get' and 'click' commands
+// 'altKey' is false for the click events
 cy.get('button').click()
 ```
 
 ### Global Shortcuts
 
-`.type()` requires a focusable element as the subject, since it's usually
-intended to type into something that's an input or textarea. Although there
-_are_ a few cases where it's valid to "type" into something other than an input
-or textarea:
+`.type()` requires a focusable element as the subject. The exception is the
+`body`, which you can type into to test the following cases:
 
-- Keyboard shortcuts where the listener is on the `document` or `body`.
-- Holding modifier keys and clicking an arbitrary element.
-
-To support these cases, you can use the `body` as the DOM element to type into
-(even though it's _not_ a focusable element).
+- Keyboard shortcuts where the listener is on the `document` or `body`
+- Holding modifier keys and clicking an arbitrary element
 
 #### Use keyboard shortcuts in body
 
 ```javascript
-// all of the type events are fired on the body
+// Cypress fires all of the type events on the body
+// to enter the Konami code
 cy.get('body').type(
   '{upArrow}{upArrow}{downArrow}{downArrow}{leftArrow}{rightArrow}{leftArrow}{rightArrow}ba'
 )
@@ -397,38 +422,21 @@ cy.get('body').type(
 
 ```javascript
 // execute a SHIFT + click on the first <li>
-// {release: false} is necessary so that
-// SHIFT will not be released after the type command
-cy.get('body').type('{shift}', { release: false }).get('li:first').click()
-```
-
-### Combined Usage with cy.press()
-
-For comprehensive keyboard testing, combine `.type()` and `.press()`:
-
-#### Form navigation with keyboard
-
-```javascript
-it('navigates form using keyboard only', () => {
-  cy.get('input[name="firstName"]').type('Marcus')
-  cy.press(Cypress.Keyboard.Keys.TAB)
-  cy.get('input[name="lastName"]').should('have.focus').type('Baker')
-  cy.press(Cypress.Keyboard.Keys.TAB)
-  cy.get('input[name="email"]').should('have.focus').type('marcus@example.com')
-  cy.press(Cypress.Keyboard.Keys.ENTER)
-})
+// {release: false} keeps SHIFT activated after the type command
+cy.get('body').type('{shift}', { release: false })
+cy.get('li:first').click()
 ```
 
 ### Options
 
 #### Force typing regardless of its actionable state
 
-Forcing typing overrides the
-[actionable checks](/app/core-concepts/interacting-with-elements#Forcing)
-Cypress applies and automatically fires the events.
+Pass `{ force: true }` to skip the
+[actionability checks](/app/core-concepts/interacting-with-elements#Forcing) and
+fire the events right away.
 
 ```javascript
-cy.get('input[type=text]').type('Test all the things', { force: true })
+cy.get('input[type=text]').type('Jane Lane', { force: true })
 ```
 
 ## Notes
@@ -436,10 +444,12 @@ cy.get('input[type=text]').type('Test all the things', { force: true })
 ### Supported Elements
 
 - ^HTML `<body>` and `<textarea>` elements.
+- ^HTML `<a>` and `<area>` elements with a defined `href` attribute.
+- ^HTML `<button>`, `<select>`, and `<iframe>` elements.
 - Elements with a defined `tabindex` attribute.
 - Elements with a defined `contenteditable` attribute.
-- ^HTML `<input>` elements with a defined `type` attribute of one of the
-  following:
+- ^HTML `<input>` elements. Cypress inserts text when the input has no `type`
+  attribute or one of the following types:
   - `text`
   - `password`
   - `email`
@@ -453,29 +463,40 @@ cy.get('input[type=text]').type('Test all the things', { force: true })
   - `url`
   - `tel`
 
+Typing into an element that doesn't accept text, such as a link, a button, or an
+element with `tabindex`, fires keyboard events without changing the element's
+text or value. As in a browser, typing `{enter}` or a space into a button also
+clicks the button.
+
+To type into a `readonly` input or textarea, pass `{ force: true }`.
+
 ### Contenteditable Elements
 
-`.type()` supports `contenteditable` elements, but you must target the element
-that actually has the `contenteditable` attribute, not one of its child nodes,
-and that element must be focusable. Targeting a child node causes `.type()` to
-fail because the child is not itself editable.
+`.type()` supports `contenteditable` elements and the elements inside them. When
+you target a child of a `contenteditable` element, Cypress clicks the child to
+place the cursor, then types at the end of the child's text.
 
-A common fix is to [`.click()`](/api/commands/click) the editable element first
-to place the cursor, then [`.type()`](/api/commands/type) into it:
-
-```javascript
-// ✗ Targets a child node, which is not contenteditable
-cy.get('.editor p').type('Hello, World')
-
-// ✓ Targets the element with the contenteditable attribute
-cy.get('[contenteditable]').click()
-cy.get('[contenteditable]').type('Hello, World')
+```html title="index.html"
+<div class="editor" contenteditable>
+  <p class="intro">Hello</p>
+  <p class="body">Goodbye</p>
+</div>
 ```
 
+```javascript title="spec.cy.js"
+cy.get('.editor .intro').type(', World')
+cy.get('.editor .intro').should('have.text', 'Hello, World')
+cy.get('.editor .body').should('have.text', 'Goodbye')
+```
+
+Typing into a child with `contenteditable="false"` fails, because that child
+isn't editable.
+
 Rich text editors such as CKEditor, Quill, Draft.js, and ProseMirror often
-manage their own selection and DOM. For these editors, clicking to place the
-cursor first (as shown above) or dispatching input through the editor's own API
-may be necessary.
+manage their own selection and DOM. If `.type()` doesn't place text where you
+expect in one of these editors, place the cursor with
+[`.click()`](/api/commands/click) first, or send input through the editor's own
+API.
 
 ### Actionability
 
@@ -486,16 +507,17 @@ may be necessary.
 
 #### When element is not in focus
 
-If the element is currently not in focus, before issuing any keystrokes Cypress
-first issues a [`.click()`](/api/commands/click) to the element to bring it
-into focus.
+If the element isn't in focus, Cypress first issues a
+[`.click()`](/api/commands/click) to bring the element into focus.
+
+If the element is already in focus, Cypress skips the click and types right away.
+Of the [actionability](#Actionability) checks, Cypress then only checks that the
+element isn't `readonly`.
 
 #### Events that fire
 
-Once the element is in focus, Cypress begins firing keyboard events.
-
-Cypress fires the following events based on which key it presses, identical
-to the event spec:
+Once the element is in focus, Cypress fires the following events, in order, based
+on which key it presses:
 
 - `keydown`
 - `keypress`
@@ -504,155 +526,153 @@ to the event spec:
 - `input`
 - `keyup`
 
-Additionally Cypress fires `change` events either when it presses the `{enter}`
+Cypress also fires `change` events either when it presses the `{enter}`
 key (and the value has changed since the last focus event), or whenever the
 element loses focus. This timing matches browser behavior.
 
-Events that should not fire on non input types such as elements with `tabindex`
-do not fire their `textInput` or `input` events. Only typing into elements which
-cause the actual value or text to change fires those events.
+Elements that don't accept text, such as elements with `tabindex`, do not fire
+`textInput` or `input` events.
 
 #### Event Firing
 
 Cypress implements the following rules, which match real browser behavior (and
 the spec):
 
-1. Cypress respects not firing subsequent events if previous ones were cancelled.
-2. Cypress fires `keypress` _only_ if that key is supposed to actually fire
-   `keypress`.
-3. Cypress fires `textInput` _only_ if typing that key would have inserted
-   an actual character.
-4. Cypress fires `input` _only_ if typing that key modifies or changes the
-   value of the element.
+1. When a listener cancels an event, Cypress doesn't fire the events that depend
+   on that event.
+2. Cypress fires `keypress` _only_ for keys that fire `keypress` in a browser,
+   such as characters and `{enter}`.
+3. Cypress fires `textInput` _only_ if typing that key inserts a character.
+4. Cypress fires `input` _only_ if typing that key changes the value of the
+   element.
 
 #### Event Cancellation
 
-Cypress respects all default browser behavior when events are cancelled.
+Cancelling `keydown`, `keypress`, `beforeinput`, or `textInput` prevents Cypress
+from inserting the character, which matches the default browser behavior.
 
-```javascript
-// prevent the characters from being inserted
-// by cancelling keydown, keypress, or textInput
-$('#username').on('keydown', (e) => {
+```javascript title="app.js"
+document.querySelector('#username').addEventListener('keydown', (e) => {
   e.preventDefault()
 })
-
-// Cypress will not insert any characters if keydown, keypress, or textInput
-// are cancelled - which matches the default browser behavior
-cy.get('#username').type('bob@gmail.com')
-cy.get('#username').should('have.value', '') // true
 ```
 
-#### Preventing `mousedown` does not prevent typing
+```javascript title="spec.cy.js"
+cy.get('#username').type('jane.lane')
+cy.get('#username').should('have.value', '')
+```
 
-In a real browser, preventing `mousedown` on a form field prevents it from
-receiving focus and thus prevents it from being typed into. Currently,
-Cypress does not factor this in.
-[open an issue](https://github.com/cypress-io/cypress/issues/new/choose) if you
-need Cypress to fix this.
+#### Preventing `mousedown` prevents focus
+
+As in a real browser, preventing `mousedown` on a form field stops the click
+Cypress issues from bringing the field into focus. What `.type()` does next
+depends on what else is in focus:
+
+- When nothing else is in focus, `.type()` fails. For a text input or textarea,
+  the error says `.type()` targeted a disabled element, even though the element
+  isn't disabled. For other elements, such as a `<select>`, the error says
+  `.type()` requires a valid typeable element.
+- When another element is in focus, Cypress types into that element instead.
+
+To type into the field, bring the field into focus first with
+[`.focus()`](/api/commands/focus), or pass `{ force: true }` to `.type()`.
 
 #### Key Events Table
 
-Cypress prints out a table of key events that detail the keys Cypress pressed, which you can view by clicking on type within the [Command Log](#Command-Log). Each character
-contains the `which` character code and the events that happened as a result
-of that key press.
+Click `type` in the [Command Log](#Command-Log) to print a table of the keys
+Cypress pressed to the console. Each row of the table is a key press with the
+following columns:
 
-Events that were `defaultPrevented` may prevent other events from firing and
-those events show up as empty. For instance, cancelling `keydown` does not fire
-`keypress` or `textInput` or `input`, but does fire `keyup` (which matches the
-spec).
+- `Typed`: the character or special character sequence
+- `Target Element`: the element that received the events
+- `Events Fired`: the keyboard and input events that fired, in order
+- `Details`: the `code` and `which` values of the key
+- `Prevented Default`: `true` when a listener cancelled one of the events
+- `Active Modifiers`: any modifiers activated for the key press
 
-Additionally, events that cause a `change` event to fire (such as typing
-`{enter}`) display with the `change` event column as `true`.
-
-A `modifiers` column also lists any modifiers activated for the event.
+When a listener cancels an event, `Events Fired` leaves out the events that didn't
+fire as a result. For example, the following table shows `{ctrl}Jane` typed into an
+input with a listener that cancels `keydown` for the letter `a`. Cypress fires only
+`keydown` and `keyup` for the `a`:
 
 <DocsImage
   src="/img/api/type/key-events-table-shown-in-console-for-testing-typing.png"
-  alt="Cypress .type() key events table"
+  alt="Keyboard Events table for {ctrl}Jane. The row for a lists only keydown and keyup, with Prevented Default set to true."
 />
 
 ### When to use cy.press()
 
-While `.type()` is excellent for typing text content, use [`cy.press()`](/api/commands/press) for:
+Use `.type()` for text, key combinations, and submitting a form with `{enter}`. Use
+[`cy.press()`](/api/commands/press) to send a native key press to the element in
+focus, such as when you test:
 
-- **Navigation keys**: `Tab`, `Arrow` keys, `Enter`, `Escape`
-- **Accessibility testing**: Focus management and keyboard navigation
-- **Single key events**: When you need native keyboard events rather than simulated ones
-- **Keys not supported by .type()**: Such as `{tab}`
+- Moving focus with `Tab`, which `.type()` doesn't support
+- Keyboard navigation for accessibility
+- Browser behavior that simulated events don't trigger, such as selecting the next
+  radio button in a group with an arrow key
 
-```javascript
-// Use .type() for text input
-cy.get('input').type('Hello World')
-
-// Use .press() for navigation and special keys
-cy.press(Cypress.Keyboard.Keys.TAB)
-cy.press(Cypress.Keyboard.Keys.ENTER)
-```
-
-:::info
-
-**Combining .type() and .press()**: You can use both commands together for comprehensive keyboard testing:
+`cy.press(Cypress.Keyboard.Keys.ENTER)` fires `keydown` and `keyup` but doesn't
+submit a form in Chromium-based browsers, so type `{enter}` instead. The following
+test uses both commands to complete a form from the keyboard:
 
 ```javascript
-// Type text content
-cy.get('input.first-name').type('Jane')
-// Navigate with keyboard
-cy.press(Cypress.Keyboard.Keys.TAB)
-cy.get('input.last-name').type('Lopez')
-// Submit with keyboard
-cy.press(Cypress.Keyboard.Keys.ENTER)
+it('navigates form using keyboard only', () => {
+  cy.get('input[name="firstName"]').type('Marcus')
+  cy.press(Cypress.Keyboard.Keys.TAB)
+  cy.get('input[name="lastName"]').should('have.focus').type('Baker')
+  cy.press(Cypress.Keyboard.Keys.TAB)
+  // {enter} submits the form
+  cy.get('input[name="email"]')
+    .should('have.focus')
+    .type('marcus@cypress.io{enter}')
+})
 ```
-
-:::
 
 ### Modifiers
 
 #### Modifier effects
 
 In a real browser, if a user holds `SHIFT` and types `a`, a capital `A` is
-typed into the input. Currently, Cypress does not simulate that behavior.
+typed into the input. Cypress sets the modifier on the events instead, and types
+the character exactly as you wrote it. For example, activating the `{shift}`
+modifier sets `event.shiftKey` to `true` for key and click events.
 
-Cypress simulates modifiers by setting their corresponding values to `true` for key
-and click events. So, for example, activating the `{shift}` modifier sets
-`event.shiftKey` to true for any key events, such as `keydown`.
-
-```javascript
-// app code
-document.querySelector('input:first').addEventListener('keydown', (e) => {
-  // e.shiftKey will be true
+```javascript title="app.js"
+document.querySelector('input').addEventListener('keydown', (e) => {
+  // e.shiftKey is true
 })
-
-// in test
-cy.get('input:first').type('{shift}a')
 ```
 
-In the example above, Cypress types a lowercase `a`, because that's the literal
-character specified. To type a capital `A`, you can use `.type('{shift}A')` (or
-`.type('A')` if you don't care about the `shiftKey` property on any key events).
+```javascript title="spec.cy.js"
+cy.get('input').type('{shift}a')
+```
 
-This rule holds true for other special key combinations as well (that may be
-OS-specific). For example, on OSX, typing `ALT + SHIFT + K` creates the special
-character ``. Like with capitalization, `.type()` does not output ``, but the
-letter `k`.
+In the example above, Cypress types a lowercase `a`. To type a capital `A`, use
+`.type('{shift}A')`, or `.type('A')` if your app doesn't read `shiftKey`.
 
-Similarly, modifiers do not affect arrow keys or deletion keys. For example
-`{ctrl}{backspace}` does not delete an entire word.
-[open an issue](https://github.com/cypress-io/cypress/issues/new) if you need
-Cypress to implement modifier effects.
+The same applies to other key combinations:
+
+- **Special characters**: on macOS, `ALT + SHIFT + K` creates a special character.
+  `.type('{alt}{shift}k')` types the letter `k`.
+- **Single key combinations**: `.type('{alt+shift+k}')` types nothing, because
+  Cypress inserts the character of a `{modifier+key}` combination only when
+  `{shift}` is the only modifier.
+- **Arrow and deletion keys**: `{ctrl}{backspace}` deletes a single character, not
+  an entire word.
+
+If you need Cypress to implement modifier effects,
+[open an issue in the Cypress repository](https://github.com/cypress-io/cypress/issues/new/choose).
 
 ### Form Submission
 
 #### Implicit form submission behavior
 
-Cypress automatically matches the spec and browser behavior for pressing the
-`{enter}` key when the input belongs to a `<form>`.
+When an input belongs to a `<form>`, typing `{enter}` submits the form the way a
+browser does, following the HTML spec for
+[implicit submission](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission).
+For example, the following test submits the form:
 
-The HTML spec defines this behavior in
-[Form Implicit Submission](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission).
-
-For instance the following submits the form.
-
-```html
+```html title="index.html"
 <form action="/subscribe">
   <input id="name" />
   <input id="email" />
@@ -660,35 +680,32 @@ For instance the following submits the form.
 </form>
 ```
 
-```javascript
-cy.get('#name').type('Jane Lopez')
-cy.get('#email').type('jane@cypress.io{enter}')
+```javascript title="spec.cy.js"
+cy.get('#name').type('Jane Lane')
+cy.get('#email').type('jane.lane@cypress.io{enter}')
 ```
 
-Because there are multiple `inputs` and one `submit` button, Cypress submits the
-form (and fires submit events) as well as a synthetic `click` event to the
-`button`.
+What happens depends on the form's "submit" button, which is the first
+`input[type=submit]` or `button` that belongs to the form, skipping any `button`
+with a `type` of `button` or `reset`. A button belongs to the form when the button
+is inside the form, or outside the form with a `form` attribute set to the form's
+`id`.
 
-The spec defines the "submit" button as the first `input[type=submit]` or
-`button[type!=button]` from the form.
+| Form                                                                               | Result of `{enter}`                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Has a "submit" button                                                              | Fires a synthetic `click` event on the button, which submits the form (in WebKit, the browser submits the form from the Enter keypress instead) |
+| Has a disabled "submit" button                                                     | Does not submit the form                                                                                                                        |
+| Has no "submit" button and one input that allows implicit submission, such as text | Submits the form without a `click` event                                                                                                        |
+| Has no "submit" button and multiple inputs that allow implicit submission          | Does not submit the form                                                                                                                        |
 
-Additionally Cypress handles these 4 other situations as defined in the spec:
-
-1. Does not submit a form if there are multiple inputs and no `submit` button.
-2. Does not submit a form if the `submit` button is disabled.
-3. Submits a form, but does not fire synthetic `click` event, if there is 1
-   `input` and no `submit` button
-4. Submits form and fires a synthetic `click` event to the `submit` when it
-   exists.
-
-If the form's `submit` event is `preventedDefault` the form is not actually
+If a listener calls `preventDefault()` on the form's `submit` event, the form is not
 submitted.
 
 ## Rules
 
 <HeaderRequirements />
 
-- `.type()` must be chained off a command that yields DOM element(s).
+- `.type()` must be chained off a command that yields a single DOM element.
 
 <HeaderAssertions />
 
@@ -711,18 +728,18 @@ submitted.
 cy.get('input[name=firstName]').type('Jane Lane')
 ```
 
-The commands above display in the Command Log as:
+The command above displays in the Command Log as:
 
 <DocsImage
   src="/img/api/type/type-in-input-shown-in-command-log.png"
-  alt="Command Log type"
+  alt="Command Log showing get input[name=firstName], then type Jane Lane"
 />
 
 Click `type` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/type/console-log-of-typing-with-entire-key-events-table-for-each-character.png"
-  alt="Console Log type"
+  alt="Console output for type listing Command, Applied to, and Typed, then Mouse Events and Keyboard Events tables for Jane Lane"
 />
 
 ## History
@@ -753,6 +770,4 @@ Click `type` in the Command Log to print these details to the console:
 - [`.focus()`](/api/commands/focus) - Focus elements before typing
 - [`.clear()`](/api/commands/clear) - Clear input values
 - [`.blur()`](/api/commands/blur) - Remove focus from elements
-- [`.click()`](/api/commands/click) - Click elements
-- [`.submit()`](/api/commands/submit) - Submit forms
 - [`Cypress.Keyboard`](/api/cypress-api/keyboard-api) - Keyboard constants
