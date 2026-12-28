@@ -38,11 +38,11 @@ In TypeScript, the object's type is `Cypress.Browser`.
 
 ## Examples
 
-### Log browser information
+### Log the current browser's details
 
 #### Log the browser object to the console
 
-```js
+```javascript
 it('logs browser info', () => {
   console.log(Cypress.browser)
   // {
@@ -100,11 +100,11 @@ prints a line like `Running in Chrome 143.0.7499.40 (headless)`.
 To skip a whole test or suite in some browsers, pass a `browser` option in its
 [test configuration](/app/core-concepts/writing-and-organizing-tests#Test-Configuration) instead
 of wrapping the test body in an `if` block. Cypress marks the test as skipped,
-so the run reports it, rather than passing a test whose assertions never ran.
+so the run reports it as skipped, rather than passing a test whose assertions never ran.
 
 ```javascript
 it('has access to clipboard', { browser: { family: 'chromium' } }, () => {
-  // runs in Chrome, Chromium, Edge, and Electron
+  // runs in Chromium-based browsers, such as Chrome, Edge, and Electron
 })
 
 it('runs everywhere except Firefox', { browser: '!firefox' }, () => {
@@ -142,8 +142,8 @@ it('removes the header margin in Chromium-based browsers', () => {
 
 #### Compare the browser's major version
 
-`majorVersion` is a `number` in Electron and a `string` in other browsers.
-Convert it with `Number()` before comparing, so the check works in both.
+`majorVersion` is a `number` in Electron and a `string` in browsers found on
+disk. Convert it with `Number()` before comparing, so the check works in both.
 
 ```javascript
 it('uses the newer behavior in recent Chromium versions', () => {
@@ -158,8 +158,11 @@ it('uses the newer behavior in recent Chromium versions', () => {
 #### Take screenshots only in headless runs
 
 A headed run is usually a local debugging session, where screenshots add files
-you don't need. Overwrite [`cy.screenshot()`](/api/commands/screenshot) so it
-captures only when the browser runs headless, such as in CI.
+you don't need. Overwrite [`cy.screenshot()`](/api/commands/screenshot) so your
+own `cy.screenshot()` calls capture only when the browser runs headless, such as
+in CI. The overwrite leaves automatic screenshots on test failure unchanged;
+the [`screenshotOnRunFailure`](/app/references/configuration#Screenshots)
+option controls those.
 
 ```javascript title="cypress/support/commands.js"
 Cypress.Commands.overwrite(
@@ -182,22 +185,22 @@ it('takes a screenshot only in a headless browser', () => {
 
 ## History
 
-| Version                                    | Changes                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| [14.0.0](/app/references/changelog#14-0-0) | Removed the undocumented `minSupportedVersion` property                                   |
-| [10.8.0](/app/references/changelog#10-8-0) | Added `webkit` as a `family` value, with experimental WebKit support                      |
-| [4.0.0](/app/references/changelog#4-0-0)   | Added `channel`. Chromium-based browsers, including Electron, report `family: 'chromium'` |
-| [3.0.2](/app/references/changelog#3-0-2)   | `Cypress.browser` introduced                                                              |
+| Version                                    | Changes                                                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| [14.0.0](/app/references/changelog#14-0-0) | Removed the undocumented `minSupportedVersion` property                                         |
+| [10.8.0](/app/references/changelog#10-8-0) | Added `webkit` as a `family` value, with experimental WebKit support                            |
+| [4.0.0](/app/references/changelog#4-0-0)   | Added `channel`, and set `family` to `chromium` for Chromium-based browsers, including Electron |
+| [3.0.2](/app/references/changelog#3-0-2)   | `Cypress.browser` introduced                                                                    |
 
 ## See also
 
 - [Browser Launch API](/api/node-events/browser-launch-api) - change how Cypress
   launches a browser, from the Node side
-- [Cross Browser Testing](/app/guides/cross-browser-testing) - run your suite in
+- [Cross browser testing](/app/guides/cross-browser-testing) - run your suite in
   more than one browser in CI
 - [`Cypress.isBrowser()`](/api/cypress-api/isbrowser) - check the current
   browser against a name or filter
 - [`Cypress.platform`](/api/cypress-api/platform) - the operating system
   Cypress runs on
-- [Launching Browsers](/app/references/launching-browsers) - the browsers
+- [Launching browsers](/app/references/launching-browsers) - the browsers
   Cypress supports and how it launches each one
