@@ -1,6 +1,6 @@
 ---
 title: 'cy.spread()'
-description: Expand an array into multiple arguments in Cypress.
+description: Pass each item of an array-like subject to a callback as separate arguments in Cypress.
 sidebar_label: spread
 ---
 
@@ -10,12 +10,10 @@ sidebar_label: spread
 
 Expand an array into multiple arguments.
 
-:::info
-
-Identical to [`.then()`](/api/commands/then), but always expects an array-like
-structure as its subject.
-
-:::
+`.spread()` works like [`.then()`](/api/commands/then), but passes each item of
+an array-like subject to the callback as a separate argument. Use `.spread()`
+when a command yields several values you want to name, such as
+[`cy.wait()`](/api/commands/wait) with multiple aliases.
 
 ## Syntax
 
@@ -29,19 +27,20 @@ structure as its subject.
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.getCookies().spread(() => {}) // Yield all cookies
+cy.getCookies().spread((first, second) => {}) // Each cookie is a separate argument
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
 
 ```javascript
 cy.spread(() => {}) // Errors, cannot be chained off 'cy'
-cy.clock().spread() // Errors, 'clock' does not yield an array
+cy.clock().spread() // Errors, 'clock' does not yield an array-like subject
+cy.wrap({}).spread(() => {}) // Errors, an object is not array-like
 ```
 
 ### Arguments
 
-<Icon name="angle-right" /> **fn _(Function)_**
+<Icon name="angle-right" /> **callbackFn _(Function)_**
 
 Pass a function that receives each item of the array-like subject as a
 separate argument.
@@ -56,7 +55,7 @@ Pass in an options object to change the default behavior of `.spread()`.
 
 <HeaderYields />
 
-- `.spread()` yields the return value of your callback function.
+- `.spread()` yields the return value of the callback.
 - If the callback returns a Promise, `.spread()` waits for it to resolve and
   yields the resolved value.
 - If the callback returns `undefined` (or has no return value) and calls
@@ -70,34 +69,22 @@ Pass in an options object to change the default behavior of `.spread()`.
 - If the callback calls Cypress commands **and** returns a truthy synchronous
   value, Cypress throws an error: _"cy.spread() failed because
   you are mixing up async and sync code."_
-- If the returned values are DOM elements, it is
+- If the return value contains DOM elements, it is
   [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
   chain further commands that rely on the subject after `.spread()`.
 
 ## Examples
 
-### Aliased Routes
+### Aliased routes
 
 #### Expand the array of aliased routes
-
-```javascript
-cy.intercept('/users/*').as('getUsers')
-cy.intercept('/activities/*').as('getActivities')
-cy.intercept('/comments/*').as('getComments')
-cy.wait(['@getUsers', '@getActivities', '@getComments']).spread(
-  (getUsers, getActivities, getComments) => {
-    // each interception is now an individual argument
-  }
-)
-```
-
-#### Assert on several intercepted requests at once
 
 ```javascript
 cy.intercept('GET', '/users/*').as('getUsers')
 cy.intercept('GET', '/activities/*').as('getActivities')
 cy.visit('/dashboard')
 cy.wait(['@getUsers', '@getActivities']).spread((getUsers, getActivities) => {
+  // each interception is now an individual argument
   expect(getUsers.response.statusCode).to.eq(200)
   expect(getActivities.response.body).to.have.length(3)
 })
@@ -161,7 +148,7 @@ cy.fixture('users.json').spread((admin, guest) => {
 })
 ```
 
-### Change the subject
+### Return values
 
 #### Return a value to yield a new subject
 
@@ -222,16 +209,17 @@ cy.getCookies().spread((first: Cypress.Cookie, second: Cypress.Cookie) => {
 
 - `.spread()` must be chained off a previous command.
 - `.spread()` must be chained off a command that yields an array-like
-  structure.
+  subject.
 
 <HeaderAssertions />
 
-- `.spread()` only runs assertions you have chained once, and does not
-  [retry](/app/core-concepts/retry-ability).
+- `.spread()` runs the assertions chained to it once and does not
+  [retry](/app/core-concepts/retry-ability) them.
 
 <HeaderTimeouts />
 
-- `.spread()` can time out waiting for a promise you've returned to resolve.
+- `.spread()` can time out waiting for a Promise the callback returns to
+  resolve.
 
 ## Command Log
 
@@ -247,3 +235,4 @@ cy.getCookies().spread((first: Cypress.Cookie, second: Cypress.Cookie) => {
 
 - [`.each()`](/api/commands/each)
 - [`.then()`](/api/commands/then)
+- [`.wait()`](/api/commands/wait)
