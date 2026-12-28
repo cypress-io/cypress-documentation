@@ -34,30 +34,141 @@ it('is running component testing mode', () => {
 })
 ```
 
-### Run different code for each testing type
+### Run setup code for one testing type
+
+In a shared `beforeEach()`, branch on `Cypress.testingType` to run setup for
+one testing type. Here, only end-to-end
+tests seed the database, since component tests render a component without a
+backend. The `db:seed` task is registered in
+[Register Node events for one testing type](#Register-Node-events-for-one-testing-type).
 
 ```javascript
-it('does something differently', () => {
+beforeEach(() => {
   if (Cypress.testingType === 'e2e') {
-    cy.task('something')
-  } else {
-    cy.task('something else')
+    cy.task('db:seed')
   }
+})
+```
+
+### Run a suite or test in one testing type
+
+To run a whole suite in only one testing type, pick `describe` or
+`describe.skip` from `Cypress.testingType`. Cypress reports the skipped tests as
+pending.
+
+```javascript
+const describeE2E = Cypress.testingType === 'e2e' ? describe : describe.skip
+
+describeE2E('checkout flow', () => {
+  it('completes a purchase', () => {
+    cy.visit('/checkout')
+  })
+})
+```
+
+To skip a single test, call `this.skip()` inside it. The callback's `this` is the
+Mocha test context, so write the callback as a `function`, not an arrow function.
+
+```javascript
+it('completes a purchase', function () {
+  if (Cypress.testingType === 'component') {
+    this.skip()
+  }
+
+  cy.visit('/checkout')
+})
+```
+
+### Share custom commands across both testing types
+
+The support files Cypress scaffolds, `cypress/support/e2e.js` and
+`cypress/support/component.js`, both import `cypress/support/commands.js`. A
+command defined there runs in both testing types, so it branches on
+`Cypress.testingType`. Here, `cy.signIn()` signs in through the app's API in
+end-to-end tests and stores the user in `localStorage` for the component to read
+in component tests.
+
+```javascript title="cypress/support/commands.js"
+Cypress.Commands.add('signIn', (name) => {
+  if (Cypress.testingType === 'e2e') {
+    cy.request('POST', '/api/sessions', { name })
+  } else {
+    cy.window().its('localStorage').invoke('setItem', 'user', name)
+  }
+})
+```
+
+### Register Node events for one testing type
+
+`Cypress.testingType` exists only in the browser. In
+[`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin), read the testing
+type from
+[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins)
+instead. Here, one `setupNodeEvents` function serves both testing types and
+registers the `db:seed` task only for end-to-end tests.
+
+:::cypress-config-example
+
+```ts
+function setupNodeEvents(
+  on: Cypress.PluginEvents,
+  config: Cypress.PluginConfigOptions
+) {
+  if (config.testingType === 'e2e') {
+    on('task', {
+      'db:seed'() {
+        // reset and seed your test database here
+        return null
+      },
+    })
+  }
+
+  return config
+}
+```
+
+```ts
+{
+  e2e: {
+    setupNodeEvents,
+  },
+  component: {
+    devServer: {
+      framework: 'react',
+      bundler: 'vite',
+    },
+    setupNodeEvents,
+  },
+}
+```
+
+:::
+
+### Map a value to each testing type in TypeScript
+
+`Cypress.TestingType` is the type of `Cypress.testingType`, `'e2e' |
+'component'`. Type an object as `Record<Cypress.TestingType, …>` to hold one
+value per testing type. TypeScript reports an error if a testing type is
+missing from the object.
+
+```ts copyTsToJs
+const userFixture: Record<Cypress.TestingType, string> = {
+  component: 'user-props.json',
+  e2e: 'user-response.json',
+}
+
+it('loads the user fixture for the current testing type', () => {
+  cy.fixture(userFixture[Cypress.testingType]).should('have.property', 'name')
 })
 ```
 
 ## Notes
 
-### Read the testing type in specs and in `setupNodeEvents`
+### Read the testing type from `Cypress.testingType`
 
 In spec and support files, read the testing type from `Cypress.testingType`.
 [`Cypress.config()`](/api/cypress-api/config) leaves `testingType` out of the
 configuration it returns, so `Cypress.config('testingType')` is `undefined`.
-
-In [`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin), read the
-testing type from
-[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins)
-instead.
 
 ## History
 
