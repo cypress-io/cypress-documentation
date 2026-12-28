@@ -48,10 +48,10 @@ cy.get('input').submit() // Errors, 'input' does not yield a form
 
 Pass in an options object to change the default behavior of `.submit()`.
 
-| Option    | Default                                                           | Description                                                                         |
-| --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
-| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.submit()` to resolve before [timing out](#Timeouts)              |
+| Option    | Default                                                           | Description                                                                                |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)        |
+| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for assertions chained off `.submit()` to pass before [timing out](#Timeouts) |
 
 <HeaderYields />
 
@@ -63,7 +63,7 @@ Pass in an options object to change the default behavior of `.submit()`.
 
 ### No Args
 
-#### Submit a form
+#### Submit a contact form with no arguments
 
 ```html
 <form id="contact">
@@ -76,7 +76,7 @@ Pass in an options object to change the default behavior of `.submit()`.
 cy.get('#contact').submit()
 ```
 
-#### Fill in a form, then submit it
+#### Fill in form fields, then submit the form
 
 Fill in the fields with commands such as [`.type()`](/api/commands/type) and
 [`.select()`](/api/commands/select), then submit the form:
@@ -146,7 +146,7 @@ cy.get('#contact').submit()
 cy.wait('@sendMessage').its('request.body').should('eq', 'message=Hello')
 ```
 
-### Assert the page after submitting a form
+### Assert on the page that loads after a form submits
 
 When submitting the form loads a new page, the form `.submit()` yields is no
 longer in the document, so an assertion chained off `.submit()` fails:
@@ -172,25 +172,52 @@ cy.contains('h1', 'Thanks for your message')
 
 ## Notes
 
-### Submit is not an action command
+### Submit fires the form's submit event and its handlers
 
-Cypress doesn't implement `.submit()` like other action commands, and the
-command does not follow
-the same rules of
-[waiting for actionability](/app/core-concepts/interacting-with-elements).
+`.submit()` dispatches a `submit` event on the form, which bubbles, so your
+application's submit handlers run. When a handler cancels the event with
+`event.preventDefault()`, `.submit()` leaves the form unsubmitted. Otherwise,
+`.submit()` submits the form.
 
-`.submit()` is a helpful command used as a shortcut. Normally a user has to
-perform a different "action" to submit a form. That action could be clicking a submit
-`<button>`, or pressing `enter` on a keyboard.
+### Compare `.submit()` with clicking the submit button
 
-Oftentimes using `.submit()` directly is more concise and conveys what you're
-trying to test.
+`.submit()` and a user's submit both fire the form's `submit` event. A user
+submits by clicking the submit button or pressing Enter in a field, and that
+path goes through steps `.submit()` skips:
 
-If you want the other guarantees of waiting for an element to become actionable,
-you should use a different command like [`.click()`](/api/commands/click) or
-[`.type()`](/api/commands/type).
+| Behavior                              | `.submit()` | Clicking the submit button |
+| ------------------------------------- | ----------- | -------------------------- |
+| Fires the form's `submit` event       | Yes         | Yes                        |
+| Runs client-side validation           | No          | Yes                        |
+| Runs the button's `click` handlers    | No          | Yes                        |
+| Sends the button's `name` and `value` | No          | Yes                        |
+| Waits for actionability               | No          | Yes                        |
 
-### Submit leaves out the submit button
+Use `.submit()` when the test is about what happens after the form submits,
+such as the request it sends or the page that loads next. To test how a user
+submits the form, click the submit button with
+[`.click()`](/api/commands/click), or press Enter in a field with
+[`.type('{enter}')`](/api/commands/type).
+
+### Submit skips actionability checks on the form
+
+`.submit()` submits the form without the
+[actionability checks](/app/core-concepts/interacting-with-elements) that
+action commands such as `.click()` and `.type()` run first. `.submit()` doesn't
+scroll the form into view or wait for the form to be visible, so a hidden form
+still submits:
+
+```html title="index.html"
+<form id="newsletter" style="display: none">
+  <input type="email" name="email" />
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#newsletter').submit() // submits even though the form is hidden
+```
+
+### Submit leaves out the submit button's click and value
 
 `.submit()` submits the form without clicking its submit button. The button's
 `click` handlers don't run, and the button's `name` and `value` stay out of the
@@ -215,13 +242,6 @@ button instead:
 cy.get('#post').find('button').click()
 cy.location('search').should('eq', '?title=&intent=publish')
 ```
-
-### Submit fires the form's submit event
-
-`.submit()` dispatches a `submit` event on the form, which bubbles, so your
-application's submit handlers run. When a handler cancels the event with
-`event.preventDefault()`, `.submit()` leaves the form unsubmitted. Otherwise,
-`.submit()` submits the form.
 
 ### Submit skips client-side form validation
 
@@ -283,14 +303,14 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/submit/form-submit-shows-in-command-log-of-cypress.png"
-  alt="Command Log submit"
+  alt="Command Log showing get form, then submit with its form sub, page load, and new url events"
 />
 
 Click `submit` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/submit/console-shows-what-form-was-submitted.png"
-  alt="Console Log submit"
+  alt="Console output for submit listing the form it was applied to and Elements: 1"
 />
 
 ## History
