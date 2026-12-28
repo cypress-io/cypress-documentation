@@ -23,9 +23,11 @@ the stopping point, `.nextUntil()` yields every following sibling.
 ```javascript
 .nextUntil(selector)
 .nextUntil(selector, filter)
+.nextUntil(selector, options)
 .nextUntil(selector, filter, options)
 .nextUntil(element)
 .nextUntil(element, filter)
+.nextUntil(element, options)
 .nextUntil(element, filter, options)
 ```
 
@@ -56,11 +58,13 @@ The element where you want finding next siblings to stop.
 
 <Icon name="angle-right" /> **filter _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector that narrows the siblings `.nextUntil()` yields to the ones that
+match it.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
-Pass in an options object to change the default behavior of `.nextUntil()`.
+Pass in an options object to change the default behavior of `.nextUntil()`. The
+options object goes in place of the filter when you don't pass one.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -86,8 +90,8 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
   <li>bananas</li>
   <li id="veggies" class="header">Vegetables</li>
   <li>cucumbers</li>
-  <li>carrots</li>
-  <li>corn</li>
+  <li class="organic">carrots</li>
+  <li class="organic">corn</li>
   <li id="nuts" class="header">Nuts</li>
   <li>walnuts</li>
   <li>cashews</li>
@@ -96,8 +100,32 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
 ```
 
 ```javascript
-//returns [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
+// yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
 cy.get('#veggies').nextUntil('#nuts')
+```
+
+### Element
+
+#### Find all of the element's siblings following `#veggies` until the `#nuts` element
+
+Using the HTML above, pass a DOM element or jQuery object as the stopping point.
+
+```javascript
+cy.get('#nuts').then(($nuts) => {
+  // yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
+  cy.get('#veggies').nextUntil($nuts)
+})
+```
+
+### Filter
+
+#### Find the `.organic` siblings following `#veggies` until `#nuts`
+
+Using the HTML above, the filter keeps only the siblings that match `.organic`.
+
+```javascript
+// yields [<li class="organic">carrots</li>, <li class="organic">corn</li>]
+cy.get('#veggies').nextUntil('#nuts', '.organic')
 ```
 
 ## Rules
@@ -143,6 +171,13 @@ Click `nextUntil` in the Command Log to print these details to the console:
   src="/img/api/nextuntil/console-log-of-next-elements-until.png"
   alt="Console Log nextUntil"
 />
+
+## History
+
+| Version                                    | Changes                        |
+| ------------------------------------------ | ------------------------------ |
+| [12.0.0](/app/references/changelog#12-0-0) | `.nextUntil()` is now a query. |
+| [0.19.2](/app/references/changelog#0-19-2) | `.nextUntil()` command added.  |
 
 ## See also
 
