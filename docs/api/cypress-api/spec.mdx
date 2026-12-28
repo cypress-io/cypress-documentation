@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.spec'
-description: 'Get the properties of the spec under test in Cypress'
+description: 'Get the name, path, and type of the spec file Cypress is running.'
 sidebar_label: spec
 ---
 
@@ -8,27 +8,82 @@ sidebar_label: spec
 
 # Cypress.spec
 
-`Cypress.spec` returns you the properties of the spec under test.
+`Cypress.spec` is an object describing the spec file Cypress is running: its
+name, its path, and whether it is an end-to-end or a component spec. Tests and
+support files read `Cypress.spec` to name output after the spec or to log which
+file a result came from.
 
 ## Syntax
 
 ```javascript
-Cypress.spec // returns spec object
+Cypress.spec // an object describing the current spec file
 ```
+
+### Properties
+
+| Property               | Type     | Description                                                                                                                         |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `absolute`             | `string` | The absolute path to the spec file.                                                                                                 |
+| `baseName`             | `string` | The spec's file name with its extension, such as `filter.cy.js`.                                                                    |
+| `fileExtension`        | `string` | The file's last extension, such as `.js`.                                                                                           |
+| `fileName`             | `string` | The spec's file name without its spec extension, such as `filter` for `filter.cy.js`.                                               |
+| `name`                 | `string` | The spec's file name with its extension, the same as `baseName`.                                                                    |
+| `relative`             | `string` | The path to the spec file, relative to the project root.                                                                            |
+| `relativeToCommonRoot` | `string` | The path to the spec file, relative to the deepest folder that holds every spec in the project.                                     |
+| `specFileExtension`    | `string` | The spec extension and file extension together, such as `.cy.js`. Cypress recognizes `.cy`, `.spec`, `.test`, `-spec`, and `-test`. |
+| `specType`             | `string` | `integration` in end-to-end testing, `component` in component testing.                                                              |
+
+Paths use forward slashes on every operating system, Windows included.
 
 ## Examples
 
-### Log spec information
+### Log the current spec's properties
 
-#### `Cypress.spec` returns an object
-
-```js
+```js title="cypress/e2e/filter.cy.js"
 it('log spec info', () => {
   console.log(Cypress.spec)
   // {
+  //   absolute: '/Users/janelane/Dev/web-app/cypress/e2e/filter.cy.js',
+  //   baseName: 'filter.cy.js',
+  //   fileExtension: '.js',
+  //   fileName: 'filter',
   //   name: 'filter.cy.js',
   //   relative: 'cypress/e2e/filter.cy.js',
-  //   absolute: '/Users/janelane/Dev/web-app/cypress/e2e/filter.cy.js',
+  //   relativeToCommonRoot: 'filter.cy.js',
+  //   specFileExtension: '.cy.js',
+  //   specType: 'integration',
   // }
 })
 ```
+
+### Name a report file after the current spec
+
+```js title="cypress/e2e/filter.cy.js"
+it('saves a report named after the spec', () => {
+  cy.writeFile(`cypress/reports/${Cypress.spec.fileName}.json`, {
+    spec: Cypress.spec.relative,
+  })
+})
+```
+
+## Notes
+
+### `Cypress.spec` when running all specs
+
+When you run every spec together with
+[`experimentalRunAllSpecs`](/app/references/experiments#Configuration) in
+`cypress open`, `Cypress.spec` describes the combined run rather than one file:
+`name`, `relative`, and `absolute` are all `__all`.
+
+## History
+
+| Version                                  | Changes              |
+| ---------------------------------------- | -------------------- |
+| [3.0.2](/app/references/changelog#3-0-2) | `Cypress.spec` added |
+
+## See also
+
+- [`Cypress.currentTest`](/api/cypress-api/currenttest)
+- [`Cypress.testingType`](/api/cypress-api/testing-type)
+- [`before:spec` event](/api/node-events/before-spec-api)
+- [`after:spec` event](/api/node-events/after-spec-api)
