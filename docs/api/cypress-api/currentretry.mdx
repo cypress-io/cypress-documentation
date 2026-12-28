@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.currentRetry'
-description: Cypress.currentRetry is a number representing the current test retry count.
+description: 'Cypress.currentRetry holds the retry count of the running test in Cypress: 0 on the first attempt, 1 on the first retry, and so on.'
 sidebar_label: currentRetry
 sidebar_position: 80
 ---
@@ -9,35 +9,173 @@ sidebar_position: 80
 
 # Cypress.currentRetry
 
-`Cypress.currentRetry` is a number representing the current
-[test retry](/app/guides/test-retries) count.
+`Cypress.currentRetry` holds the [retry](/app/guides/test-retries) count of the
+running test. Read `Cypress.currentRetry` in a test or a hook to run setup,
+cleanup, or reporting only on a retry or on the final attempt.
 
-:::caution
-
-You can use `Cypress.currentRetry` only inside tests and
-[test hooks](/app/core-concepts/writing-and-organizing-tests#Hooks), and it is
-`null` outside of tests and test hooks.
-
-:::
+The retry count starts at `0` on the first attempt and goes up by one on each
+retry, so a test with `retries: 2` reads `0`, `1`, and `2` across its three
+attempts. The attempt number Cypress shows is `Cypress.currentRetry + 1`, both
+in the Command Log ("Attempt 2") and in `cypress run` output ("Attempt 2 of
+3").
 
 ## Syntax
 
 ```javascript
+// a number: 0 on the first attempt, 1 on the first retry, and so on
 Cypress.currentRetry
+```
+
+### Usage
+
+<Icon name="check-circle" color="green" /> **Correct Usage**
+
+```javascript
+it('checks out', () => {
+  cy.log(`Retry count: ${Cypress.currentRetry}`)
+})
+```
+
+<Icon name="times-circle" color="red" /> **Incorrect Usage**
+
+```javascript
+// Throws a TypeError: no test or hook is running when the spec file loads
+const retryCount = Cypress.currentRetry
+
+describe('checkout', () => {})
 ```
 
 ## Examples
 
-### Get current test retry
+### Get the retry count in a test
 
 ```javascript
-it('example', () => {
+it('reads 0 on the first attempt', () => {
   expect(Cypress.currentRetry).to.eq(0)
 })
 ```
+
+### Read the retry count in a hook
+
+```javascript
+describe('checkout', { retries: 2 }, () => {
+  beforeEach(() => {
+    // logs "Attempt 1", then "Attempt 2" and "Attempt 3" on retries
+    cy.log(`Attempt ${Cypress.currentRetry + 1}`)
+  })
+
+  it('places an order', () => {
+    // ...
+  })
+})
+```
+
+### Fail the first attempt to check your retry setup
+
+Fail a test on purpose on its first attempt to confirm that retries are on and
+to see how a retried test appears in the Command Log, in screenshots, and in
+[Cypress Cloud](/cloud/features/test-replay). Remove the check once you've
+confirmed your retry setup.
+
+```javascript
+it('passes on the second attempt', { retries: 1 }, () => {
+  if (Cypress.currentRetry === 0) {
+    throw new Error('Failing the first attempt on purpose')
+  }
+})
+```
+
+### Detect the last attempt in an afterEach hook
+
+A test that fails and still has retries left runs again. Compare
+`Cypress.currentRetry` with `this.currentTest.retries()`, the number of retries
+the test allows, to act only once the final attempt fails. Here,
+`reportFailure` is a [`cy.task()`](/api/commands/task) you define in
+`setupNodeEvents`.
+
+```javascript
+afterEach(function () {
+  const isLastAttempt = Cypress.currentRetry >= this.currentTest.retries()
+
+  if (this.currentTest.state === 'failed' && isLastAttempt) {
+    cy.task('reportFailure', this.currentTest.title)
+  }
+})
+```
+
+The same check finds the final attempt with
+[experimental retries](/app/references/experiments#Experimental-Flake-Detection-Features).
+When a strategy stops retrying early, `this.currentTest.retries()` drops to the
+retry count of the final attempt. The `detect-flake-but-always-fail` strategy
+fails a test when any attempt fails, so the final attempt can pass while the
+test fails. A test retries only after its first attempt fails, so with that
+strategy, treat any test that reached a retry as failed. Keep the first version
+for other retry settings, which pass a test that passes on a retry:
+
+```javascript
+afterEach(function () {
+  const isLastAttempt = Cypress.currentRetry >= this.currentTest.retries()
+  const testFailed =
+    this.currentTest.state === 'failed' || Cypress.currentRetry > 0
+
+  if (testFailed && isLastAttempt) {
+    cy.task('reportFailure', this.currentTest.title)
+  }
+})
+```
+
+To stop the spec on a final failure instead, see
+[`Cypress.stop()`](/api/cypress-api/stop).
+
+### Reset backend state before a retry
+
+A failed attempt can leave data behind that makes the next attempt fail for a
+different reason. Reset the data with [`cy.request()`](/api/commands/request)
+when the retry count is above `0`, so the first attempt skips the reset.
+
+```javascript
+beforeEach(() => {
+  if (Cypress.currentRetry > 0) {
+    cy.request('POST', '/api/test/reset')
+  }
+})
+```
+
+### Make created data unique per attempt
+
+A record that a failed attempt already created can block the next attempt with
+an "already exists" error. Add the retry count to the data the test creates, so
+each attempt uses its own name.
+
+```javascript
+it('creates a project', () => {
+  cy.visit('/projects/new')
+  cy.get('[data-cy="project-name"]').type(`Launch plan ${Cypress.currentRetry}`)
+  cy.get('[data-cy="create-project"]').click()
+})
+```
+
+## Notes
+
+### Cypress.currentRetry in tests and each hook type
+
+The value of `Cypress.currentRetry` depends on where you read it:
+
+- In a test and in its `beforeEach()` and `afterEach()` hooks,
+  `Cypress.currentRetry` is the retry count of the current attempt.
+- In a `before()` hook, `Cypress.currentRetry` is `0`, even when an earlier
+  test in the spec retried.
+- In an `after()` hook, `Cypress.currentRetry` is the retry count of the last
+  test that ran.
 
 ## History
 
 | Version                                    | Changes                      |
 | ------------------------------------------ | ---------------------------- |
 | [12.3.0](/app/references/changelog#12-3-0) | Added `Cypress.currentRetry` |
+
+## See also
+
+- [`Cypress.currentTest`](/api/cypress-api/currenttest)
+- [`Cypress.stop()`](/api/cypress-api/stop)
+- [Test retries](/app/guides/test-retries)

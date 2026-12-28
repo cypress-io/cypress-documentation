@@ -1,6 +1,6 @@
 ---
 title: 'Test retries in Cypress'
-description: Learn how to configure test retries in Cypress to help detect test flakiness and continuous integration (CI) build failures.
+description: Configure test retries in Cypress to rerun failed tests, keep intermittent failures from failing your CI build, and detect flaky tests.
 sidebar_label: Test retries
 sidebar_position: 60
 slug: /app/guides/test-retries
@@ -8,12 +8,16 @@ slug: /app/guides/test-retries
 
 <ProductHeading product="app" />
 
-# Test Retries
+# Test retries
 
-Cypress excels at testing complex systems. However, there are
-still behaviors that are hard to verify and make tests flaky (i.e., unreliable)
-and fail due to unpredictable conditions. Some common race
-conditions that could result in unreliable tests include:
+Test retries rerun a failed test before Cypress marks it as failed, so an
+intermittent failure doesn't fail your whole CI build. Cypress Cloud
+[flags a test as flaky](/cloud/features/flaky-test-management#Flake-Detection)
+when it fails and then passes on a retry, so the cause stays visible for you to
+fix.
+
+Intermittent failures often come from conditions that are hard to control in a
+test, such as:
 
 - Animations
 - API calls
@@ -21,12 +25,7 @@ conditions that could result in unreliable tests include:
 - Resource dependencies availability
 - Network issues
 
-With test retries, Cypress is able to retry failed tests to help [detect test
-flakiness](/cloud/features/flaky-test-management#Flake-Detection) and continuous integration (CI) build failures. Retrying failed tests
-saves your team valuable time and resources so you can focus on what matters most
-to you.
-
-## How It Works
+## How Cypress test retries work
 
 :::info
 
@@ -35,7 +34,7 @@ The [experimental test retries](/app/references/experiments#Experimental-Test-Re
 :::
 
 By default, tests do not retry when they fail. You need to
-[enable test retries in your configuration](#Configure-Test-Retries) to use this
+[enable test retries in your configuration](#Configure-test-retries-in-Cypress) to use this
 feature.
 
 :::cypress-config-example
@@ -62,7 +61,7 @@ also:
 
 However, failures in `before` and `after` hooks do not trigger a retry.
 
-### The following is a detailed step-by-step example of how test retries works:
+### Step-by-step example of a Cypress test retry
 
 Assuming we have configured test retries with **2** retry attempts (for a total of
 3 attempts), here is how the tests might run:
@@ -100,9 +99,9 @@ see the number of attempts made in the
 [Command Log](/app/core-concepts/open-mode#Command-Log) and expand each
 attempt for review and debugging if desired.
 
-## Configure Test Retries
+## Configure test retries in Cypress
 
-### Global Configuration
+### Set test retries globally in your Cypress config
 
 Typically you want to define different retry attempts for `cypress run`
 versus `cypress open`. You can configure this in the
@@ -146,9 +145,9 @@ by defining the `retries` property and setting the desired number of retries.
 
 :::
 
-### Custom Configurations
+### Set test retries for a test or suite
 
-#### Individual Test(s)
+#### Set retries for an individual test
 
 If you want to configure retry attempts on a specific test, you can set this by
 using the
@@ -178,7 +177,7 @@ describe('User sign-up and login', () => {
 })
 ```
 
-#### Test Suite(s)
+#### Set retries for a test suite
 
 If you want to configure try attempts for a suite of tests, you can do this by
 setting the suite's configuration.
@@ -210,7 +209,7 @@ describe(
 You can find more information about custom configurations here:
 [Test Configuration](/app/references/configuration#Test-Configuration)
 
-## Screenshots
+## Screenshots of retried test attempts
 
 When a test retries, Cypress continues to take screenshots for each failed
 attempt or [cy.screenshot()](/api/commands/screenshot) and suffix each new
@@ -254,7 +253,7 @@ the name passed to `cy.screenshot()`. When the failure happens in a hook, the
 name also includes the hook's title. See
 [Failure screenshot names when a hook fails](/api/commands/screenshot#Failure-screenshot-names-when-a-hook-fails).
 
-## Videos
+## Videos of retried tests
 
 You can use Cypress's [`after:spec`](/api/node-events/after-spec-api) event listener
 that fires after each spec file runs to delete the recorded video for specs
@@ -294,7 +293,7 @@ on('after:spec', (spec, results) => {
 
 :::
 
-## Cypress Cloud
+## Test retries in Cypress Cloud
 
 If you are using [Cypress Cloud](/cloud/get-started/introduction), the Test
 Results tab for a run displays information related to test retries.
@@ -330,9 +329,9 @@ highlighted in the Test Flake Management Guide.
 
 <TestReplayInfo />
 
-## Frequently Asked Questions (FAQs)
+## Frequently asked questions about test retries
 
-### Are retried tests counted as more than one test result in my billing?
+### Do retried tests count as extra results in Cypress Cloud billing?
 
 No. Cypress Cloud counts tests recorded during `cypress run` with the `--record`
 flag the same with or without test retries.
@@ -344,37 +343,23 @@ billing.
 You can always see how many tests you've recorded from your organization's
 Billing & Usage page within [Cypress Cloud](https://on.cypress.io/cloud).
 
-### Can I access the current attempt counter from the test?
+### Can I read the current retry attempt in a Cypress test?
 
-Yes, although ordinarily you would not have to, since this is a low-level
-detail. But if you want to use the current attempt number, you can use
-[`Cypress.currentRetry`](/api/cypress-api/currentretry). If you want to
-determine the total allowed attempts you can do the following:
+Yes. [`Cypress.currentRetry`](/api/cypress-api/currentretry) holds the current
+retry count, and the test's `this.test.retries()` returns the number of retries
+allowed for that test. `this.test` is only available inside a `function ()`
+callback, not an arrow function.
 
 ```javascript
-it('does something differently on retry', { retries: 3 }, () => {
-  // Cypress.currentRetry returns the current test retry count
+it('does something differently on retry', { retries: 3 }, function () {
   const attempt = Cypress.currentRetry
-  // cy.state('runnable') returns the current test object
-  // we can grab the total allowed attempts from its properties
-  const retries = cy.state('runnable')._retries
-  // use the "attempt" and "retries" values somehow
+  const retries = this.test.retries()
+
+  cy.log(`Attempt ${attempt + 1} of ${retries + 1}`)
 })
 ```
 
-The above `attempt` variable has values 0 through 3 (the first default
-test execution plus three allowed retries). The `retries` constant in this case
-is always 3.
-
-**Tip:** Cypress [bundles Lodash](/api/utilities/_) library. Use its helper
-methods to safely access a property of an object. Let's make sure the function
-supports different Cypress versions by falling back to the default values.
-
-```javascript
-it('does something differently on retry', { retries: 3 }, () => {
-  // _.get: if the object or property is missing use the provided default value
-  const attempt = Cypress.currentRetry
-  const retries = Cypress._.get(cy.state('runnable'), '_retries', 0)
-  // use the "attempt" and "retries" values somehow
-})
-```
+The `attempt` value goes from `0` to `3`: the first run plus three allowed
+retries. The `retries` value is `3` on every attempt. When `retries` is set with
+`runMode` and `openMode`, `this.test.retries()` returns the value for the mode
+Cypress is running in.

@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.stop()'
-description: Stop Cypress on failure or any other conditions
+description: 'Cypress.stop() skips the remaining tests in the running spec file, such as after a test fails or a condition the tests need is not met.'
 sidebar_label: stop
 ---
 
@@ -8,7 +8,7 @@ sidebar_label: stop
 
 # Cypress.stop
 
-Stop the Cypress App on the current machine while tests are running. `Cypress.stop` can be useful for stopping test execution upon failures or other predefined conditions.
+`Cypress.stop()` stops the spec file that is running and skips its remaining tests. Call `Cypress.stop()` from a test or hook to stop after a failure, or when a condition the tests need is not met.
 
 :::tip
 
@@ -42,7 +42,20 @@ afterEach(function () {
 })
 ```
 
-The `isLastAttempt` check waits for the final attempt when [test retries](/app/guides/test-retries) are on, so a test that passes on a retry doesn't stop the spec. The experimental `detect-flake-but-always-fail` strategy fails any test with a failed attempt. When that test's final attempt passes, `this.currentTest.state` reads `'passed'`, so the hook doesn't stop the spec.
+The `isLastAttempt` check waits for the final attempt when [test retries](/app/guides/test-retries) are on, so a test that passes on a retry doesn't stop the spec. The experimental `detect-flake-but-always-fail` strategy fails any test with a failed attempt. When that test's final attempt passes, `this.currentTest.state` reads `'passed'`, so the hook doesn't stop the spec. A test retries only after its first attempt fails, so with that strategy, also stop on any test that reached a retry. Keep the first version for other retry settings, which pass a test that passes on a retry:
+
+```javascript title="cypress/support/e2e.js"
+afterEach(function () {
+  const test = this.currentTest
+  const isLastAttempt = test.currentRetry() >= test.retries()
+  const testFailed = test.state === 'failed' || test.currentRetry() > 0
+
+  if (testFailed && isLastAttempt) {
+    Cypress.stop()
+    return
+  }
+})
+```
 
 To skip only the remaining tests in one `describe` block and let the rest of the spec run, see [Skip dependent Cypress tests after a failure](/app/core-concepts/writing-and-organizing-tests#Skip-dependent-Cypress-tests-after-a-failure).
 

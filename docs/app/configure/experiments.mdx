@@ -243,9 +243,9 @@ Retries stop on the first retry, due to the passing attempt. The test is **faili
 
 :::caution
 
-**Note:** You can configure experimental retries only at the global level and **not** per individual test, whereas you [can configure non-experimental `retries` per test](/app/guides/test-retries#Individual-Tests). If you configure retries on a per-test basis while using experimental retries globally, that particular test's `retries` configuration overrides the experimental retries and ignores it.
+**Note:** You can configure experimental retries only at the global level and **not** per individual test, whereas you [can configure non-experimental `retries` per test](/app/guides/test-retries#Set-retries-for-an-individual-test). If you configure retries on a per-test basis while using experimental retries globally, that particular test's `retries` configuration overrides the experimental retries and ignores it.
 
-Also, while using experimental retries, you cannot set numeric values for `openMode` or `runMode` [at the global level](/app/guides/test-retries#Global-Configuration). You can instead set `true` or `false` for each.
+Also, while using experimental retries, you cannot set numeric values for `openMode` or `runMode` [at the global level](/app/guides/test-retries#Set-test-retries-globally-in-your-Cypress-config). You can instead set `true` or `false` for each.
 
 :::
 
