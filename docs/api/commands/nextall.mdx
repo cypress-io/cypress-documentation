@@ -44,7 +44,7 @@ cy.getCookies().nextAll() // Errors, 'getCookies' does not yield DOM element
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector the following siblings must match to be yielded.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -64,9 +64,9 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 
 ### No Args
 
-#### Find all of the element's siblings following `.second`
+#### Find every sibling after `.second`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li class="second">oranges</li>
@@ -76,7 +76,7 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields [<li>bananas</li>, <li>pineapples</li>, <li>grapes</li>]
 cy.get('.second').nextAll()
 ```
@@ -123,9 +123,9 @@ cy.contains('td', 'Quarterly revenue')
 
 ### Selector
 
-#### Filter the following siblings of each li by `.selected`
+#### Filter the following siblings of each `li` by `.selected`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li>oranges</li>
@@ -135,7 +135,7 @@ cy.contains('td', 'Quarterly revenue')
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li>pineapples</li>
 cy.get('li').nextAll('.selected')
 ```
@@ -187,10 +187,9 @@ following sibling that doesn't match, and assert that none exists.
 cy.get('.current').nextAll(':not(.upcoming)').should('not.exist')
 ```
 
-An assertion such as `have.class` checks whether any element in the result
-matches, not every element. If the `Review` step had the class `done` instead,
-the assertion below would still pass, because `Payment` has the class
-`upcoming`.
+`have.class` passes when any element in the result has the class, not every
+element. If the `Review` step had the class `done` instead, the assertion below
+would still pass, because `Payment` has the class `upcoming`.
 
 ```javascript title="spec.cy.js"
 // passes as long as one step after .current has .upcoming
@@ -353,7 +352,7 @@ Click `nextAll` in the Command Log to print these details to the console:
 | Version                                    | Changes                      |
 | ------------------------------------------ | ---------------------------- |
 | [12.0.0](/app/references/changelog#12-0-0) | `.nextAll()` is now a query. |
-| [0.19.2](/app/references/changelog#0-19-2) | `.nextAll()` command added   |
+| [0.19.2](/app/references/changelog#0-19-2) | `.nextAll()` command added.  |
 
 ## See also
 
