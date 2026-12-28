@@ -1,6 +1,6 @@
 ---
 title: 'cy.select()'
-description: 'Select an option within a select in Cypress.'
+description: 'Select an option in a select element by its value, text, or index in Cypress.'
 sidebar_label: select
 slug: /api/commands/select
 ---
@@ -9,10 +9,7 @@ slug: /api/commands/select
 
 # select
 
-Select an `<option>` within a `<select>`.
-
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.select()`.
+Select an `<option>` within a `<select>` by its value, text, or index.
 
 ## Syntax
 
@@ -60,7 +57,7 @@ Pass in an options object to change the default behavior of `.select()`.
 
 | Option     | Default                                                           | Description                                                                                                                                 |
 | ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `force`    | `false`                                                           | Forces the action, disables [waiting for actionability](#Assertions)                                                                        |
+| `force`    | `false`                                                           | Skips the [actionability checks](#Actionability) on the `<select>`                                                                          |
 | `interval` | `16`                                                              | Time, in milliseconds, to wait between retries while `.select()` looks for a matching `<option>` and waits for [actionability](#Assertions) |
 | `log`      | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                         |
 | `timeout`  | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.select()` to resolve before [timing out](#Timeouts)                                                                      |
@@ -73,9 +70,9 @@ Pass in an options object to change the default behavior of `.select()`.
 
 ## Examples
 
-### Text Content
+### Select an option by its text content
 
-#### Select the `option` with the text `apples`
+#### Select the option with the text "apples"
 
 ```html title="index.html"
 <select>
@@ -152,9 +149,9 @@ instead.
 cy.get('#team').select('backend-lead').should('have.value', 'backend-lead')
 ```
 
-### Value
+### Select an option by its value
 
-#### Select the `option` with the value "456"
+#### Select the option with the value "456"
 
 ```html title="index.html"
 <select>
@@ -171,8 +168,8 @@ cy.get('select').select('456').should('have.value', '456')
 #### Select an option when several options share a value
 
 When options share a `value`, select by text or index. `.select()` selects the
-option you name, even though `.should('have.value')` can't tell the options
-apart, so assert on the selected option's text instead.
+option you name. Assert on the selected option's text, which tells options that
+share a value apart.
 
 ```html title="index.html"
 <select>
@@ -187,9 +184,9 @@ cy.get('select').select('oranges')
 cy.get('select').find('option:selected').should('have.text', 'oranges')
 ```
 
-### Index
+### Select an option by its index
 
-#### Select the `option` with index 0
+#### Select the option at index 0
 
 ```html title="index.html"
 <select>
@@ -225,7 +222,7 @@ cy.get('select option')
 cy.get('select').should('have.value', '458')
 ```
 
-### Select multiple options
+### Select multiple options in a multi-select
 
 #### Select the options with the texts "apples" and "bananas"
 
@@ -261,7 +258,7 @@ cy.get('select')
   .should('deep.equal', ['456', '457'])
 ```
 
-#### Select the options with the indexes 0 and 1
+#### Select the options at indexes 0 and 1
 
 ```html title="index.html"
 <select multiple>
@@ -330,7 +327,127 @@ cy.get('select')
   .should('deep.equal', ['456', '458'])
 ```
 
-### Forms
+### Force select and disabled options
+
+#### Force select a hidden `<select>`
+
+```html title="index.html"
+<select style="display: none;">
+  <optgroup label="Fruits">
+    <option value="banana">Banana</option>
+    <option value="apple">Apple</option>
+  </optgroup>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select')
+  .select('banana', { force: true })
+  .should('have.value', 'banana')
+```
+
+#### Force select a disabled `<select>`
+
+Passing `{ force: true }` to `.select()` skips the actionability checks for a
+disabled `<select>`. Disabled options still error, as
+[Actionability](#Actionability) describes.
+
+```html title="index.html"
+<select disabled>
+  <optgroup label="Veggies">
+    <option value="okra">Okra</option>
+    <option value="zucchini">Zucchini</option>
+  </optgroup>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select('okra', { force: true }).should('have.value', 'okra')
+```
+
+#### Check that an option is disabled
+
+To test that an option can't be chosen, assert that it's disabled rather than
+calling `.select()` on it. An `<option>` inside a disabled `<optgroup>` is
+disabled too.
+
+```html title="index.html"
+<select>
+  <option value="okra">Okra</option>
+  <option value="zucchini" disabled>Zucchini</option>
+  <optgroup label="Out of season" disabled>
+    <option value="squash">Squash</option>
+  </optgroup>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('option[value="zucchini"]').should('be.disabled')
+cy.get('option[value="squash"]').should('be.disabled')
+cy.get('option[value="okra"]').should('be.enabled')
+```
+
+### Check the selected option and the option list
+
+#### Get the selected option with `:selected`
+
+The jQuery
+[`:selected` selector](https://api.jquery.com/selected-selector/) finds the
+currently selected option.
+
+```html title="index.html"
+<select id="name">
+  <option>Joe</option>
+  <option>Mary</option>
+  <option selected="selected">Peter</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select#name option:selected').should('have.text', 'Peter')
+```
+
+#### Check the text of the option you selected
+
+Tests often care about the text a user sees more than the `value` behind it.
+Query the `<select>` again after `.select()` and assert on the selected
+option's text.
+
+```html title="index.html"
+<select>
+  <option value="456">apples</option>
+  <option value="457">oranges</option>
+  <option value="458">bananas</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select('456')
+cy.get('select').find('option:selected').should('have.text', 'apples')
+```
+
+#### Check the options a `<select>` offers
+
+Assert on the number of options, then on their text, to check a list that
+comes from configuration or permissions.
+
+```html title="index.html"
+<select id="size">
+  <option value="">Choose a size</option>
+  <option value="small">Small</option>
+  <option value="large">Large</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#size option').should('have.length', 3)
+cy.get('#size option')
+  .invoke('toArray')
+  .invoke('map', (option) => option.textContent)
+  .should('deep.equal', ['Choose a size', 'Small', 'Large'])
+```
+
+### Select options in a form
 
 #### Find a select by its label
 
@@ -427,7 +544,7 @@ cy.get('#size').select('Small')
 cy.get('#size').select('').should('have.value', '').and('match', ':invalid')
 ```
 
-### Options loaded from an API
+### Select an option that loads from an API
 
 #### Wait for an API response, then select an option
 
@@ -463,7 +580,7 @@ cy.wait('@getStates')
 cy.get('#state').select('Ohio').should('have.value', 'OH')
 ```
 
-### Loading overlays
+### Select an option behind a loading overlay
 
 #### Wait for a loading overlay before selecting
 
@@ -488,137 +605,7 @@ cy.get('#loading', { timeout: 10000 }).should('not.exist')
 cy.get('#size').select('Large').should('have.value', 'large')
 ```
 
-### Force select
-
-#### Force select a hidden `<select>`
-
-```html title="index.html"
-<select style="display: none;">
-  <optgroup label="Fruits">
-    <option value="banana">Banana</option>
-    <option value="apple">Apple</option>
-  </optgroup>
-
-  <optgroup></optgroup>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('select')
-  .select('banana', { force: true })
-  .invoke('val')
-  .should('eq', 'banana')
-```
-
-#### Force select a disabled `<select>`
-
-Passing `{ force: true }` to `.select()` skips the actionability checks for a
-disabled `<select>`. `.select()` still errors on a disabled `<option>` or an
-`<option>` within a disabled `<optgroup>`, with or without `force`.
-
-```html title="index.html"
-<select disabled>
-  <optgroup label="Veggies">
-    <option value="okra">Okra</option>
-    <option value="zucchini">Zucchini</option>
-  </optgroup>
-
-  <optgroup></optgroup>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('select')
-  .select('okra', { force: true })
-  .invoke('val')
-  .should('eq', 'okra')
-```
-
-#### Check that an `<option>` is disabled
-
-To test that an option can't be chosen, assert that it's disabled rather than
-calling `.select()` on it. An `<option>` inside a disabled `<optgroup>` is
-disabled too.
-
-```html title="index.html"
-<select>
-  <option value="okra">Okra</option>
-  <option value="zucchini" disabled>Zucchini</option>
-  <optgroup label="Out of season" disabled>
-    <option value="squash">Squash</option>
-  </optgroup>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('option[value="zucchini"]').should('be.disabled')
-cy.get('option[value="squash"]').should('be.disabled')
-cy.get('option[value="okra"]').should('be.enabled')
-```
-
-### Selected option
-
-#### Get the selected option with `:selected`
-
-The jQuery
-[`:selected` selector](https://api.jquery.com/selected-selector/) finds the
-currently selected option.
-
-```html title="index.html"
-<select id="name">
-  <option>Joe</option>
-  <option>Mary</option>
-  <option selected="selected">Peter</option>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('select#name option:selected').should('have.text', 'Peter')
-```
-
-#### Check the text of the option you selected
-
-Tests often care about the text a user sees more than the `value` behind it.
-Query the `<select>` again after `.select()` and assert on the selected
-option's text.
-
-```html title="index.html"
-<select>
-  <option value="456">apples</option>
-  <option value="457">oranges</option>
-  <option value="458">bananas</option>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('select').select('456')
-cy.get('select').find('option:selected').should('have.text', 'apples')
-```
-
-### Option list
-
-#### Check the options a `<select>` offers
-
-Assert on the number of options, then on their text, to check a list that
-comes from configuration or permissions.
-
-```html title="index.html"
-<select id="size">
-  <option value="">Choose a size</option>
-  <option value="small">Small</option>
-  <option value="large">Large</option>
-</select>
-```
-
-```javascript title="spec.cy.js"
-cy.get('#size option').should('have.length', 3)
-cy.get('#size option')
-  .invoke('toArray')
-  .invoke('map', (option) => option.textContent)
-  .should('deep.equal', ['Choose a size', 'Small', 'Large'])
-```
-
-### App behavior after a selection
+### Check the app's response to a selection
 
 #### Check that the app responds to a new selection
 
@@ -647,7 +634,7 @@ cy.get('#size').select('Large')
 cy.get('#price').should('have.text', '$12')
 ```
 
-### Component tests
+### Test `.select()` in a component test
 
 #### Check the `onChange` callback a selection calls
 
@@ -693,9 +680,12 @@ describe('<SizePicker />', () => {
 `.select()` is an action command that follows the rules of
 [Actionability](/app/core-concepts/interacting-with-elements).
 
-Passing `{ force: true }` skips the actionability checks on the `<select>`,
-but `.select()` still errors on a disabled `<option>` or an `<option>` within a
-disabled `<optgroup>`.
+Passing `{ force: true }` skips the actionability checks on the `<select>`, so
+`.select()` selects from a hidden or disabled `<select>`. `.select()` still
+errors on a disabled `<option>` or an `<option>` within a disabled
+`<optgroup>`, with or without `force`. To test that an option is unavailable,
+assert that it's disabled, as in
+[Check that an option is disabled](#Check-that-an-option-is-disabled).
 
 ### Events fired by `.select()`
 
@@ -708,10 +698,9 @@ again in the browser.
 
 ### Custom dropdowns
 
-`.select()` works only on a native `<select>` and errors on any other element.
-Many component libraries build dropdowns from elements such as `<div>`, `<ul>`,
-and `<li>`. Drive those the way a user does, with
-[`.click()`](/api/commands/click):
+Drive dropdowns built from elements such as `<div>`, `<ul>`, and `<li>` the way
+a user does, with [`.click()`](/api/commands/click). `.select()` errors on any
+element other than a native `<select>`.
 
 ```javascript title="spec.cy.js"
 cy.get('[aria-haspopup="listbox"]').click()
@@ -759,14 +748,14 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/select/select-homer-option-from-browser-dropdown.png"
-  alt="Command Log select"
+  alt="Command Log showing a get command for the select element, then a select command that chose Homer Simpson"
 />
 
 Click `select` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/select/console-log-for-select-shows-option-and-any-events-caused-from-clicking.png"
-  alt="Console Log select"
+  alt="DevTools console listing the select command, the element it applied to, the selected Homer Simpson option, and its mouse events"
 />
 
 ## History
