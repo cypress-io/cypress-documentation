@@ -283,9 +283,8 @@ can do, pass multiple files only to an input that has `multiple`.
 
 #### Clear a selected file
 
-Pass an empty array to remove every file from the input, the way a "Remove"
-button in an upload form does. Cypress dispatches `input` and `change` events,
-so the application reacts as it does to any other selection.
+Pass an empty array to clear the files from the input. Cypress dispatches
+`input` and `change` events, the same as for any other selection.
 
 ```javascript
 cy.get('input[type=file]').selectFile([])
