@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.version'
-description: Get the version of Cypress that is running your tests.
+description: Get the Cypress App version running your tests with Cypress.version.
 sidebar_label: version
 ---
 
@@ -23,7 +23,9 @@ Cypress.version // '16.0.0'
 
 A `before()` hook in your support file runs once at the start of every spec, so
 the Command Log of each spec shows which version ran it. For component tests,
-add the hook to `cypress/support/component.js`.
+add the hook to `cypress/support/component.js`. `cy.log()` writes only to the
+Command Log, so to print the version in the terminal, read it in Node as shown in
+[Read the Cypress version in Node code](#Read-the-Cypress-version-in-Node-code).
 
 ```javascript title="cypress/support/e2e.js"
 before(() => {
@@ -43,8 +45,9 @@ Install semver in your project:
 #### Skip a test on older Cypress versions
 
 Call `this.skip()` when the running version is below a minimum. The test shows
-as pending in the results, so the report still lists it. `this` needs a
-`function () {}` callback rather than an arrow function.
+as pending in the results, so the report still lists it. Mocha binds `this` only
+in a `function () {}` callback, so write the test with one rather than an arrow
+function. We recommend skipping over leaving a test out.
 
 ```javascript
 const semver = require('semver')
@@ -62,8 +65,7 @@ it('runs on Cypress 16 and later', function () {
 #### Leave a test out on older Cypress versions
 
 Wrap `it()` in a version check to register the test only when the running
-version meets a minimum. On older versions, Cypress never registers the test, so
-the results leave it out entirely.
+version meets a minimum, so the results leave it out entirely on older versions.
 
 ```javascript
 const semver = require('semver')
@@ -109,8 +111,8 @@ console.log(`Running on Cypress ${config.version}`)
 :::
 
 The details passed to the [`before:run`](/api/node-events/before-run-api) event
-and the [Module API results](/app/references/module-api#Results) carry the same
-value as `cypressVersion`.
+and the [Module API results](/app/references/module-api#Results) also include
+the version, in a `cypressVersion` property.
 
 ## Notes
 
