@@ -1,6 +1,6 @@
 ---
 title: 'cy.nextUntil()'
-description: Get all following siblings of each DOM element in a set of matched DOM elements up to, but not including, the element provided in Cypress.
+description: Get the following siblings of each DOM element in Cypress, up to but not including the element where they stop.
 sidebar_label: nextUntil
 slug: /api/commands/nextuntil
 ---
@@ -9,15 +9,14 @@ slug: /api/commands/nextuntil
 
 # nextUntil
 
-Get all following siblings of each DOM element in a set of matched DOM elements
-up to, but not including, the element provided.
+Get the following siblings of each DOM element in a set, up to but not
+including the element where you tell `.nextUntil()` to stop. With a filter,
+`.nextUntil()` yields only the siblings that match it. When no sibling matches
+the stopping point, `.nextUntil()` yields every following sibling.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.nextUntil()`](http://api.jquery.com/nextUntil) works in jQuery.
-
-:::
+`.nextUntil()` stops at the element you name. To get only the next sibling, use
+[`.next()`](/api/commands/next). To get every following sibling, use
+[`.nextAll()`](/api/commands/nextall).
 
 ## Syntax
 
@@ -65,12 +64,12 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.nextUntil()` to resolve before [timing out](#Timeouts)           |
 
 <HeaderYields />
 
-- `.nextUntil()` yields the new DOM element(s) it found.
+- `.nextUntil()` yields the DOM element(s) it found.
 - `.nextUntil()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -105,8 +104,9 @@ cy.get('#veggies').nextUntil('#nuts')
 
 <HeaderRequirements />
 
-- `.nextUntil()` requires being chained off a command that yields DOM element(s)
-  or a document.
+- `.nextUntil()` must be chained off a command that yields DOM element(s).
+- `.nextUntil()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().nextUntil('li')` finds nothing and times out.
 
 <HeaderAssertions />
 
@@ -137,8 +137,7 @@ The commands above display in the Command Log as:
   alt="Command Log nextUntil"
 />
 
-When clicking on `nextUntil` within the command log, the console outputs the
-following:
+Click `nextUntil` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/nextuntil/console-log-of-next-elements-until.png"

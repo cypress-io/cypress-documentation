@@ -38,7 +38,7 @@ Pass in an options object to change the default behavior of `cy.wrap()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.wrap()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -197,7 +197,7 @@ cy.get('some-submit-button')
 
 <HeaderRequirements />
 
-- `cy.wrap()` requires being chained off of `cy`.
+- `cy.wrap()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -225,8 +225,7 @@ The commands above display in the Command Log as:
   alt="Command Log wrap"
 />
 
-When clicking on the `wrap` command within the command log, the console outputs
-the following:
+Click `wrap` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/wrap/console-log-only-shows-yield-of-wrap.png"

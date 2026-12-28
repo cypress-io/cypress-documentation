@@ -12,13 +12,6 @@ slug: /api/commands/parentsuntil
 Get all ancestors of each DOM element in a set of matched DOM elements up to,
 but not including, the element provided.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.parentsUntil()`](http://api.jquery.com/parentsUntil) works in jQuery.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -65,12 +58,12 @@ Pass in an options object to change the default behavior of `.parentsUntil()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.parentsUntil()` to resolve before [timing out](#Timeouts)        |
 
 <HeaderYields />
 
-- `.parentsUntil()` yields the new DOM element(s) it found.
+- `.parentsUntil()` yields the DOM element(s) it found.
 - `.parentsUntil()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -104,7 +97,7 @@ cy.get('.active').parentsUntil('.nav')
 
 <HeaderRequirements />
 
-- `.parentsUntil()` requires being chained off a command that yields DOM
+- `.parentsUntil()` must be chained off a command that yields DOM
   element(s) or a document.
 
 <HeaderAssertions />
@@ -137,8 +130,7 @@ The commands above display in the Command Log as:
   alt="Command Log parentsUntil"
 />
 
-When clicking on `parentsUntil` within the command log, the console outputs the
-following:
+Click `parentsUntil` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/parentsuntil/show-parents-until-nav-in-console.png"

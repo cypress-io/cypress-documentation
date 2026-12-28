@@ -11,13 +11,6 @@ slug: /api/commands/last
 
 Get the last DOM element within a set of DOM elements.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.last()`](https://api.jquery.com/last) works in jQuery.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -48,7 +41,7 @@ Pass in an options object to change the default behavior of `.last()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.last()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
@@ -228,7 +221,7 @@ cy.get('@newest').should('have.text', 'Write docs')
 
 <HeaderRequirements />
 
-- `.last()` requires being chained off a command that yields DOM element(s) or a
+- `.last()` must be chained off a command that yields DOM element(s) or a
   document.
 
 <HeaderAssertions />

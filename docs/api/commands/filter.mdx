@@ -17,13 +17,6 @@ Opposite of [`.not()`](/api/commands/not)
 
 :::
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.filter()`](https://api.jquery.com/filter/) works in jQuery.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -66,12 +59,12 @@ Pass in an options object to change the default behavior of `.filter()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.filter()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
 
-- `.filter()` yields the new DOM element(s) it found.
+- `.filter()` yields the DOM element(s) it found.
 - `.filter()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -362,7 +355,7 @@ cy.get('ul').contains('Services') // yields <li>Services</li>
 
 <HeaderRequirements />
 
-- `.filter()` requires being chained off a command that yields DOM element(s) or
+- `.filter()` must be chained off a command that yields DOM element(s) or
   a document.
 
 <HeaderAssertions />

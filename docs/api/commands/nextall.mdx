@@ -1,6 +1,6 @@
 ---
 title: 'cy.nextAll()'
-description: Get all following siblings of each DOM element in a set of matched DOM elements in Cypress.
+description: Get all following siblings of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: nextAll
 slug: /api/commands/nextall
 ---
@@ -9,14 +9,12 @@ slug: /api/commands/nextall
 
 # nextAll
 
-Get all following siblings of each DOM element in a set of matched DOM elements.
+Get all following siblings of each DOM element in a set. With a selector,
+`.nextAll()` yields only the siblings that match.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.nextAll()`](http://api.jquery.com/nextAll) works in jQuery.
-
-:::
+`.nextAll()` looks at every element after the subject. To get only the next
+sibling, use [`.next()`](/api/commands/next). To stop at an element you name,
+use [`.nextUntil()`](/api/commands/nextuntil).
 
 ## Syntax
 
@@ -54,12 +52,12 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.nextAll()` to resolve before [timing out](#Timeouts)             |
 
 <HeaderYields />
 
-- `.nextAll()` yields the new DOM element(s) it found.
+- `.nextAll()` yields the DOM element(s) it found.
 - `.nextAll()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -106,8 +104,9 @@ cy.get('li').nextAll('.selected')
 
 <HeaderRequirements />
 
-- `.nextAll()` requires being chained off a command that yields DOM element(s)
-  or a document.
+- `.nextAll()` must be chained off a command that yields DOM element(s).
+- `.nextAll()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().nextAll()` finds nothing and times out.
 
 <HeaderAssertions />
 
@@ -138,8 +137,7 @@ The commands above display in the Command Log as:
   alt="Command Log nextAll"
 />
 
-When clicking on `nextAll` within the command log, the console outputs the
-following:
+Click `nextAll` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/nextall/all-next-elements-are-logged-in-console.png"

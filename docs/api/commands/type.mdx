@@ -100,7 +100,7 @@ Pass in an options object to change the default behavior of `.type()`.
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `delay`                      | `0`                                                                         | Delay after each keypress                                                                                                                                                                                                       |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions)                                                                                                                                                            |
-| `log`                        | `true`                                                                      | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
+| `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                             |
 | `parseSpecialCharSequences`  | `true`                                                                      | Parse special characters for strings surrounded by `{}`, such as `{esc}`. Set to `false` to type the literal characters instead                                                                                                 |
 | `release`                    | `true`                                                                      | Keep a modifier activated between commands                                                                                                                                                                                      |
 | `scrollBehavior`             | [`scrollBehavior`](/app/references/configuration#Actionability)             | Viewport position to where an element [should be scrolled](/app/core-concepts/interacting-with-elements#Scrolling) before executing the command. Accepts a single alignment, a per-axis `{ block, inline }` object, or `false`. |
@@ -688,7 +688,7 @@ submitted.
 
 <HeaderRequirements />
 
-- `.type()` requires being chained off a command that yields DOM element(s).
+- `.type()` must be chained off a command that yields DOM element(s).
 
 <HeaderAssertions />
 
@@ -718,8 +718,7 @@ The commands above display in the Command Log as:
   alt="Command Log type"
 />
 
-When clicking on `type` within the command log, the console outputs the
-following:
+Click `type` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/type/console-log-of-typing-with-entire-key-events-table-for-each-character.png"

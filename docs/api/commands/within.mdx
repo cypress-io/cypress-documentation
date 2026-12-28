@@ -51,7 +51,7 @@ Pass in an options object to change the default behavior of `.within()`.
 
 | Option | Default | Description                                                                         |
 | ------ | ------- | ----------------------------------------------------------------------------------- |
-| `log`  | `true`  | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`  | `true`  | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 
 <HeaderYields />
 
@@ -227,7 +227,7 @@ cy.get('.ag-header-cell')
 
 <HeaderRequirements />
 
-- `.within()` requires being chained off a previous command that yields exactly
+- `.within()` must be chained off a previous command that yields exactly
   one DOM element or the document.
 
 <HeaderAssertions />
@@ -256,8 +256,7 @@ The commands above display in the Command Log as:
   alt="Command Log within"
 />
 
-When clicking on the `within` command within the command log, the console
-outputs the following:
+Click `within` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/within/within-shows-its-yield-in-console-log.png"

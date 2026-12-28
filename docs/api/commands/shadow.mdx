@@ -50,7 +50,7 @@ Pass in an options object to change the default behavior of `.shadow()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.shadow()` to resolve before [timing out](#Timeouts)              |
 
 <HeaderYields />
@@ -287,8 +287,8 @@ exposes on its host element, such as its attributes, properties, and events.
 
 <HeaderRequirements />
 
-- `.shadow()` requires being chained off a command that yields DOM element(s),
-  at least one of which hosts an open shadow root directly. `.shadow()` can't
+- `.shadow()` must be chained off a command that yields DOM element(s), at
+  least one of which hosts an open shadow root directly. `.shadow()` can't
   traverse [closed or user-agent shadow roots](#Closed-and-user-agent-shadow-roots-in-shadow).
 
 <HeaderAssertions />

@@ -65,7 +65,7 @@ Pass in an options object to change the default behavior of `cy.clock()`.
 
 | Option | Default | Description                                                                         |
 | ------ | ------- | ----------------------------------------------------------------------------------- |
-| `log`  | `true`  | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`  | `true`  | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 
 <HeaderYields />
 
@@ -457,7 +457,7 @@ new page from a different time, see
 
 <HeaderRequirements />
 
-- `cy.clock()` requires being chained off of `cy`.
+- `cy.clock()` must be chained off `cy`.
 
 <HeaderAssertions />
 
@@ -485,8 +485,7 @@ The command above displays in the Command Log as:
   alt="Command Log clock"
 />
 
-When clicking on the `clock` command within the command log, the console outputs
-the following:
+Click `clock` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/clock/clock-displays-methods-replaced-in-console.png"

@@ -1,6 +1,6 @@
 ---
 title: 'cy.next()'
-description: Get the immediately following sibling of each DOM element within a set of DOM elements in Cypress.
+description: Get the next sibling of each DOM element in Cypress, optionally filtered by a selector.
 sidebar_label: next
 slug: /api/commands/next
 ---
@@ -9,15 +9,12 @@ slug: /api/commands/next
 
 # next
 
-Get the immediately following sibling of each DOM element within a set of DOM
-elements.
+Get the next sibling of each DOM element in a set. With a selector, `.next()`
+yields the sibling only when it matches.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.next()`](http://api.jquery.com/next) works in jQuery.
-
-:::
+`.next()` looks one element ahead. To get every following sibling, use
+[`.nextAll()`](/api/commands/nextall). To stop at an element you name, use
+[`.nextUntil()`](/api/commands/nextuntil).
 
 ## Syntax
 
@@ -33,21 +30,24 @@ The querying behavior of this command matches exactly how
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.get('nav a:first').next() // Yield next link in nav
+cy.get('nav a:first').next() // Yield the element right after the first link in nav
+cy.get('nav a:first').next('.menu-item') // Yield that element only if it has class 'menu-item'
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
 
 ```javascript
 cy.next() // Errors, cannot be chained off 'cy'
-cy.getCookies().next() // Errors, 'getCookies' does not yield DOM element
+cy.getCookies().next() // Errors, 'getCookies' does not yield a DOM element
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector the next sibling must match to be yielded. The selector is tested
+against the immediately following sibling only, so `.next()` doesn't skip ahead
+to a later sibling that matches.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -55,12 +55,12 @@ Pass in an options object to change the default behavior of `.next()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.next()` to resolve before [timing out](#Timeouts)                |
 
 <HeaderYields />
 
-- `.next()` yields the new DOM element(s) it found.
+- `.next()` yields the DOM element(s) it found.
 - `.next()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -69,7 +69,7 @@ Pass in an options object to change the default behavior of `.next()`.
 
 #### Find the element next to `.second`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li class="second">oranges</li>
@@ -77,37 +77,59 @@ Pass in an options object to change the default behavior of `.next()`.
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li>bananas</li>
 cy.get('.second').next()
 ```
 
-#### Testing a datalist
+#### Read the table cell next to a label cell
 
-```html
-<input list="fruit" />
-<datalist id="fruit">
-  <option>Apple</option>
-  <option>Banana</option>
-  <option>Cantaloupe</option>
-</datalist>
+In a table of labels and values, find the label cell by its text, then use
+`.next()` to reach the value beside it.
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>Subtotal</td>
+    <td>$38.00</td>
+  </tr>
+  <tr>
+    <td>Total</td>
+    <td>$42.00</td>
+  </tr>
+</table>
 ```
 
-```javascript
-cy.get('#fruit option')
-  .first()
-  .should('have.text', 'Apple')
-  .next()
-  .should('have.text', 'Banana')
-  .next()
-  .should('have.text', 'Cantaloupe')
+```javascript title="spec.cy.js"
+cy.contains('td', 'Total').next().should('have.text', '$42.00')
+```
+
+#### Get the next sibling of every element in a set
+
+When the subject holds several elements, `.next()` yields the next sibling of
+each one, in a single result.
+
+```html title="index.html"
+<dl>
+  <dt>Plan</dt>
+  <dd>Team</dd>
+  <dt>Seats</dt>
+  <dd>10</dd>
+  <dt>Status</dt>
+  <dd>Active</dd>
+</dl>
+```
+
+```javascript title="spec.cy.js"
+// yields [<dd>Team</dd>, <dd>10</dd>, <dd>Active</dd>]
+cy.get('dt').next().should('have.length', 3)
 ```
 
 ### Selector
 
-#### Find the very next sibling of each li. Keep only the ones with a class `selected`
+#### Keep the next sibling only when it matches a selector
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li>oranges</li>
@@ -116,17 +138,136 @@ cy.get('#fruit option')
 </ul>
 ```
 
-```javascript
-// yields <li>pineapples</li>
+```javascript title="spec.cy.js"
+// yields <li class="selected">pineapples</li>
 cy.get('li').next('.selected')
 ```
+
+#### Find a later sibling that matches a selector
+
+To search every following sibling instead of only the adjacent one, use
+[`.nextAll()`](/api/commands/nextall). With the same HTML as the previous
+example, `.next('.selected')` finds nothing when called on the first `<li>`,
+because the element right after `apples` is `oranges`.
+
+```javascript title="spec.cy.js"
+// yields <li class="selected">pineapples</li>
+cy.get('li').first().nextAll('.selected')
+```
+
+### Assertions
+
+#### Assert that an element is the last sibling
+
+When no sibling follows the subject, `.next()` yields an empty result, so
+`.should('not.exist')` passes.
+
+```html title="index.html"
+<ul>
+  <li>apples</li>
+  <li>oranges</li>
+  <li>bananas</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+// passes because nothing follows bananas
+cy.contains('li', 'bananas').next().should('not.exist')
+```
+
+#### Check a validation message next to a form field
+
+`.next()` retries along with the assertion that follows it, so the test waits
+for the app to add the error message after the field, and later waits for the
+app to remove it.
+
+```html title="index.html"
+<form>
+  <input id="email" type="email" />
+  <button type="submit">Sign up</button>
+</form>
+<script>
+  const email = document.querySelector('#email')
+
+  document.querySelector('form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    if (!email.value) {
+      email.insertAdjacentHTML(
+        'afterend',
+        '<span class="error">Email is required</span>'
+      )
+    }
+  })
+
+  email.addEventListener('input', () => {
+    document.querySelector('.error')?.remove()
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Sign up').click()
+cy.get('#email').next('.error').should('contain', 'Email is required')
+cy.get('#email').type('jane@cypress.io')
+cy.get('#email').next('.error').should('not.exist')
+```
+
+#### Open an accordion and check that its panel shows
+
+An accordion often places each panel right after the header that toggles it.
+Click the header, then use `.next()` to reach its panel.
+
+```html title="index.html"
+<button class="accordion">Shipping details</button>
+<div class="panel" hidden>Ships in 2 to 3 business days.</div>
+<script>
+  document.querySelector('.accordion').addEventListener('click', (event) => {
+    event.target.nextElementSibling.hidden = false
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Shipping details').click()
+cy.contains('button', 'Shipping details').next('.panel').should('be.visible')
+```
+
+## Notes
+
+### Text and comment nodes skipped by `.next()`
+
+`.next()` yields elements only and skips any text or comments between two
+elements, such as a `|` separator in a nav.
+
+```html title="index.html"
+<nav>
+  <a href="/">Home</a> |
+  <!-- docs link -->
+  <a href="/docs">Docs</a>
+</nav>
+```
+
+```javascript title="spec.cy.js"
+// yields <a href="/docs">Docs</a>
+cy.contains('a', 'Home').next()
+```
+
+### Shadow DOM boundaries and `.next()`
+
+`.next()` stays on its subject's side of a shadow boundary. Called on a shadow
+host, `.next()` yields the element after the host, not an element inside the
+host's shadow root. Called on the last element inside a shadow root, `.next()`
+finds nothing, even when an element follows the host. This behavior holds
+whether or not [`includeShadowDom`](/app/references/configuration#Global) is
+enabled.
 
 ## Rules
 
 <HeaderRequirements />
 
-- `.next()` requires being chained off a command that yields DOM element(s) or a
-  document.
+- `.next()` must be chained off a command that yields DOM element(s).
+- `.next()` also accepts a document as its subject, but a document has no
+  siblings, so `cy.document().next()` finds nothing and times out.
 
 <HeaderAssertions />
 
@@ -154,19 +295,25 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/next/find-next-element-when-testing-dom.png"
-  alt="Command Log next"
+  alt="Command Log where next is listed with no selector after get .left-nav and find li.active"
 />
 
-When clicking on `next` within the command log, the console outputs the
-following:
+Click `next` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/next/elements-next-command-applied-to.png"
-  alt="Console Log next"
+  alt="Console output for next, listing the active li it was applied to and the one li it yielded"
 />
+
+## History
+
+| Version                                    | Changes                   |
+| ------------------------------------------ | ------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `.next()` is now a query. |
 
 ## See also
 
 - [`.nextAll()`](/api/commands/nextall)
 - [`.nextUntil()`](/api/commands/nextuntil)
 - [`.prev()`](/api/commands/prev)
+- [`.siblings()`](/api/commands/siblings)

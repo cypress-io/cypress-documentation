@@ -14,13 +14,6 @@ Get the children of each DOM element within a set of DOM elements.
 `.children()` travels a single level down the DOM tree, as opposed to
 [`.find()`](/api/commands/find), which searches every descendant.
 
-:::info
-
-The querying behavior of this command matches exactly how
-[`.children()`](https://api.jquery.com/children) works in jQuery.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -58,12 +51,12 @@ Pass in an options object to change the default behavior of `.children()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command log](/app/core-concepts/open-mode#Command-Log) |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 | `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.children()` to resolve before [timing out](#Timeouts)            |
 
 <HeaderYields />
 
-- `.children()` yields the new DOM element(s) it found.
+- `.children()` yields the DOM element(s) it found.
 - `.children()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
@@ -145,7 +138,7 @@ root, traverse into it with [`.shadow()`](/api/commands/shadow) first.
 
 <HeaderRequirements />
 
-- `.children()` requires being chained off a command that yields DOM element(s)
+- `.children()` must be chained off a command that yields DOM element(s)
   or a document.
 
 <HeaderAssertions />
@@ -177,8 +170,7 @@ The commands above display in the Command Log as:
   alt="Command Log where the children entry reports a count of 8 and the length assertion passes"
 />
 
-When clicking on the `children` command within the command log, the console
-outputs the following:
+Click `children` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/children/children-yielded-in-console.png"
