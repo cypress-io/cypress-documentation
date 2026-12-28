@@ -129,6 +129,36 @@ cy.get('form').within(($form) => {
 })
 ```
 
+### Nested scopes
+
+#### Scope to a section inside a form
+
+Nest `.within()` blocks to narrow the scope further. When the inner block
+finishes, commands return to the outer block's scope.
+
+```html title="index.html"
+<form class="checkout">
+  <fieldset class="shipping">
+    <input name="city" />
+  </fieldset>
+  <fieldset class="billing">
+    <input name="city" />
+  </fieldset>
+  <button type="submit">Continue</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.checkout').within(() => {
+  cy.get('.shipping').within(() => {
+    // only the shipping city, not the billing city
+    cy.get('input[name="city"]').type('Atlanta')
+  })
+  // back in the .checkout scope
+  cy.contains('button', 'Continue').click()
+})
+```
+
 ### Tables
 
 #### Find row with specific cell and confirm other cells in the row
@@ -157,6 +187,30 @@ cy.contains('My first client')
   })
 ```
 
+### Modals
+
+#### Click a button inside a modal dialog
+
+Scoping to a dialog keeps queries from matching elements behind it. Here, the
+page and the dialog both have a `"Save"` button, and `.within()` makes sure the
+test clicks the one in the dialog.
+
+```html title="index.html"
+<button>Save</button>
+<dialog open aria-labelledby="rename-title">
+  <h2 id="rename-title">Rename project</h2>
+  <input name="project-name" />
+  <button>Save</button>
+</dialog>
+```
+
+```javascript title="spec.cy.js"
+cy.get('dialog[open]').within(() => {
+  cy.get('input[name="project-name"]').type('Checkout tests')
+  cy.contains('button', 'Save').click()
+})
+```
+
 ### Multiple elements
 
 #### Run `.within()` on each element in a list
@@ -181,6 +235,45 @@ cy.get('.todo').each(($todo) => {
     cy.get('.title').should('not.be.empty')
     cy.contains('button', 'Done').should('be.visible')
   })
+})
+```
+
+### Aliases
+
+#### Scope to an aliased element
+
+Alias an element with [`.as()`](/api/commands/as) to scope to it again later in
+the test without repeating its selector.
+
+```html title="index.html"
+<div class="profile-card">
+  <p class="name">Jane Lane</p>
+  <button>Edit</button>
+</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.profile-card').as('profileCard')
+
+cy.get('@profileCard').within(() => {
+  cy.get('.name').should('have.text', 'Jane Lane')
+})
+
+cy.get('@profileCard').within(() => {
+  cy.contains('button', 'Edit').click()
+})
+```
+
+### Options
+
+#### Hide `.within()` from the Command Log
+
+Pass the options object **before** the callback. Commands inside the callback
+still display in the Command Log.
+
+```javascript
+cy.get('form').within({ log: false }, () => {
+  cy.get('input[name="email"]').type('jane@cypress.io')
 })
 ```
 
@@ -250,6 +343,34 @@ cy.get('.ag-header-cell')
   // the input is now the yielded subject, so `.type()` operates on it
   .find('.ag-text-field-input')
   .type('hello')
+```
+
+### Re-rendered elements
+
+When the `.within()` subject comes from a query such as
+[`cy.get()`](/api/commands/get), queries inside the callback re-run that query
+if the page replaces the element, such as when a framework re-renders a list.
+The queries inside the callback retry against the new element until their
+assertions pass or they time out.
+
+```html title="index.html"
+<ul id="results">
+  <li>Loading…</li>
+</ul>
+<script>
+  setTimeout(() => {
+    document.querySelector('#results').outerHTML =
+      '<ul id="results"><li>Cypress App</li><li>Cypress Cloud</li></ul>'
+  }, 500)
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#results').within(() => {
+  // finds the items in the new #results list after the page replaces it
+  cy.get('li').should('have.length', 2)
+  cy.contains('li', 'Cypress Cloud').should('be.visible')
+})
 ```
 
 ### Shadow DOM
