@@ -43,7 +43,8 @@ cy.clock().spread() // Errors, 'clock' does not yield an array
 
 <Icon name="angle-right" /> **fn _(Function)_**
 
-Pass a function that expands the array into its arguments.
+Pass a function that receives each item of the array-like subject as a
+separate argument.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -55,8 +56,19 @@ Pass in an options object to change the default behavior of `.spread()`.
 
 <HeaderYields />
 
-- `.spread()` yields the return value of your callback function.
-- `.spread()` does not change the subject if your callback returns `null` or `undefined`.
+- `.spread()` yields the return value of your callback function, including
+  `null`.
+- If the callback returns a Promise, `.spread()` waits for it to resolve and
+  yields the resolved value.
+- If the callback returns `undefined` (or has no return value) and calls
+  Cypress commands, `.spread()` yields the subject of the last Cypress command
+  in the callback.
+- If the callback returns `undefined` (or has no return value) and calls no
+  Cypress commands, `.spread()` does not change the subject, and the original
+  array carries over to the next command.
+- If the callback calls Cypress commands **and** returns a truthy synchronous
+  value, Cypress throws an error: _"cy.spread() failed because
+  you are mixing up async and sync code."_
 - If the returned values are DOM elements, it is
   [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
   chain further commands that rely on the subject after `.spread()`.
