@@ -104,6 +104,26 @@ afterEach(function () {
 })
 ```
 
+The same check finds the final attempt with
+[experimental retries](/app/references/experiments#Experimental-Flake-Detection-Features).
+When a strategy stops retrying early, `this.currentTest.retries()` drops to the
+retry count of the final attempt. The `detect-flake-but-always-fail` strategy
+fails a test when any attempt fails, so the final attempt can pass while the
+test fails. A test retries only after its first attempt fails, so with that
+strategy, treat any test that reached a retry as failed:
+
+```javascript
+afterEach(function () {
+  const isLastAttempt = Cypress.currentRetry >= this.currentTest.retries()
+  const testFailed =
+    this.currentTest.state === 'failed' || Cypress.currentRetry > 0
+
+  if (testFailed && isLastAttempt) {
+    cy.task('reportFailure', this.currentTest.title)
+  }
+})
+```
+
 To stop the spec on a final failure instead, see
 [`Cypress.stop()`](/api/cypress-api/stop).
 
