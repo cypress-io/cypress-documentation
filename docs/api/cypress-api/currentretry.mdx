@@ -16,8 +16,9 @@ sidebar_position: 80
 
 The retry count starts at `0` on the first attempt and goes up by one on each
 retry, so a test with `retries: 2` reads `0`, `1`, and `2` across its three
-attempts. The attempt number the Command Log shows, such as "Attempt 2 of 3", is
-`Cypress.currentRetry + 1`.
+attempts. The attempt number Cypress shows is `Cypress.currentRetry + 1`, both
+in the Command Log ("Attempt 2") and in `cypress run` output ("Attempt 2 of
+3").
 
 ## Syntax
 
@@ -142,8 +143,8 @@ The value of `Cypress.currentRetry` depends on where you read it:
 
 - In a test and in its `beforeEach()` and `afterEach()` hooks,
   `Cypress.currentRetry` is the retry count of the current attempt.
-- In a `before()` hook, `Cypress.currentRetry` is `0`, since no test has run
-  yet.
+- In a `before()` hook, `Cypress.currentRetry` is `0`, even when an earlier
+  test in the spec retried.
 - In an `after()` hook, `Cypress.currentRetry` is the retry count of the last
   test that ran.
 
