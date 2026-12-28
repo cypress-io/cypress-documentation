@@ -1,6 +1,6 @@
 ---
 title: 'cy.selectFile()'
-description: Select a file or files in an HTML5 input element or simulate dragging a file or files into the browser in Cypress.
+description: Test file uploads in Cypress by selecting files in a file input or dragging and dropping them onto an element.
 sidebar_label: selectFile
 slug: /api/commands/selectfile
 ---
@@ -9,11 +9,9 @@ slug: /api/commands/selectfile
 
 # selectFile
 
-Selects a file or files in an HTML5 input element or simulates dragging a file
-or files into the browser.
-
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.selectFile()`.
+Selects one or more files in a file input, or drags and drops them onto an
+element. Use `.selectFile()` to test upload forms and drop zones by attaching
+files directly to the page.
 
 ## Syntax
 
@@ -49,39 +47,41 @@ cy.get('body').selectFile('file.json', { action: 'drag-drop' })
 // Errors, cannot be chained off 'cy'
 cy.selectFile('file.json')
 
-// Will attempt to find a file called 'file contents'
-// on disk, probably not what you intended
+// Looks for a file named 'file contents' on disk. To attach a string
+// as the file's contents, pass an alias or a Cypress.Buffer instead.
 cy.get('input[type=file]').selectFile('file contents')
 ```
 
 ### Arguments
 
-<Icon name="angle-right" /> **file _(String, Array, Object, or
+<Icon name="angle-right" /> **file _(String, Array, Object, TypedArray, or
 Cypress.Buffer)_**
 
 Either a single file, or an array of files. A file can be:
 
-- A path to a file within the project root (the directory that contains the
-  default Cypress configuration file). Eg: `'path/to/file.json'`.
-- `@alias` - An alias of any type, previously stored using `.as()`. Eg:
-  `'@alias'`.
+- A path to a file. Cypress resolves a relative path from the project root (the
+  directory that contains the default Cypress configuration file) and also
+  accepts an absolute path. For example, `'path/to/file.json'`.
+- An alias, such as `'@alias'`, previously stored with `.as()` that resolves to a
+  string, an object, or a `TypedArray`. Cypress uses an aliased string as the
+  contents of the file, not as a path.
 - A
   [`TypedArray`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray)
   containing binary data, such as `Uint8Array.from('123')`.
   [`Cypress.Buffer`](/api/utilities/buffer) instances, such as those returned by
   `cy.readFile('file.json', null)` or created by
-  `Cypress.Buffer.from('foo')` are `TypedArray` instances.
+  `Cypress.Buffer.from('foo')`, are also `TypedArray` instances.
 - An object with a non-null `contents` property, specifying details about the
-  file. Eg: `{contents: '@alias', fileName: 'file.json'}`.
+  file. For example, `{ contents: '@alias', fileName: 'file.json' }`.
 
 If you provide an object, it can have the following properties.
 
-| Option         | Description                                                                                                                                                                                                                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contents`     | The contents of the file. The contents can be a string shorthand as described above, a `TypedArray` instance containing binary data (such as a `Cypress.Buffer` instance) or a non-TypedArray object, which Cypress converts into a string with `JSON.stringify()` and encodes as `utf8`. |
-| `fileName`     | The name of the file. If `contents` is a path on disk or an alias from `cy.readFile()` or `cy.fixture()`, `fileName` defaults to the actual filename. In any other case, `fileName` defaults to an empty string.                                                                          |
-| `mimeType`     | The [mimeType](https://developer.mozilla.org/en-US/docs/Web/API/File/type) of the file. If omitted, Cypress [infers](https://github.com/jshttp/mime-types#mimelookuppath) it from the file extension. If Cypress cannot infer one, it defaults to an empty string.                        |
-| `lastModified` | The file's last modified timestamp, in milliseconds elapsed since the UNIX epoch (eg. [`Date.prototype.getTime()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getTime)). `lastModified` defaults to `Date.now()`.                              |
+| Option         | Description                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contents`     | The contents of the file. The contents can be a string shorthand as described above, a `TypedArray` instance containing binary data (such as a `Cypress.Buffer` instance), or a non-TypedArray object, which Cypress converts into a string with `JSON.stringify()` and encodes as `utf8`.             |
+| `fileName`     | The name of the file. If `contents` is a path on disk or an alias from `cy.readFile()` or `cy.fixture()`, `fileName` defaults to the actual filename. In any other case, including when another command such as `.then()` or `.its()` runs before `.as()`, `fileName` defaults to an empty string.     |
+| `lastModified` | The file's last modified timestamp, in milliseconds elapsed since the UNIX epoch, such as the value [`Date.prototype.getTime()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getTime) returns. `lastModified` defaults to `Date.now()`.                      |
+| `mimeType`     | The [MIME type](https://developer.mozilla.org/en-US/docs/Web/API/File/type) of the file. If omitted, Cypress infers it from the extension of `fileName`, using the [`mime`](https://github.com/broofa/mime) package. For an extension with no known MIME type, `mimeType` defaults to an empty string. |
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -89,7 +89,7 @@ Pass in an options object to change the default behavior of `.selectFile()`.
 
 | Option                       | Default                                                                     | Description                                                                                                                                                                                                                     |
 | ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `action`                     | `'select'`                                                                  | Switches modes. Valid values are `select` and `drag-drop`. See [Action](#Action) below for more details.                                                                                                                        |
+| `action`                     | `'select'`                                                                  | The user action to simulate: `select` or `drag-drop`. See [Action](#Action) below for more details.                                                                                                                             |
 | `animationDistanceThreshold` | [`animationDistanceThreshold`](/app/references/configuration#Actionability) | The distance in pixels an element must exceed over time to be [considered animating](/app/core-concepts/interacting-with-elements#Animations).                                                                                  |
 | `force`                      | `false`                                                                     | Forces the action, disables [waiting for actionability](#Assertions).                                                                                                                                                           |
 | `log`                        | `true`                                                                      | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log).                                                                                                                                            |
@@ -110,7 +110,7 @@ simulate two different user behaviors:
 
 #### `select` (default)
 
-By default, `.selectFile()` runs in 'select' mode, mimicking a user selecting
+By default, `.selectFile()` runs in `select` mode, mimicking a user selecting
 one or more files on an HTML5 input element. In this mode, the
 [subject](/app/core-concepts/introduction-to-cypress#Subject-Management) must
 be a single `input` element with `type="file"`, or a `label` element connected
@@ -118,51 +118,49 @@ to an input (either with its `for` attribute or by containing the input).
 
 #### `drag-drop`
 
-Setting the action to `drag-drop` changes the behavior of the command to instead
-mimic a user dragging files from the operating system into the browser, and
-dropping them over the selected subject. In this mode, the subject can be any
+Setting the action to `drag-drop` mimics a user dragging files from the
+operating system into the browser and dropping them on the subject. In this mode, the subject can be any
 DOM element. To drop a file on the page as a whole, use `body` as the subject:
 the drop events bubble up to listeners on `document`.
 
+Cypress dispatches `drag`, `dragenter`, `dragover`, and `drop` events on the
+subject, in that order. If the subject is a file input, Cypress also attaches the
+files to the input, the way a browser does. Keep these behaviors in mind:
+
+- Dropping multiple files on an input without the `multiple` attribute attaches
+  none of them.
+- Dropping a file on a `label` does not attach the file to the label's input.
+
 ## Examples
 
-### From a file on disk
+### File sources for selectFile
+
+#### Select a file from disk
 
 ```javascript
 cy.get('input[type=file]').selectFile('path/to/file.json')
 cy.get('input[type=file]').selectFile('path/to/file.png')
 ```
 
-If given a path, `.selectFile()` searches for the file relative to the project root and attaches the file exactly as it exists on disk. Passing a path is the
-preferred way to work with files on disk, avoiding many encoding-related
-pitfalls.
+If given a path, `.selectFile()` reads the file from disk and attaches its bytes
+exactly as they are, without decoding or re-encoding them. Passing a path is the
+preferred way to work with files on disk, since the file keeps its formatting
+and encoding.
 
-### On a hidden input
-
-```javascript
-cy.get('input[type=file]').selectFile('file.json', { force: true })
-```
-
-In many cases in modern applications, the underlying file input is hidden from
-view, and a user activates it by clicking on a button. In these cases, you
-need to tell Cypress to ignore its actionability checks and select the file even
-though a user would not be able to directly activate the file input.
-
-### From a fixture
+#### Select a fixture file
 
 ```javascript
 cy.fixture('file.json', null).as('myFixture')
 cy.get('input[type=file]').selectFile('@myFixture')
 ```
 
-Note the use of `null` encoding. By default, `cy.fixture()` and `cy.readFile()`
-attempt to interpret files read from disk, which would result in a JSON file
-being decoded and re-encoded as a utf-8 string - the contents would be
-preserved, but formatting would not be and the encoding might change. See
-[`cy.fixture`](/api/commands/fixture) or [`cy.readFile`](/api/commands/readfile)
-for more details on file encoding.
+Load the fixture with `null` encoding. By default, `cy.fixture()` and
+`cy.readFile()` interpret the files they read: a JSON file is parsed and later
+re-encoded as a UTF-8 string, which keeps the data but loses the formatting and
+can change the encoding. See [`cy.fixture()`](/api/commands/fixture) or
+[`cy.readFile()`](/api/commands/readfile) for more details on file encoding.
 
-### From an API response
+#### Select a file from an API response
 
 ```javascript
 cy.request('http://localhost:8888/users/827').its('body').as('responseBody')
@@ -170,7 +168,22 @@ cy.request('http://localhost:8888/users/827').its('body').as('responseBody')
 cy.get('input[type=file]').selectFile('@responseBody')
 ```
 
-### Processing data inside the test
+A file created from a response has no name, and so no inferred MIME type. If your
+application depends on either one, pass an object with a `fileName`:
+
+```javascript
+cy.request('http://localhost:8888/users/827').its('body').as('responseBody')
+
+cy.get('input[type=file]').selectFile({
+  contents: '@responseBody',
+  fileName: 'user.json',
+})
+```
+
+#### Change file data inside the test
+
+An alias set after `.then()` holds only the data, so the file has no name and no
+inferred MIME type. Pass a `fileName` to keep both.
 
 ```javascript
 cy.readFile('users.json')
@@ -179,26 +192,36 @@ cy.readFile('users.json')
   })
   .as('myFile')
 
-cy.get('input[type=file]').selectFile('@myFile')
+cy.get('input[type=file]').selectFile({
+  contents: '@myFile',
+  fileName: 'users.json',
+})
 ```
 
-### Selecting multiple files
+#### Build file contents in the test
+
+Pass an object or array as `contents` to create a file without a fixture.
+Cypress converts the value to a string with `JSON.stringify()`, so give the file
+a `fileName` that matches the format.
 
 ```javascript
-cy.get('input[type=file]').selectFile([
-  'file1.json',
-  'file2.json',
-  'file3.json',
-])
+cy.get('input[type=file]').selectFile({
+  contents: [{ name: 'Jane Doe', role: 'admin' }],
+  fileName: 'users.json',
+})
 ```
 
-:::caution
+For other text formats, such as CSV, build the contents with
+[`Cypress.Buffer`](/api/utilities/buffer):
 
-Selecting multiple files fails unless the file input has the `multiple` property.
+```javascript
+cy.get('input[type=file]').selectFile({
+  contents: Cypress.Buffer.from('name,role\nJane Doe,admin'),
+  fileName: 'users.csv',
+})
+```
 
-:::
-
-### Custom fileName, mimeType, and lastModified
+#### Set a custom fileName, mimeType, and lastModified
 
 ```javascript
 cy.get('input[type=file][multiple]')
@@ -219,26 +242,75 @@ cy.get('input[type=file][multiple]')
   ])
   .invoke('prop', 'files')
   .then((files) => {
-    // If nothing is specified, the fileName and MIME type will be inferred from the path on disk.:
+    // With no fileName or mimeType, Cypress infers both from the path on disk.
     expect(files[0].name).to.eq('example.json')
     expect(files[0].type).to.eq('application/json')
 
-    // If the fileName is given, the MIME type will be inferred based on that.
+    // With a fileName, Cypress infers the MIME type from that name.
     expect(files[1].name).to.eq('file.png')
     expect(files[1].type).to.eq('image/png')
 
-    // But an explicitly specified MIME type is always used.
+    // An explicit mimeType always wins.
     expect(files[2].name).to.eq('file.png')
     expect(files[2].type).to.eq('text/plain')
 
-    // lastModified defaults to the current time, but can be overridden.
+    // lastModified defaults to the current time unless you set it.
     expect(files[0].lastModified).to.be.closeTo(Date.now(), 1000)
     expect(files[1].lastModified).to.be.closeTo(Date.now(), 1000)
     expect(files[2].lastModified).to.eql(new Date('Feb 18 1989').valueOf())
   })
 ```
 
-### Dropping a file on the page
+### Common file upload workflows
+
+#### Select multiple files
+
+```javascript
+cy.get('input[type=file]').selectFile([
+  'file1.json',
+  'file2.json',
+  'file3.json',
+])
+```
+
+:::caution
+
+`.selectFile()` attaches every file in the array, even to an input without the
+`multiple` attribute, where a user can pick only one file. To match what a user
+can do, pass multiple files only to an input that has `multiple`.
+
+:::
+
+#### Clear a selected file
+
+Pass an empty array to clear the files from the input. Cypress dispatches
+`input` and `change` events, the same as for any other selection.
+
+```javascript
+cy.get('input[type=file]').selectFile([])
+cy.get('input[type=file]').invoke('prop', 'files').its('length').should('eq', 0)
+```
+
+#### Select a file on a hidden input
+
+Many applications hide the file input and show a styled button or label instead.
+If the hidden input has a visible `label`, select the file on the label. Cypress
+checks the actionability of the label and attaches the file to its input, so the
+test keeps its actionability checks.
+
+```javascript
+cy.get('label[for="file-upload"]').selectFile('file.json')
+```
+
+If nothing visible is connected to the input, pass `force: true` to skip the
+actionability checks. A user can't activate a hidden input directly, so a forced
+test no longer confirms that the upload control is usable.
+
+```javascript
+cy.get('input[type=file]').selectFile('file.json', { force: true })
+```
+
+#### Drop a file on the page
 
 Use `body` as the subject to drop a file on the page as a whole. The drop events
 bubble up, so drop handlers attached to `document` receive them too.
@@ -247,54 +319,100 @@ bubble up, so drop handlers attached to `document` receive them too.
 cy.get('body').selectFile('file.json', { action: 'drag-drop' })
 ```
 
-## Notes
+#### Drop a file on a drop zone
 
-### Existence
-
-#### Default file existence assertion
-
-Whenever resolving a file path, `.selectFile()` asserts that the file exists and
-fails if it does not exist. The command retries reading the file if it does not
-initially exist until the file exists or the command times out.
+Most applications accept dropped files on a specific element rather than the
+whole page. Use that element as the subject, then assert on the feedback the
+application shows.
 
 ```javascript
-// will fail after the defaultCommandTimeout is reached
+cy.get('[data-cy=dropzone]').selectFile('cypress/fixtures/avatar.png', {
+  action: 'drag-drop',
+})
+cy.get('[data-cy=dropzone]').should('contain', 'avatar.png')
+```
+
+#### Confirm a file upload reached the server
+
+`.selectFile()` attaches the file in the browser, and your application sends it.
+To check the whole upload, intercept the request, submit the form, and wait for
+the request.
+
+```javascript
+cy.intercept('POST', '/api/upload').as('upload')
+
+cy.get('input[type=file]').selectFile('cypress/fixtures/report.pdf')
+cy.get('button[type=submit]').click()
+
+cy.wait('@upload')
+  .its('request.headers.content-type')
+  .should('include', 'multipart/form-data')
+cy.contains('Upload complete').should('be.visible')
+```
+
+#### Test file validation without a fixture
+
+To test how your application rejects a file that is too large or the wrong type,
+generate the file in the test instead of committing a fixture for each case.
+`Cypress.Buffer.alloc()` creates a file of any size, and `fileName` or
+`mimeType` sets the type your application checks.
+
+```javascript
+cy.get('input[type=file]').selectFile({
+  contents: Cypress.Buffer.alloc(6 * 1024 * 1024),
+  fileName: 'too-big.png',
+})
+cy.contains('Files must be under 5 MB').should('be.visible')
+```
+
+## Notes
+
+### Missing files fail selectFile immediately
+
+Whenever resolving a file path, `.selectFile()` checks that the file exists and
+fails right away if it does not. `.selectFile()` reads the file once and doesn't
+wait for the file to appear, so create the file before the test reaches
+`.selectFile()`.
+
+```javascript
+// fails immediately because the file does not exist
 cy.get('input[type=file]').selectFile('does-not-exist.yaml')
 ```
 
-### Actionability
+### Actionability checks on the selectFile subject
 
-#### The element must first reach actionability
-
-`.selectFile()` is an "action command" that follows all the rules of
-[Actionability](/app/core-concepts/interacting-with-elements).
+`.selectFile()` is an action command that follows all the rules of
+[Actionability](/app/core-concepts/interacting-with-elements). Cypress checks the
+subject itself, so a visible `label` passes the checks even when its file input
+is hidden.
 
 ## Rules
 
 <HeaderRequirements />
 
-- `.selectFile()` must be chained off a command that yields DOM
-  element(s). With the `input` action (default), it further requires a single
-  `input` element with `type="file"`, or a `label` element attached to one.
-- If given a path, `.selectFile()` requires the file must exist.
-- If given an alias, `.selectFile()` requires that the subject of the alias must
-  not be `null` or `undefined`.
+- `.selectFile()` must be chained off a command that yields DOM element(s). The
+  subject must be a single element. With the `select` action (default), that
+  element must be an `input` with `type="file"`, or a `label` connected to one.
+- If given a path, `.selectFile()` requires the file to exist.
+- If given an alias, `.selectFile()` requires that the alias exists and that its
+  subject is not `null`, `undefined`, or a DOM element.
 
 <HeaderAssertions />
 
 - `.selectFile()` automatically waits for the element to reach an
   [actionable state](/app/core-concepts/interacting-with-elements).
+- `.selectFile()` attaches the files once. Cypress retries assertions chained
+  after `.selectFile()` until they pass or time out.
 
 <HeaderTimeouts />
 
 - `.selectFile()` can time out waiting for the element to reach an
   [actionable state](/app/core-concepts/interacting-with-elements).
-- `.selectFile()` can time out waiting for a file to exist on disk or for an
-  alias to resolve.
+- `.selectFile()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
 
-**_Select file for input_**
+**_Select a file on a file input_**
 
 ```javascript
 cy.get('.file-input').selectFile(Cypress.Buffer.from('Hello world'))
@@ -318,23 +436,23 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/selectfile/selectfile-command-log.png"
-  alt="Command log for selectFile"
+  alt="Command Log showing a get command for .file-input followed by a selectFile command"
 />
 
 Click `selectFile` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/selectfile/selectfile-console.png"
-  alt="console.log for selectFile"
+  alt="Browser console output for selectFile listing the command, the target file input, and one element"
 />
 
 ## History
 
-| Version                                      | Changes                                                                                                                      |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [15.20.0](/app/references/changelog#15-20-0) | Option `scrollBehavior` now accepts a per-axis `{ block, inline }` object and the `'start'` and `'end'` alignments           |
-| [9.4.0](/app/references/changelog#9-4-0)     | Support for `TypedArray` and `mimeType` property added. Default `fileName` name is no longer lost when working with aliases. |
-| [9.3.0](/app/references/changelog#9-3-0)     | `.selectFile()` command added                                                                                                |
+| Version                                      | Changes                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [15.20.0](/app/references/changelog#15-20-0) | Option `scrollBehavior` now accepts a per-axis `{ block, inline }` object and the `'start'` and `'end'` alignments.             |
+| [9.4.0](/app/references/changelog#9-4-0)     | Added support for `TypedArray` and the `mimeType` property. The default `fileName` is no longer lost when working with aliases. |
+| [9.3.0](/app/references/changelog#9-3-0)     | `.selectFile()` command added.                                                                                                  |
 
 ### Community Recognition
 
@@ -347,6 +465,7 @@ repository made `.selectFile()` possible.
 ## See also
 
 - [Guide: Variables and Aliases](/app/core-concepts/variables-and-aliases)
-- [`.fixture()`](/api/commands/fixture)
-- [`.get()`](/api/commands/get)
-- [`.readFile()`](/api/commands/readfile)
+- [`cy.fixture()`](/api/commands/fixture)
+- [`cy.intercept()`](/api/commands/intercept)
+- [`cy.readFile()`](/api/commands/readfile)
+- [`Cypress.Buffer`](/api/utilities/buffer)
