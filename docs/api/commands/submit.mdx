@@ -63,7 +63,7 @@ Pass in an options object to change the default behavior of `.submit()`.
 
 ### No Args
 
-#### Submit can only be called on a single form
+#### Submit a form
 
 ```html
 <form id="contact">
@@ -74,6 +74,100 @@ Pass in an options object to change the default behavior of `.submit()`.
 
 ```javascript
 cy.get('#contact').submit()
+```
+
+#### Fill in a form, then submit it
+
+Fill in the fields with commands such as [`.type()`](/api/commands/type) and
+[`.select()`](/api/commands/select), then submit the form:
+
+```html title="index.html"
+<form id="shipping" action="/shipping">
+  <input type="text" name="name" />
+  <select name="country">
+    <option value="us">United States</option>
+    <option value="ca">Canada</option>
+  </select>
+  <button type="submit">Continue</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#shipping').within(() => {
+  cy.get('input[name="name"]').type('Jane Lane')
+  cy.get('select[name="country"]').select('Canada')
+})
+cy.get('#shipping').submit()
+cy.location('search').should('eq', '?name=Jane+Lane&country=ca')
+```
+
+#### Submit one form on a page with several forms
+
+`.submit()` runs on a single form. A selector that matches every form on the
+page fails:
+
+```html title="index.html"
+<form id="search">
+  <input type="search" name="q" />
+</form>
+<form id="newsletter">
+  <input type="email" name="email" />
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('form').submit() // Errors, the subject contains 2 forms
+```
+
+Select the form you want to submit, by its own selector or with a command such
+as [`.first()`](/api/commands/first) or [`.eq()`](/api/commands/eq):
+
+```javascript title="spec.cy.js"
+cy.get('#newsletter').submit() // Submits only the newsletter form
+```
+
+### Submit a form and wait for its network request
+
+Alias the request with [`cy.intercept()`](/api/commands/intercept), submit the
+form, then wait on the alias with [`cy.wait()`](/api/commands/wait) to assert on
+what the form sent:
+
+```html title="index.html"
+<form id="contact" method="POST" action="/messages">
+  <input type="text" name="message" />
+  <button type="submit">Send</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('POST', '/messages').as('sendMessage')
+cy.get('#contact input[name="message"]').type('Hello')
+cy.get('#contact').submit()
+cy.wait('@sendMessage').its('request.body').should('eq', 'message=Hello')
+```
+
+### Assert the page after submitting a form
+
+When submitting the form loads a new page, the form `.submit()` yields is no
+longer in the document, so an assertion chained off `.submit()` fails:
+
+```html title="index.html"
+<form id="contact" action="/thanks">
+  <input type="text" name="message" />
+  <button type="submit">Send</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#contact').submit().should('have.class', 'sent') // Errors, the form is detached
+```
+
+Start a new chain instead, and assert on what changed on the page:
+
+```javascript title="spec.cy.js"
+cy.get('#contact').submit()
+cy.location('pathname').should('eq', '/thanks')
+cy.contains('h1', 'Thanks for your message')
 ```
 
 ## Notes
@@ -95,6 +189,32 @@ trying to test.
 If you want the other guarantees of waiting for an element to become actionable,
 you should use a different command like [`.click()`](/api/commands/click) or
 [`.type()`](/api/commands/type).
+
+### Submit leaves out the submit button
+
+`.submit()` submits the form without clicking its submit button. The button's
+`click` handlers don't run, and the button's `name` and `value` stay out of the
+submitted form data:
+
+```html title="index.html"
+<form id="post">
+  <input type="text" name="title" />
+  <button type="submit" name="intent" value="publish">Publish</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#post').submit()
+cy.location('search').should('eq', '?title=') // no intent=publish
+```
+
+When your app reads the button's value or listens for its click, click the
+button instead:
+
+```javascript title="spec.cy.js"
+cy.get('#post').find('button').click()
+cy.location('search').should('eq', '?title=&intent=publish')
+```
 
 ### Submit fires the form's submit event
 
