@@ -75,6 +75,39 @@ Your test can confirm that the application set the property properly.
 cy.window().its('tags.foo').should('equal', 'bar')
 ```
 
+#### Read application state from the window
+
+When the application exposes an object on `window`, such as a store, chain
+[`.its()`](/api/commands/its) and [`.invoke()`](/api/commands/invoke) to reach
+into it. Cypress retries the whole chain until the assertion passes, so the test
+waits for the state to update.
+
+```javascript title="app.js"
+window.store = store
+```
+
+```javascript title="spec.cy.js"
+cy.get('[data-cy="add-to-cart"]').click()
+cy.window()
+  .its('store')
+  .invoke('getState')
+  .its('cart.items')
+  .should('have.length', 1)
+```
+
+#### Read a value from localStorage
+
+`localStorage` is a property of the window, so `.its()` and `.invoke()` read a
+key the application stores, such as a saved setting.
+
+```javascript
+cy.get('[data-cy="dark-mode"]').click()
+cy.window()
+  .its('localStorage')
+  .invoke('getItem', 'theme')
+  .should('equal', 'dark')
+```
+
 #### TypeScript: custom window properties
 
 `cy.window()` yields an `AUTWindow` object typed as
@@ -120,22 +153,19 @@ it('equals bar', () => {
 })
 ```
 
-Instead, use [`cy.then()`](/api/commands/then) callback to check the value.
+Instead, chain the check onto `cy.window()`. `.its()` and `.should()` run in
+order with the other commands, and Cypress retries them until the property has
+the expected value.
 
 ```javascript
 it('equals bar', () => {
-  let foo
-
-  cy.window()
-    .then((win) => {
-      foo = win.tags.foo
-    })
-    .then(() => {
-      // variable "foo" has been set
-      expect(foo).to.equal('bar') // test passes
-    })
+  cy.window().its('tags.foo').should('equal', 'bar') // test passes
 })
 ```
+
+When later code needs the value itself, read it in a
+[`.then()`](/api/commands/then) callback, which runs after the commands before
+it.
 
 ### Start tests when app is ready
 
@@ -171,6 +201,51 @@ happens for the first time, Cypress knows that the application under test has
 started and the tests can begin.
 
 :::
+
+### Stub a window method such as window.open
+
+Stub a method on the window to check that the application calls it, without
+the call taking effect. A stubbed `window.open` keeps the test on the page
+instead of opening a new tab.
+
+```javascript
+cy.window().then((win) => {
+  cy.stub(win, 'open').as('open')
+})
+cy.get('[data-cy="help"]').click()
+cy.get('@open').should('have.been.calledWith', '/help')
+```
+
+### Fail a test when the app logs a console error
+
+To catch errors the application logs while the page loads, spy on
+`console.error` in the `onBeforeLoad` callback of
+[`cy.visit()`](/api/commands/visit), which runs before the application's own
+scripts. Then assert that the spy was never called.
+
+```javascript
+cy.visit('/', {
+  onBeforeLoad(win) {
+    cy.spy(win.console, 'error').as('consoleError')
+  },
+})
+cy.get('[data-cy="checkout"]').click()
+cy.get('@consoleError').should('not.have.been.called')
+```
+
+### Check the window size and scroll position
+
+Window properties such as `innerWidth` and `scrollY` retry like any other
+subject, so the test waits for [`cy.viewport()`](/api/commands/viewport) or
+[`cy.scrollTo()`](/api/commands/scrollto) to take effect.
+
+```javascript
+cy.viewport('iphone-x')
+cy.window().its('innerWidth').should('equal', 375)
+
+cy.scrollTo('bottom')
+cy.window().its('scrollY').should('be.greaterThan', 0)
+```
 
 ### Options
 
