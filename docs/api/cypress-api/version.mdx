@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.version'
-description: Get the current version of Cypress you are running.
+description: Get the version of Cypress that is running your tests.
 sidebar_label: version
 ---
 
@@ -8,37 +8,67 @@ sidebar_label: version
 
 # Cypress.version
 
-`Cypress.version` returns you the current version of Cypress you are running.
+`Cypress.version` returns the version of the Cypress App that is running your
+tests, as a semantic version string such as `'16.0.0'`.
 
 ## Syntax
 
 ```javascript
-Cypress.version // '1.1.0'
+Cypress.version // '16.0.0'
 ```
 
 ## Examples
 
-### Conditionals
+### Log the running Cypress version in a test
+
+```javascript
+it('logs the Cypress version', () => {
+  cy.log(`Running on Cypress ${Cypress.version}`)
+})
+```
+
+### Run tests only on certain Cypress versions
+
+`Cypress.version` follows semantic versioning, so the
+[semver](https://github.com/npm/node-semver#readme) package compares it
+correctly where a string comparison would not (`'9.0.0' > '10.0.0'` is `true`).
+Install semver in your project:
+
+<PackageManagerTabs install="semver" dev />
+
+Then register a test only when the running version meets a minimum:
 
 ```javascript
 const semver = require('semver')
 
-if (semver.gte(Cypress.version, '1.1.3')) {
-  it('has Cypress.platform', () => {
-    expect(Cypress.platform).to.be.a('string')
+if (semver.gte(Cypress.version, '16.0.0')) {
+  it('runs on Cypress 16 and later', () => {
+    cy.visit('https://example.cypress.io')
+    cy.contains('h1', 'Kitchen Sink')
   })
 }
 ```
 
-:::note
+## Notes
 
-**Hint:** you can use [semver](https://github.com/npm/node-semver#readme)
-library to work with semantic versions.
+### Cypress.version reports the binary version
 
-:::
+`Cypress.version` is the version of the Cypress binary that runs your tests. The
+`cypress` npm package installed in your project has its own version, which is
+usually the same. When the two differ, such as when
+[`CYPRESS_RUN_BINARY`](/app/references/advanced-installation#Run-binary) points
+to another binary, `Cypress.version` reports the binary's version. The
+[`cypress version`](/app/references/command-line#cypress-version) command prints
+both.
+
+## History
+
+| Version                                  | Changes                 |
+| ---------------------------------------- | ----------------------- |
+| [1.1.3](/app/references/changelog#1-1-3) | Added `Cypress.version` |
 
 ## See also
 
-To find the version of the Electron component, or the bundled Node version, use
-the Cypress CLI command
-[cypress version](/app/references/command-line#cypress-version).
+- [`Cypress.arch`](/api/cypress-api/arch)
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
