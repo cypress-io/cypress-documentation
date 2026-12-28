@@ -16,9 +16,8 @@ element groups them. With a filter, `.nextUntil()` yields only the siblings that
 match it. When no sibling matches the stopping point, `.nextUntil()` yields
 every following sibling.
 
-To get only the next sibling, use
-[`.next()`](/api/commands/next). To get every following sibling, use
-[`.nextAll()`](/api/commands/nextall).
+To get only the next sibling, use [`.next()`](/api/commands/next). To get every
+following sibling, use [`.nextAll()`](/api/commands/nextall).
 
 ## Syntax
 
@@ -161,8 +160,8 @@ cy.contains('dt', 'Shipping')
 
 #### Type into a field in one section of a form
 
-When form sections sit under plain headings with no wrapper element,
-`.nextUntil()` scopes the query to one section.
+Here every label sits directly in the form, so `.nextUntil('h2')` limits
+`.find()` to the fields under the "Address" heading.
 
 ```html title="index.html"
 <form>
