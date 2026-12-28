@@ -108,6 +108,50 @@ cy.get('select').select('New York').should('have.value', '1')
 cy.get('select').select('San&nbsp;Francisco').should('have.value', '2')
 ```
 
+#### Select an option by part of its text
+
+`.select()` matches the whole text of an `<option>`, so `'United States'`
+doesn't select "United States of America". To select by part of the text, find
+the option with [`cy.contains()`](/api/commands/contains), read its `value`,
+and pass that to `.select()`.
+
+```html title="index.html"
+<select id="country">
+  <option value="CA">Canada</option>
+  <option value="US">United States of America</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('#country option', 'United States')
+  .invoke('prop', 'value')
+  .then((value) => {
+    cy.get('#country').select(value)
+  })
+cy.get('#country').should('have.value', 'US')
+```
+
+#### Select an option whose text repeats in another `<optgroup>`
+
+When two options in a single-select share the same text, selecting by that
+text errors because it matches more than one `<option>`. Select by `value`
+instead.
+
+```html title="index.html"
+<select id="team">
+  <optgroup label="Frontend">
+    <option value="frontend-lead">Lead</option>
+  </optgroup>
+  <optgroup label="Backend">
+    <option value="backend-lead">Lead</option>
+  </optgroup>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#team').select('backend-lead').should('have.value', 'backend-lead')
+```
+
 ### Value
 
 #### Select the `option` with the value "456"
@@ -286,6 +330,103 @@ cy.get('select')
   .should('deep.equal', ['456', '458'])
 ```
 
+### Forms
+
+#### Find a select by its label
+
+Finding a `<select>` by the label a user reads keeps the test working when ids
+and classes change.
+
+```html title="index.html"
+<label>
+  Size
+  <select>
+    <option value="small">Small</option>
+    <option value="large">Large</option>
+  </select>
+</label>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('label', 'Size')
+  .find('select')
+  .select('Large')
+  .should('have.value', 'large')
+```
+
+#### Check the value a form submits
+
+Select an option, submit the form the way a user does, and assert on the
+request the app sends.
+
+```html title="index.html"
+<form id="order">
+  <select id="size" name="size">
+    <option value="">Choose a size</option>
+    <option value="small">Small</option>
+    <option value="large">Large</option>
+  </select>
+  <button type="submit">Place order</button>
+</form>
+
+<script>
+  document.querySelector('#order').addEventListener('submit', (e) => {
+    e.preventDefault()
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ size: e.target.size.value }),
+    })
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('POST', '/api/orders').as('createOrder')
+cy.get('#size').select('Large')
+cy.contains('button', 'Place order').click()
+cy.wait('@createOrder')
+  .its('request.body')
+  .should('deep.equal', { size: 'large' })
+```
+
+#### Select an option from fixture data
+
+Keep test data in a [fixture](/api/commands/fixture) and pass its values to
+`.select()`, so one file holds the data for every test that fills the form.
+This example uses the form from the previous example.
+
+```json title="cypress/fixtures/order.json"
+{ "size": "large" }
+```
+
+```javascript title="spec.cy.js"
+cy.fixture('order.json').then((order) => {
+  cy.get('#size').select(order.size).should('have.value', order.size)
+})
+```
+
+#### Reset a select to its placeholder option
+
+An empty string is a valid `value`, so `.select('')` selects a placeholder
+option such as `<option value="">`. Use it to test how a form handles a
+required field left empty.
+
+```html title="index.html"
+<form>
+  <select id="size" required>
+    <option value="">Choose a size</option>
+    <option value="small">Small</option>
+    <option value="large">Large</option>
+  </select>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#size').select('Small')
+cy.get('#size').select('').should('have.value', '').and('match', ':invalid')
+```
+
 ### Options loaded from an API
 
 #### Wait for an API response, then select an option
@@ -320,6 +461,31 @@ cy.intercept('GET', '/api/states*').as('getStates')
 cy.get('#country').select('United States')
 cy.wait('@getStates')
 cy.get('#state').select('Ohio').should('have.value', 'OH')
+```
+
+### Loading overlays
+
+#### Wait for a loading overlay before selecting
+
+`.select()` waits while another element covers the `<select>`, up to its
+`timeout`, then fails with an error that the `<select>` is covered by another
+element. When an overlay can stay up longer than that, wait for the overlay to
+go away with its own `timeout`. Passing `{ force: true }` instead would select
+an option a user can't reach yet.
+
+```html title="index.html"
+<div id="loading" style="position: fixed; inset: 0; background: white">
+  Loading…
+</div>
+<select id="size">
+  <option value="small">Small</option>
+  <option value="large">Large</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#loading', { timeout: 10000 }).should('not.exist')
+cy.get('#size').select('Large').should('have.value', 'large')
 ```
 
 ### Force select
@@ -429,6 +595,29 @@ cy.get('select').select('456')
 cy.get('select').find('option:selected').should('have.text', 'apples')
 ```
 
+### Option list
+
+#### Check the options a `<select>` offers
+
+Assert on the number of options, then on their text, to check a list that
+comes from configuration or permissions.
+
+```html title="index.html"
+<select id="size">
+  <option value="">Choose a size</option>
+  <option value="small">Small</option>
+  <option value="large">Large</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#size option').should('have.length', 3)
+cy.get('#size option')
+  .invoke('toArray')
+  .invoke('map', (option) => option.textContent)
+  .should('deep.equal', ['Choose a size', 'Small', 'Large'])
+```
+
 ### App behavior after a selection
 
 #### Check that the app responds to a new selection
@@ -456,6 +645,45 @@ page those events update.
 ```javascript title="spec.cy.js"
 cy.get('#size').select('Large')
 cy.get('#price').should('have.text', '$12')
+```
+
+### Component tests
+
+#### Check the `onChange` callback a selection calls
+
+In a [component test](/app/core-concepts/testing-types#What-is-Component-Testing),
+pass a [stub](/api/commands/stub) as the callback and assert on how it was
+called. Selecting the option that is already selected doesn't fire `change`,
+so the second test expects one call.
+
+```jsx title="SizePicker.jsx"
+export function SizePicker({ onChange }) {
+  return (
+    <select defaultValue="small" onChange={(e) => onChange(e.target.value)}>
+      <option value="small">Small</option>
+      <option value="large">Large</option>
+    </select>
+  )
+}
+```
+
+```jsx title="SizePicker.cy.jsx"
+import { SizePicker } from './SizePicker'
+
+describe('<SizePicker />', () => {
+  it('calls onChange with the selected value', () => {
+    cy.mount(<SizePicker onChange={cy.stub().as('onChange')} />)
+    cy.get('select').select('Large')
+    cy.get('@onChange').should('have.been.calledOnceWith', 'large')
+  })
+
+  it('does not call onChange when the same option is selected again', () => {
+    cy.mount(<SizePicker onChange={cy.stub().as('onChange')} />)
+    cy.get('select').select('Large')
+    cy.get('select').select('Large')
+    cy.get('@onChange').should('have.been.calledOnce')
+  })
+})
 ```
 
 ## Notes
