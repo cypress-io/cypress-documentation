@@ -59,7 +59,7 @@ Pass in an options object to change the default behavior of `.submit()`.
 - It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
   to chain further commands that rely on the subject after `.submit()`.
 
-## Example
+## Examples
 
 ### No Args
 
@@ -96,19 +96,51 @@ If you want the other guarantees of waiting for an element to become actionable,
 you should use a different command like [`.click()`](/api/commands/click) or
 [`.type()`](/api/commands/type).
 
-### Submit fails if there are form validation errors
+### Submit fires the form's submit event
 
-If the form being submitted includes inputs with
-[client-side validation](https://developer.mozilla.org/en-US/docs/Learn/Forms/Form_validation)
-and that validation fails, `.submit()` fails and lists the validation
-failures.
+`.submit()` dispatches a `submit` event on the form, which bubbles, so your
+application's submit handlers run. When a handler cancels the event with
+`event.preventDefault()`, `.submit()` leaves the form unsubmitted. Otherwise,
+`.submit()` submits the form.
+
+### Submit skips client-side form validation
+
+`.submit()` submits the form with the form's native
+[`submit()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit)
+method, which skips
+[client-side validation](https://developer.mozilla.org/en-US/docs/Learn/Forms/Form_validation).
+A form with invalid inputs, such as an empty `required` field, still submits.
+
+```html title="index.html"
+<form id="signup">
+  <input type="email" name="email" required />
+  <button type="submit">Sign up</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#signup').submit() // submits even though the required email is empty
+```
+
+To test validation, submit the form the way a user does. Clicking the submit
+button runs the browser's validation, which blocks the submit while the email
+is empty:
+
+```javascript title="spec.cy.js"
+cy.get('#signup').find('button').click()
+cy.get('#signup input[name="email"]')
+  .invoke('prop', 'validity')
+  .its('valueMissing')
+  .should('be.true')
+```
 
 ## Rules
 
 <HeaderRequirements />
 
 - `.submit()` must be chained off a command that yields DOM element(s).
-- `.submit()` requires the element to be a `form`.
+- `.submit()` requires the subject to be a single `<form>`, and fails when the
+  subject is another element or contains more than one form.
 
 <HeaderAssertions />
 
