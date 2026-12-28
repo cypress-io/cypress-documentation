@@ -58,11 +58,12 @@ values and text selects only the options matched by `value` or index.
 
 Pass in an options object to change the default behavior of `.select()`.
 
-| Option    | Default                                                           | Description                                                                         |
-| --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `force`   | `false`                                                           | Forces the action, disables [waiting for actionability](#Assertions)                |
-| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
-| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.select()` to resolve before [timing out](#Timeouts)              |
+| Option     | Default                                                           | Description                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`    | `false`                                                           | Forces the action, disables [waiting for actionability](#Assertions)                                                                        |
+| `interval` | `16`                                                              | Time, in milliseconds, to wait between retries while `.select()` looks for a matching `<option>` and waits for [actionability](#Assertions) |
+| `log`      | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                         |
+| `timeout`  | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `.select()` to resolve before [timing out](#Timeouts)                                                                      |
 
 <HeaderYields />
 
