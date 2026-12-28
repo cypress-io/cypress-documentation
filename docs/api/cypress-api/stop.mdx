@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.stop()'
-description: Stop Cypress on failure or any other conditions
+description: 'Cypress.stop() skips the remaining tests in the running spec file, such as after a test fails or a condition the tests need is not met.'
 sidebar_label: stop
 ---
 
@@ -8,7 +8,7 @@ sidebar_label: stop
 
 # Cypress.stop
 
-Stop the Cypress App on the current machine while tests are running. `Cypress.stop` can be useful for stopping test execution upon failures or other predefined conditions.
+`Cypress.stop()` stops the spec file that is running and skips its remaining tests. Call `Cypress.stop()` from a test or hook to stop after a failure, or when a condition the tests need is not met.
 
 :::tip
 

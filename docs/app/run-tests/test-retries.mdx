@@ -1,6 +1,6 @@
 ---
 title: 'Test retries in Cypress'
-description: Learn how to configure test retries in Cypress to help detect test flakiness and continuous integration (CI) build failures.
+description: Configure test retries in Cypress to rerun failed tests, keep intermittent failures from failing your CI build, and detect flaky tests.
 sidebar_label: Test retries
 sidebar_position: 60
 slug: /app/guides/test-retries
@@ -10,21 +10,20 @@ slug: /app/guides/test-retries
 
 # Test Retries
 
-Cypress excels at testing complex systems. However, there are
-still behaviors that are hard to verify and make tests flaky (i.e., unreliable)
-and fail due to unpredictable conditions. Some common race
-conditions that could result in unreliable tests include:
+Test retries rerun a failed test before Cypress marks it as failed, so an
+intermittent failure doesn't fail your whole CI build. Cypress Cloud
+[flags a test as flaky](/cloud/features/flaky-test-management#Flake-Detection)
+when it fails and then passes on a retry, so the cause stays visible for you to
+fix.
+
+Intermittent failures often come from conditions that are hard to control in a
+test, such as:
 
 - Animations
 - API calls
 - Test server / database availability
 - Resource dependencies availability
 - Network issues
-
-With test retries, Cypress is able to retry failed tests to help [detect test
-flakiness](/cloud/features/flaky-test-management#Flake-Detection) and continuous integration (CI) build failures. Retrying failed tests
-saves your team valuable time and resources so you can focus on what matters most
-to you.
 
 ## How It Works
 
