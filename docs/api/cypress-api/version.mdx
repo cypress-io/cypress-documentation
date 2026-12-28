@@ -45,9 +45,9 @@ Install semver in your project:
 #### Skip a test on older Cypress versions
 
 Call `this.skip()` when the running version is below a minimum. The test shows
-as pending in the results, so the report still lists it. Mocha binds `this` only
-in a `function () {}` callback, so write the test with one rather than an arrow
-function. We recommend skipping over leaving a test out.
+as pending in the results, so unlike a test you leave out, the report still lists
+it. Mocha binds `this` only in a `function () {}` callback, so write the test
+with one rather than an arrow function.
 
 ```javascript
 const semver = require('semver')
@@ -111,8 +111,8 @@ console.log(`Running on Cypress ${config.version}`)
 :::
 
 The details passed to the [`before:run`](/api/node-events/before-run-api) event
-and the [Module API results](/app/references/module-api#Results) also include
-the version, in a `cypressVersion` property.
+and the [Module API results](/app/references/module-api#Results) of a completed
+run also include the version, in a `cypressVersion` property.
 
 ## Notes
 
