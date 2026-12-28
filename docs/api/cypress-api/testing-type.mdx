@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.testingType'
-description: Get the current testing type in Cypress.
+description: Cypress.testingType returns the testing type Cypress is running, e2e or component.
 sidebar_label: testingType
 ---
 
@@ -9,14 +9,16 @@ sidebar_label: testingType
 # Cypress.testingType
 
 `Cypress.testingType` returns the testing type Cypress is running: `e2e` for
-[E2E Testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
+[end-to-end testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
 `component` for
-[Component Testing](/app/core-concepts/testing-types#What-is-Component-Testing).
-Cypress sets the value from how you launched it: the testing type you select in
-the Cypress Launchpad, or the `--e2e` or `--component` flag passed to
+[component testing](/app/core-concepts/testing-types#What-is-Component-Testing).
+Cypress sets the value from how you launch Cypress: the testing type you select
+in the Cypress Launchpad, the `--e2e` or `--component` flag passed to
 [`cypress open`](/app/references/command-line#cypress-open) or
-[`cypress run`](/app/references/command-line#cypress-run). Without a flag,
-`cypress run` runs end-to-end tests, so `Cypress.testingType` returns `e2e`.
+[`cypress run`](/app/references/command-line#cypress-run), or the `testingType`
+option of the [Module API](/app/references/module-api). Without a flag or
+option, `cypress run` and `cypress.run()` run end-to-end tests, so
+`Cypress.testingType` returns `e2e`.
 
 ## Syntax
 
@@ -27,6 +29,8 @@ Cypress.testingType // returns 'e2e' or 'component'
 ## Examples
 
 ### Assert on the current testing type
+
+In a component spec, assert that Cypress is running component tests.
 
 ```javascript
 it('is running component testing mode', () => {
@@ -57,8 +61,9 @@ beforeEach(() => {
 By default, a spec file runs in only one testing type, since component runs skip
 the files that match the end-to-end `specPattern`. A suite reaches both testing
 types when an end-to-end spec and a component spec import the same shared test
-file. To run a shared suite in only one testing type, pick `describe` or `describe.skip` from `Cypress.testingType`.
-Cypress reports the skipped tests as pending.
+file. To run a shared suite in only one testing type, pick `describe` or
+`describe.skip` from `Cypress.testingType`. Cypress reports the skipped tests as
+pending.
 
 ```javascript
 const describeE2E = Cypress.testingType === 'e2e' ? describe : describe.skip
@@ -70,8 +75,9 @@ describeE2E('checkout flow', () => {
 })
 ```
 
-To skip a single test, call `this.skip()` inside it. The callback's `this` is the
-Mocha test context, so write the callback as a `function`, not an arrow function.
+To skip a single test, call `this.skip()` inside it. The callback's `this` is
+the Mocha test context, so write the callback as a `function`, not an arrow
+function.
 
 ```javascript
 it('completes a purchase', function () {
@@ -86,9 +92,10 @@ it('completes a purchase', function () {
 ### Share custom commands across both testing types
 
 A custom command defined in `cypress/support/commands.js` also runs in both
-testing types, so the command branches on `Cypress.testingType`. Here, `cy.signIn()` signs in through the app's API in
-end-to-end tests and stores the user in `localStorage` for the component to read
-in component tests.
+testing types, so the command branches on `Cypress.testingType`. The
+`cy.signIn()` command below signs in through the app's API in end-to-end tests
+and stores the user in `localStorage` for the component to read in component
+tests.
 
 ```javascript title="cypress/support/commands.js"
 Cypress.Commands.add('signIn', (name) => {
@@ -102,12 +109,11 @@ Cypress.Commands.add('signIn', (name) => {
 
 ### Register Node events for one testing type
 
-`Cypress.testingType` exists only in the browser. In
-[`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin), read the testing
-type from
-[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins)
-instead. Here, one `setupNodeEvents` function serves both testing types and
-registers the `db:seed` task only for end-to-end tests.
+[`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin) runs in Node, so
+read the testing type there from
+[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins).
+The `setupNodeEvents` function below serves both testing types and registers the
+`db:seed` task only for end-to-end tests.
 
 :::cypress-config-example
 
@@ -166,7 +172,7 @@ it('loads the user fixture for the current testing type', () => {
 
 ## Notes
 
-### Read the testing type from `Cypress.testingType`
+### `Cypress.config()` leaves out `testingType`
 
 In spec and support files, read the testing type from `Cypress.testingType`.
 [`Cypress.config()`](/api/cypress-api/config) leaves `testingType` out of the
