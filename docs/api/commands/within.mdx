@@ -108,7 +108,7 @@ cy.get('#wrap-inside-within')
 
 #### Get inputs within a form and submit the form
 
-```html
+```html title="index.html"
 <form>
   <input name="email" type="email" />
   <input name="subject" />
@@ -116,16 +116,66 @@ cy.get('#wrap-inside-within')
 </form>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('form').within(($form) => {
   // you have access to the found form via
   // the jQuery object $form if you need it
 
   // cy.get() will only search for elements within form,
   // not within the entire document
-  cy.get('input[name="email"]').type('john.doe@email.com')
+  cy.get('input[name="email"]').type('jane@cypress.io')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
+})
+```
+
+### Tables
+
+#### Find row with specific cell and confirm other cells in the row
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>My first client</td>
+    <td>My first project</td>
+    <td>0</td>
+    <td>Active</td>
+    <td><button>Edit</button></td>
+  </tr>
+</table>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('tr', 'My first client').within(() => {
+  // all searches are automatically rooted to the found tr element
+  cy.get('td').eq(1).contains('My first project')
+  cy.get('td').eq(2).contains('0')
+  cy.get('td').eq(3).contains('Active')
+  cy.get('td').eq(4).contains('button', 'Edit').click()
+})
+```
+
+### Accessible queries
+
+#### Click a link inside the site navigation
+
+[`cy.getByRole()`](/api/commands/getbyrole) respects the `.within()` scope, so
+scoping to a landmark such as the navigation picks the link there rather than a
+link with the same name elsewhere on the page.
+
+```html title="index.html"
+<nav>
+  <a href="#docs">Docs</a>
+  <a href="#pricing">Pricing</a>
+</nav>
+<footer>
+  <a href="#footer-docs">Docs</a>
+</footer>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('navigation').within(() => {
+  cy.getByRole('link', { name: 'Docs' }).click()
 })
 ```
 
@@ -159,34 +209,6 @@ cy.get('.checkout').within(() => {
 })
 ```
 
-### Tables
-
-#### Find row with specific cell and confirm other cells in the row
-
-```html
-<table>
-  <tr>
-    <td>My first client</td>
-    <td>My first project</td>
-    <td>0</td>
-    <td>Active</td>
-    <td><button>Edit</button></td>
-  </tr>
-</table>
-```
-
-```javascript
-cy.contains('My first client')
-  .parent('tr')
-  .within(() => {
-    // all searches are automatically rooted to the found tr element
-    cy.get('td').eq(1).contains('My first project')
-    cy.get('td').eq(2).contains('0')
-    cy.get('td').eq(3).contains('Active')
-    cy.get('td').eq(4).contains('button', 'Edit').click()
-  })
-```
-
 ### Modals
 
 #### Click a button inside a modal dialog
@@ -208,6 +230,32 @@ test clicks the one in the dialog.
 cy.get('dialog[open]').within(() => {
   cy.get('input[name="project-name"]').type('Checkout tests')
   cy.contains('button', 'Save').click()
+})
+```
+
+### Aliases
+
+#### Scope to an aliased element
+
+Alias an element with [`.as()`](/api/commands/as) to scope to it again later in
+the test without repeating its selector.
+
+```html title="index.html"
+<div class="profile-card">
+  <p class="name">Jane Lane</p>
+  <button>Edit</button>
+</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.profile-card').as('profileCard')
+
+cy.get('@profileCard').within(() => {
+  cy.get('.name').should('have.text', 'Jane Lane')
+})
+
+cy.get('@profileCard').within(() => {
+  cy.contains('button', 'Edit').click()
 })
 ```
 
@@ -238,32 +286,6 @@ cy.get('.todo').each(($todo) => {
 })
 ```
 
-### Aliases
-
-#### Scope to an aliased element
-
-Alias an element with [`.as()`](/api/commands/as) to scope to it again later in
-the test without repeating its selector.
-
-```html title="index.html"
-<div class="profile-card">
-  <p class="name">Jane Lane</p>
-  <button>Edit</button>
-</div>
-```
-
-```javascript title="spec.cy.js"
-cy.get('.profile-card').as('profileCard')
-
-cy.get('@profileCard').within(() => {
-  cy.get('.name').should('have.text', 'Jane Lane')
-})
-
-cy.get('@profileCard').within(() => {
-  cy.contains('button', 'Edit').click()
-})
-```
-
 ### Options
 
 #### Hide `.within()` from the Command Log
@@ -286,9 +308,9 @@ Inside a `.within()` block, `cy.root()` yields the scoped element (here, the
 traverses _up_ from that element to a shared ancestor outside the scope, from
 which you can query elements that live outside the `.within()` context.
 
-```html
+```html title="index.html"
 <section class="example">
-  {/* note the input field outside the form */}
+  <!-- note the input field outside the form -->
   <input id="name" type="text" />
   <form>
     <input name="email" type="email" />
@@ -298,13 +320,13 @@ which you can query elements that live outside the `.within()` context.
 </section>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('form').within(($form) => {
   // temporarily escape the .within context: cy.root() is the <form>, and
   // .closest('.example') walks up to the ancestor outside it
   cy.root().closest('.example').find('#name').type('Joe')
   // continue using the .within context
-  cy.get('input[name="email"]').type('john.doe@email.com')
+  cy.get('input[name="email"]').type('jane@cypress.io')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
 })
@@ -439,14 +461,14 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/within/go-within-other-dom-elements.png"
-  alt="Command Log within"
+  alt="Command Log showing get .query-form, then a within group with get input:first nested inside it"
 />
 
 Click `within` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/within/within-shows-its-yield-in-console-log.png"
-  alt="Console Log within"
+  alt="DevTools console showing the within command and the form element it yielded"
 />
 
 ## History
