@@ -28,6 +28,25 @@ hook is running.
 Cypress.currentRetry
 ```
 
+### Usage
+
+<Icon name="check-circle" color="green" /> **Correct Usage**
+
+```javascript
+it('checks out', () => {
+  cy.log(`Retry ${Cypress.currentRetry}`)
+})
+```
+
+<Icon name="times-circle" color="red" /> **Incorrect Usage**
+
+```javascript
+// Read when the spec file loads, before any test or hook runs
+const retry = Cypress.currentRetry
+
+describe('checkout', () => {})
+```
+
 ## Examples
 
 ### Get current test retry
@@ -53,6 +72,70 @@ describe('checkout', { retries: 2 }, () => {
 })
 ```
 
+### Detect the last attempt in an afterEach hook
+
+A test that fails and still has retries left runs again. Compare
+`Cypress.currentRetry` with `this.currentTest.retries()`, the number of retries
+the test allows, to act only once the final attempt fails. Here,
+`reportFailure` is a [`cy.task()`](/api/commands/task) you define in
+`setupNodeEvents`.
+
+```javascript
+afterEach(function () {
+  const isLastAttempt = Cypress.currentRetry >= this.currentTest.retries()
+
+  if (this.currentTest.state === 'failed' && isLastAttempt) {
+    cy.task('reportFailure', this.currentTest.title)
+  }
+})
+```
+
+To stop the spec on a final failure instead, see
+[`Cypress.stop()`](/api/cypress-api/stop).
+
+### Reset backend state before a retry
+
+A failed attempt can leave data behind that makes the next attempt fail for a
+different reason. Reset it with [`cy.request()`](/api/commands/request) when
+the test is on a retry, and skip the reset on the first attempt.
+
+```javascript
+beforeEach(() => {
+  if (Cypress.currentRetry > 0) {
+    cy.request('POST', '/api/test/reset')
+  }
+})
+```
+
+### Make created data unique per attempt
+
+A record that a failed attempt already created can block the retry with an
+"already exists" error. Add the retry count to the data the test creates, so
+each attempt uses its own name.
+
+```javascript
+it('creates a project', () => {
+  cy.visit('/projects/new')
+  cy.get('[data-cy="project-name"]').type(`Launch plan ${Cypress.currentRetry}`)
+  cy.get('[data-cy="create-project"]').click()
+})
+```
+
+### Fail the first attempt to check your retry setup
+
+Fail a test on purpose the first time it runs to confirm that retries are on
+and to see how a retried test appears in the Command Log, in screenshots, and
+in [Cypress Cloud](/cloud/features/test-replay). Remove the check once you've
+confirmed it.
+
+```javascript
+it('passes on the second attempt', { retries: 1 }, () => {
+  if (Cypress.currentRetry === 0) {
+    throw new Error('Failing the first attempt on purpose')
+  }
+})
+```
+
 ## Notes
 
 ### Retry count in each hook type
@@ -73,4 +156,5 @@ The value of `Cypress.currentRetry` depends on where you read it:
 ## See also
 
 - [`Cypress.currentTest`](/api/cypress-api/currenttest)
+- [`Cypress.stop()`](/api/cypress-api/stop)
 - [Test retries](/app/guides/test-retries)
