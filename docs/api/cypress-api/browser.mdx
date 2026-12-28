@@ -98,9 +98,9 @@ prints a line like `Running in Chrome 143.0.7499.40 (headless)`.
 #### Run a test only in some browsers
 
 To skip a whole test or suite in some browsers, pass a `browser` option in its
-[test configuration](/app/core-concepts/writing-and-organizing-tests#Test-Configuration) instead
-of wrapping the test body in an `if` block. Cypress marks the test as skipped,
-so the run reports it as skipped, rather than passing a test whose assertions never ran.
+[test configuration](/app/core-concepts/writing-and-organizing-tests#Test-Configuration)
+instead of wrapping the test body in an `if` block. Cypress then reports the
+test as skipped, rather than passing a test whose assertions never ran.
 
 ```javascript
 it('has access to clipboard', { browser: { family: 'chromium' } }, () => {
@@ -158,11 +158,11 @@ it('uses the newer behavior in recent Chromium versions', () => {
 #### Take screenshots only in headless runs
 
 A headed run is usually a local debugging session, where screenshots add files
-you don't need. Overwrite [`cy.screenshot()`](/api/commands/screenshot) so your
-own `cy.screenshot()` calls capture only when the browser runs headless, such as
-in CI. The overwrite leaves automatic screenshots on test failure unchanged;
-the [`screenshotOnRunFailure`](/app/references/configuration#Screenshots)
-option controls those.
+you don't need. Overwrite [`cy.screenshot()`](/api/commands/screenshot) so the
+calls in your specs capture only when the browser runs headless, such as in CI.
+The overwrite leaves automatic screenshots on test failure unchanged; the
+[`screenshotOnRunFailure`](/app/references/configuration#Screenshots) option
+controls those.
 
 ```javascript title="cypress/support/commands.js"
 Cypress.Commands.overwrite(
