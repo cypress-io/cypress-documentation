@@ -91,6 +91,18 @@ cy.wait(['@getUsers', '@getActivities', '@getComments']).spread(
 )
 ```
 
+#### Assert on several intercepted requests at once
+
+```javascript
+cy.intercept('GET', '/users/*').as('getUsers')
+cy.intercept('GET', '/activities/*').as('getActivities')
+cy.visit('/dashboard')
+cy.wait(['@getUsers', '@getActivities']).spread((getUsers, getActivities) => {
+  expect(getUsers.response.statusCode).to.eq(200)
+  expect(getActivities.response.body).to.have.length(3)
+})
+```
+
 ### Cookies
 
 #### Expand the array of cookies
@@ -98,6 +110,109 @@ cy.wait(['@getUsers', '@getActivities', '@getComments']).spread(
 ```javascript
 cy.getCookies().spread((cookie1, cookie2, cookie3) => {
   // each cookie is now an individual argument
+})
+```
+
+### DOM elements
+
+#### Expand a list of elements into individual elements
+
+`.spread()` accepts any array-like subject, including the jQuery collection that
+[`cy.get()`](/api/commands/get) yields. Each argument is a raw DOM element, not
+a jQuery object.
+
+```html title="index.html"
+<ul class="steps">
+  <li>Plan</li>
+  <li>Build</li>
+  <li>Ship</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.steps li').spread((first, second, third) => {
+  expect(first).to.have.text('Plan')
+  expect(second).to.have.text('Build')
+  expect(third).to.have.text('Ship')
+})
+```
+
+`.spread()` does not retry its callback, so these assertions run once against
+the elements as they were when `cy.get()` resolved. For a list that renders
+asynchronously, assert with queries instead, such as
+`cy.get('.steps li').first().should('have.text', 'Plan')`, which retry until
+the list is ready.
+
+### Fixtures
+
+#### Expand an array loaded from a fixture
+
+```json title="cypress/fixtures/users.json"
+[
+  { "name": "Ada", "role": "admin" },
+  { "name": "Grace", "role": "guest" }
+]
+```
+
+```javascript title="spec.cy.js"
+cy.fixture('users.json').spread((admin, guest) => {
+  expect(admin.role).to.eq('admin')
+  expect(guest.role).to.eq('guest')
+})
+```
+
+### Change the subject
+
+#### Return a value to yield a new subject
+
+The callback's return value becomes the subject for the next command.
+
+```javascript
+cy.wrap([2, 3])
+  .spread((width, height) => width * height)
+  .should('eq', 6)
+```
+
+### Options
+
+#### Wait longer for a returned Promise
+
+When the callback returns a Promise, `.spread()` waits for it to resolve, up to
+the `timeout` you pass.
+
+```javascript
+cy.wrap([1, 2])
+  .spread({ timeout: 10000 }, (first, second) => {
+    return new Cypress.Promise((resolve) => {
+      setTimeout(() => resolve(first + second), 6000)
+    })
+  })
+  .should('eq', 3)
+```
+
+## Notes
+
+### Compare `.spread()` with destructuring in `.then()`
+
+[`.then()`](/api/commands/then) with a destructured array parameter receives
+the same values as `.spread()`:
+
+```javascript
+cy.getCookies().spread((first, second) => {})
+cy.getCookies().then(([first, second]) => {})
+```
+
+Keep these differences in mind when choosing between them:
+
+- `.spread()` checks that the subject is array-like and fails with a Cypress
+  error that links to this page when it isn't.
+- In TypeScript, `.spread()` types every callback parameter as `any`, while
+  destructuring in `.then()` keeps the subject's element type. Annotate the
+  `.spread()` parameters to keep type checking:
+
+```ts
+cy.getCookies().spread((first: Cypress.Cookie, second: Cypress.Cookie) => {
+  expect(first.name).to.be.a('string')
 })
 ```
 
