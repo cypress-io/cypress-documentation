@@ -252,6 +252,42 @@ cy.get('.ag-header-cell')
   .type('hello')
 ```
 
+### Shadow DOM
+
+Inside `.within()`, queries such as [`cy.get()`](/api/commands/get) search the
+`.within()` subject. When the subject is a shadow root, such as one yielded by
+[`.shadow()`](/api/commands/shadow), or an element inside a shadow root, the
+queries search that shadow tree without the `includeShadowDom` option. To reach
+a shadow root below the subject, such as from a light DOM ancestor of the
+shadow host, pass `includeShadowDom: true` to the query.
+
+```html title="index.html"
+<div id="card-container">
+  <user-card></user-card>
+</div>
+<script>
+  const root = document
+    .querySelector('user-card')
+    .attachShadow({ mode: 'open' })
+  root.innerHTML = '<p class="name">Jane Lane</p><button>Follow</button>'
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('user-card')
+  .shadow()
+  .within(() => {
+    // searches the shadow root, no includeShadowDom needed
+    cy.get('.name').should('have.text', 'Jane Lane')
+    cy.contains('button', 'Follow').click()
+  })
+
+cy.get('#card-container').within(() => {
+  // the shadow root is below the subject, so includeShadowDom is needed
+  cy.get('.name', { includeShadowDom: true }).should('have.text', 'Jane Lane')
+})
+```
+
 ## Rules
 
 <HeaderRequirements />
@@ -297,7 +333,6 @@ Click `within` in the Command Log to print these details to the console:
 | Version                                    | Changes                                                                          |
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | [12.0.0](/app/references/changelog#12-0-0) | `.within()` now throws an error when given more than one element as the subject. |
-| [5.4.0](/app/references/changelog#5-4-0)   | fixed the yielded value to always be the parent element                          |
 | [0.11.0](/app/references/changelog#0-11-0) | Added option `log`                                                               |
 | [< 0.3.3](/app/references/changelog#0-3-3) | `.within()` command added                                                        |
 
