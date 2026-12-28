@@ -346,35 +346,21 @@ Billing & Usage page within [Cypress Cloud](https://on.cypress.io/cloud).
 
 ### Can I access the current attempt counter from the test?
 
-Yes, although ordinarily you would not have to, since this is a low-level
-detail. But if you want to use the current attempt number, you can use
-[`Cypress.currentRetry`](/api/cypress-api/currentretry). If you want to
-determine the total allowed attempts you can do the following:
+Yes. [`Cypress.currentRetry`](/api/cypress-api/currentretry) holds the current
+retry count, and the test's `this.test.retries()` returns the number of retries
+allowed for that test. `this.test` is only available inside a `function ()`
+callback, not an arrow function.
 
 ```javascript
-it('does something differently on retry', { retries: 3 }, () => {
-  // Cypress.currentRetry returns the current test retry count
+it('does something differently on retry', { retries: 3 }, function () {
   const attempt = Cypress.currentRetry
-  // cy.state('runnable') returns the current test object
-  // we can grab the total allowed attempts from its properties
-  const retries = cy.state('runnable')._retries
-  // use the "attempt" and "retries" values somehow
+  const retries = this.test.retries()
+
+  cy.log(`Attempt ${attempt + 1} of ${retries + 1}`)
 })
 ```
 
-The above `attempt` variable has values 0 through 3 (the first default
-test execution plus three allowed retries). The `retries` constant in this case
-is always 3.
-
-**Tip:** Cypress [bundles Lodash](/api/utilities/_) library. Use its helper
-methods to safely access a property of an object. Let's make sure the function
-supports different Cypress versions by falling back to the default values.
-
-```javascript
-it('does something differently on retry', { retries: 3 }, () => {
-  // _.get: if the object or property is missing use the provided default value
-  const attempt = Cypress.currentRetry
-  const retries = Cypress._.get(cy.state('runnable'), '_retries', 0)
-  // use the "attempt" and "retries" values somehow
-})
-```
+The `attempt` value goes from `0` to `3`: the first run plus three allowed
+retries. The `retries` value is `3` on every attempt. When `retries` is set with
+`runMode` and `openMode`, `this.test.retries()` returns the value for the mode
+Cypress is running in.
