@@ -8,12 +8,11 @@ sidebar_label: spread
 
 # spread
 
-Expand an array into multiple arguments.
-
-`.spread()` works like [`.then()`](/api/commands/then), but passes each item of
-an array-like subject to the callback as a separate argument. Use `.spread()`
-when a command yields several values you want to name, such as
-[`cy.wait()`](/api/commands/wait) with multiple aliases.
+Pass each item of an array or array-like subject to a callback as a separate
+argument. `.spread()` works like [`.then()`](/api/commands/then), which passes
+the whole subject as one argument. Use `.spread()` when a command yields
+several values you want to name, such as [`cy.wait()`](/api/commands/wait) with
+multiple aliases.
 
 ## Syntax
 
@@ -95,8 +94,11 @@ cy.wait(['@getUsers', '@getActivities']).spread((getUsers, getActivities) => {
 #### Expand the array of cookies
 
 ```javascript
-cy.getCookies().spread((cookie1, cookie2, cookie3) => {
+cy.setCookie('theme', 'dark')
+cy.setCookie('locale', 'en-US')
+cy.getCookies().spread((first, second) => {
   // each cookie is now an individual argument
+  expect([first.name, second.name]).to.have.members(['theme', 'locale'])
 })
 ```
 
@@ -104,9 +106,9 @@ cy.getCookies().spread((cookie1, cookie2, cookie3) => {
 
 #### Expand a list of elements into individual elements
 
-`.spread()` accepts any array-like subject, including the jQuery collection that
-[`cy.get()`](/api/commands/get) yields. Each argument is a raw DOM element, not
-a jQuery object.
+`.spread()` accepts an array or an array-like object, including the jQuery
+collection that [`cy.get()`](/api/commands/get) yields. Each argument is a raw
+DOM element, not a jQuery object.
 
 ```html title="index.html"
 <ul class="steps">
