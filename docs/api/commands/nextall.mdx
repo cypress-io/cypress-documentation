@@ -81,6 +81,46 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 cy.get('.second').nextAll()
 ```
 
+#### Read every value after a label cell
+
+In a table row that starts with a label, find the label cell by its text, then
+use `.nextAll()` to reach every value cell after it.
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>Quarterly revenue</td>
+    <td>$10k</td>
+    <td>$12k</td>
+    <td>$15k</td>
+  </tr>
+</table>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('td', 'Quarterly revenue').nextAll().should('have.length', 3)
+```
+
+#### Get the last following sibling, or one by its index
+
+Chain [`.last()`](/api/commands/last) or [`.eq()`](/api/commands/eq) after
+`.nextAll()` to narrow the result to one element. With the same HTML as the
+previous example:
+
+```javascript title="spec.cy.js"
+// yields <td>$15k</td>
+cy.contains('td', 'Quarterly revenue')
+  .nextAll()
+  .last()
+  .should('have.text', '$15k')
+
+// yields <td>$12k</td>
+cy.contains('td', 'Quarterly revenue')
+  .nextAll()
+  .eq(1)
+  .should('have.text', '$12k')
+```
+
 ### Selector
 
 #### Filter the following siblings of each li by `.selected`
@@ -104,7 +144,117 @@ Three of the `li` elements come before `.selected`, but `.nextAll()` yields
 `<li>pineapples</li>` once. See
 [Elements yielded once, in document order](#Elements-yielded-once-in-document-order).
 
+### Assertions
+
+#### Check the text of each following sibling in order
+
+Turn the yielded elements into an array of their text with
+[`.invoke()`](/api/commands/invoke), then compare it with the order you expect.
+The whole chain retries until the assertion passes.
+
+```html title="index.html"
+<ul>
+  <li class="active">Home</li>
+  <li>Docs</li>
+  <li>Blog</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.active')
+  .nextAll()
+  .invoke('toArray')
+  .invoke('map', (el) => el.textContent)
+  .should('deep.equal', ['Docs', 'Blog'])
+```
+
+#### Check that every following sibling matches a selector
+
+To check that every step after the current one is upcoming, look for any
+following sibling that doesn't match, and assert that none exists.
+
+```html title="index.html"
+<ol>
+  <li class="done">Cart</li>
+  <li class="current">Shipping</li>
+  <li class="upcoming">Payment</li>
+  <li class="upcoming">Review</li>
+</ol>
+```
+
+```javascript title="spec.cy.js"
+// passes only when every step after .current has .upcoming
+cy.get('.current').nextAll(':not(.upcoming)').should('not.exist')
+```
+
+An assertion such as `have.class` checks whether any element in the result
+matches, not every element. If the `Review` step had the class `done` instead,
+the assertion below would still pass, because `Payment` has the class
+`upcoming`.
+
+```javascript title="spec.cy.js"
+// passes as long as one step after .current has .upcoming
+cy.get('.current').nextAll().should('have.class', 'upcoming')
+```
+
+#### Wait for siblings that load after a request
+
+`.nextAll()` retries along with the assertion that follows it, so the test
+waits for the app to render the siblings after the response arrives.
+
+```html title="index.html"
+<ul id="menu">
+  <li class="active">Home</li>
+</ul>
+<button>Show more</button>
+<script>
+  document.querySelector('button').addEventListener('click', async () => {
+    const response = await fetch('/api/menu')
+    const items = await response.json()
+
+    for (const item of items) {
+      document
+        .querySelector('#menu')
+        .insertAdjacentHTML('beforeend', `<li>${item}</li>`)
+    }
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('GET', '/api/menu', { body: ['Docs', 'Blog', 'Support'] }).as(
+  'menu'
+)
+cy.contains('button', 'Show more').click()
+cy.wait('@menu')
+cy.get('.active').nextAll().should('have.length', 3)
+```
+
 ## Notes
+
+### Choose between `.nextAll()` and `.nextUntil()`
+
+`.nextAll()` keeps going to the last sibling, even past an element that starts
+a new group. [`.nextUntil()`](/api/commands/nextuntil) stops before the element
+you name. To get only the paragraphs under one heading, use `.nextUntil()`.
+
+```html title="index.html"
+<article>
+  <h2>Pricing</h2>
+  <p>Free</p>
+  <p>Team</p>
+  <h2>Support</h2>
+  <p>Email</p>
+</article>
+```
+
+```javascript title="spec.cy.js"
+// yields [<p>Free</p>, <p>Team</p>, <p>Email</p>]
+cy.contains('h2', 'Pricing').nextAll('p')
+
+// yields [<p>Free</p>, <p>Team</p>]
+cy.contains('h2', 'Pricing').nextUntil('h2')
+```
 
 ### Elements yielded once, in document order
 
