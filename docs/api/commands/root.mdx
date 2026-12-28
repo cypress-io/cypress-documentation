@@ -82,8 +82,8 @@ cy.get('form').within(() => {
 
 #### Assert on the `.within()` element with `cy.root()`
 
-`cy.root()` checks the state of the scoped element, such as a card or an
-accordion, without leaving the `.within()` callback.
+Chain assertions off `cy.root()` to check the scoped element, such as a card or
+an accordion, without leaving the `.within()` callback.
 
 ```javascript
 cy.get('.card').within(() => {
@@ -137,8 +137,8 @@ cy.get('.card').within(() => {
 ### `cy.root()` in component tests
 
 In a component test, `cy.root()` yields `<html>`, not the mounted component.
-`cy.mount()` renders the component inside the `[data-cy-root]` element, so call
-`cy.root()` inside a `.within()` callback on that element to yield the
+`cy.mount()` renders the component inside the default `[data-cy-root]` element,
+so call `cy.root()` inside a `.within()` callback on that element to yield the
 component's container.
 
 ```javascript
@@ -147,17 +147,6 @@ cy.root().should('match', 'html')
 
 cy.get('[data-cy-root]').within(() => {
   cy.root().should('match', '[data-cy-root]')
-})
-```
-
-### Type the `cy.root()` element in TypeScript
-
-`cy.root()` is typed as `<html>` by default, including inside a `.within()`
-callback. Pass the element type when you need its properties, such as a form's.
-
-```typescript
-cy.get('form').within(() => {
-  cy.root<HTMLFormElement>().invoke('prop', 'id').should('eq', 'contact')
 })
 ```
 
@@ -191,7 +180,7 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/root/find-root-element-and-assert.png"
-  alt="Command Log showing root yielding the html element, then root inside within yielding ul.query-ul, each followed by a passing assertion"
+  alt="Command Log showing root yielding html, then ul.query-ul inside within, each with a passing assertion"
 />
 
 Click `root` in the Command Log to print these details to the console:
