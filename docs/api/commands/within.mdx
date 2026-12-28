@@ -64,14 +64,14 @@ Pass in an options object to change the default behavior of `.within()`.
 
 Returning a different element from the `.within()` callback has no effect:
 
-```html
+```html title="index.html"
 <div id="within-yields">
   The parent div
   <div class="some-child">Child element</div>
 </div>
 ```
 
-```js
+```javascript title="spec.cy.js"
 cy.get('#within-yields')
   .within(() => {
     // we are trying to return something
@@ -85,14 +85,14 @@ cy.get('#within-yields')
 Similarly, changing the subject with the [cy.wrap](/api/commands/wrap) command
 inside the `.within()` callback has no effect:
 
-```html
+```html title="index.html"
 <div id="wrap-inside-within">
   The parent div
   <div class="some-child">Child element</div>
 </div>
 ```
 
-```js
+```javascript title="spec.cy.js"
 cy.get('#wrap-inside-within')
   .within(() => {
     // returning cy.wrap(...) has no effect on the yielded value
@@ -209,12 +209,12 @@ cy.get('.checkout').within(() => {
 })
 ```
 
-### Modals
+### Dialogs
 
-#### Click a button inside a modal dialog
+#### Click a button inside a dialog
 
 Scoping to a dialog keeps queries from matching elements behind it. Here, the
-page and the dialog both have a `"Save"` button, and `.within()` makes sure the
+page and the dialog both have a "Save" button, and `.within()` makes sure the
 test clicks the one in the dialog.
 
 ```html title="index.html"
@@ -270,9 +270,13 @@ wrap each element with [`cy.wrap()`](/api/commands/wrap):
 ```html title="index.html"
 <ul>
   <li class="todo">
-    <span class="title">Write tests</span><button>Done</button>
+    <span class="title">Write tests</span>
+    <button>Done</button>
   </li>
-  <li class="todo"><span class="title">Fix bugs</span><button>Done</button></li>
+  <li class="todo">
+    <span class="title">Fix bugs</span>
+    <button>Done</button>
+  </li>
 </ul>
 ```
 
