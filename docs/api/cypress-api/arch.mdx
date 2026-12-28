@@ -53,8 +53,8 @@ it('loads the build for the current architecture', () => {
 ### Skip a test on an unsupported architecture
 
 When a test needs a dependency that ships for only one architecture, skip the
-test on other architectures instead of letting it fail. `this.skip()` needs the test written
-as a `function () {}`, since an arrow function has no `this`.
+test on other architectures instead of letting it fail. `this.skip()` needs the
+test written as a `function () {}`, since an arrow function has no `this`.
 
 ```javascript
 it('exports the report as a PDF', function () {
