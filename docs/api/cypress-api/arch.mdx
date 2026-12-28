@@ -33,13 +33,57 @@ it('has expected CPU architecture', () => {
 
 ### Conditionals
 
+Branch on `Cypress.arch` when the expected result depends on the architecture,
+such as a build your server publishes separately for arm64 and x64. The test
+picks the fixture that matches the machine it runs on.
+
 ```javascript
-it('does something differently', () => {
-  if (Cypress.arch === 'x64') {
-    cy.task('something')
-  } else {
-    cy.task('something else')
+it('loads the build for the current architecture', () => {
+  const fixture =
+    Cypress.arch === 'arm64' ? 'build-arm64.json' : 'build-x64.json'
+
+  cy.fixture(fixture).then((build) => {
+    cy.request('/api/build').its('body.arch').should('eq', build.arch)
+  })
+})
+```
+
+### Skip a test on an unsupported architecture
+
+When a test needs a dependency that ships for only one architecture, skip the
+test elsewhere instead of letting it fail. `this.skip()` needs the test written
+as a `function () {}`, since an arrow function has no `this`.
+
+```javascript
+it('exports the report as a PDF', function () {
+  if (Cypress.arch !== 'x64') {
+    this.skip()
   }
+
+  // ...
+})
+```
+
+### Detect an Apple Silicon Mac with Cypress.platform
+
+`Cypress.arch` reports only the CPU architecture, so an Apple Silicon Mac and an
+arm64 Linux machine both report `'arm64'`. Combine it with
+[`Cypress.platform`](/api/cypress-api/platform) to tell them apart.
+
+```javascript
+const isAppleSilicon = Cypress.platform === 'darwin' && Cypress.arch === 'arm64'
+```
+
+### Log the CPU architecture for CI debugging
+
+When a CI matrix mixes x64 and arm64 runners, log the architecture at the start
+of each test. The Command Log, and
+[Test Replay](/cloud/features/test-replay) when you record to Cypress Cloud,
+then show which kind of machine ran a failing test.
+
+```javascript
+beforeEach(() => {
+  cy.log(`Running on ${Cypress.platform} / ${Cypress.arch}`)
 })
 ```
 
