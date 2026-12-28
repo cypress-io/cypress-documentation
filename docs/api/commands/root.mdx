@@ -24,7 +24,7 @@ cy.root(options)
 
 ```javascript
 cy.root() // Yield root element <html>
-cy.get('nav').within(($nav) => {
+cy.get('nav').within(() => {
   cy.root() // Yield root element <nav>
 })
 ```
@@ -44,9 +44,9 @@ Pass in an options object to change the default behavior of `.root()`.
 
 `cy.root()` yields the root DOM element.
 
-The root element yielded is `<html>` by default. However, when calling `.root()`
-from a [`.within()`](/api/commands/within) command, the root element points
-to the element you are "within".
+The root element yielded is `<html>` by default. When you call `cy.root()` inside
+a [`.within()`](/api/commands/within) callback, the root element is the element
+you are "within".
 
 `cy.root()` is a query, and it is _safe_ to chain further commands.
 
@@ -65,7 +65,7 @@ cy.root() // yields <html>
 #### Get the root element in a [`.within()`](/api/commands/within) callback function
 
 ```javascript
-cy.get('form').within(($form) => {
+cy.get('form').within(() => {
   cy.get('input[name="email"]').type('john.doe@email.com')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit() // submits the form yielded from 'within'
@@ -76,7 +76,8 @@ cy.get('form').within(($form) => {
 
 <HeaderRequirements />
 
-- `cy.root()` must be chained off `cy`.
+- `cy.root()` is chained off of `cy`. When chained off another command, it
+  ignores that command's subject.
 
 <HeaderAssertions />
 
@@ -112,6 +113,12 @@ Click `root` in the Command Log to print these details to the console:
   src="/img/api/root/console-log-root-which-is-usually-the-main-document.png"
   alt="Console Log root"
 />
+
+## History
+
+| Version                                    | Changes                    |
+| ------------------------------------------ | -------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `cy.root()` became a query |
 
 ## See also
 
