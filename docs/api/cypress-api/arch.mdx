@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.arch'
-description: Cypress.arch returns you the CPU architecture name of the underlying OS.
+description: Get the CPU architecture Cypress runs on, such as arm64 or x64, as returned from Node's os.arch().
 sidebar_label: arch
 sidebar_position: 40
 ---
@@ -9,11 +9,11 @@ sidebar_position: 40
 
 # Cypress.arch
 
-`Cypress.arch` returns you the CPU architecture name of the underlying OS, as
-returned from Node's [`os.arch()`](https://nodejs.org/api/os.html#os_os_arch).
+`Cypress.arch` returns the CPU architecture Cypress runs on, from Node's
+[`os.arch()`](https://nodejs.org/api/os.html#osarch).
 
-Even though Cypress runs in the browser, it automatically makes this property
-available for use in your tests.
+Cypress reads the value in its Node.js process and passes it to the browser, so
+tests read `Cypress.arch` directly, without `cy.task()`.
 
 ## Syntax
 
@@ -21,30 +21,91 @@ available for use in your tests.
 Cypress.arch // 'x64'
 ```
 
+On the platforms Cypress supports, the value is `'arm64'` or `'x64'`.
+
 ## Examples
 
-### CPU Architecture
+### Check the CPU architecture in a test
 
 ```javascript
 it('has expected CPU architecture', () => {
-  expect(Cypress.arch).to.be.oneOf(['x64', 'ia32'])
+  expect(Cypress.arch).to.be.oneOf(['arm64', 'x64'])
 })
 ```
 
-### Conditionals
+### Choose a fixture by CPU architecture
+
+Branch on `Cypress.arch` when the expected result depends on the architecture,
+such as a build your server publishes separately for arm64 and x64. The test
+picks the fixture that matches the machine it runs on.
 
 ```javascript
-it('does something differently', () => {
-  if (Cypress.arch === 'x64') {
-    cy.task('something')
-  } else {
-    cy.task('something else')
-  }
+it('loads the build for the current architecture', () => {
+  const fixture =
+    Cypress.arch === 'arm64' ? 'build-arm64.json' : 'build-x64.json'
+
+  cy.fixture(fixture).then((build) => {
+    cy.request('/api/build').its('body.arch').should('eq', build.arch)
+  })
 })
 ```
+
+### Skip a test on an unsupported architecture
+
+When a test needs a dependency that ships for only one architecture, skip the
+test on other architectures instead of letting it fail. `this.skip()` needs the
+test written as a `function () {}`, since an arrow function has no `this`.
+
+```javascript
+it('exports the report as a PDF', function () {
+  if (Cypress.arch !== 'x64') {
+    this.skip()
+  }
+
+  // ...
+})
+```
+
+### Detect an Apple Silicon Mac with Cypress.platform
+
+`Cypress.arch` reports only the CPU architecture, so an Apple Silicon Mac and an
+arm64 Linux machine both report `'arm64'`. Combine it with
+[`Cypress.platform`](/api/cypress-api/platform) to tell them apart.
+
+```javascript
+const isAppleSilicon = Cypress.platform === 'darwin' && Cypress.arch === 'arm64'
+```
+
+### Log the CPU architecture for CI debugging
+
+When a CI matrix mixes x64 and arm64 runners, log the architecture at the start
+of each test, so a failing test shows which kind of machine ran it. The
+architecture appears in the Command Log. When you record to Cypress Cloud, the
+architecture also appears in [Test Replay](/cloud/features/test-replay).
+
+```javascript
+beforeEach(() => {
+  cy.log(`Running on ${Cypress.platform} / ${Cypress.arch}`)
+})
+```
+
+## Notes
+
+### Cypress.arch on Windows on Arm
+
+`os.arch()` reports the architecture the Cypress binary was built for, which can
+differ from the machine's own processor. On Windows on Arm, Cypress runs in
+[x64 emulation](/app/get-started/install-cypress#Operating-System), so
+`Cypress.arch` is `'x64'`.
 
 ## History
 
 | Version                                  | Changes              |
 | ---------------------------------------- | -------------------- |
 | [1.1.3](/app/references/changelog#1-1-3) | `Cypress.arch` added |
+
+## See also
+
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
+- [`Cypress.version`](/api/cypress-api/version)
