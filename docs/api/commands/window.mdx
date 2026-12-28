@@ -46,7 +46,7 @@ Pass in an options object to change the default behavior of `cy.window()`.
 
 ### No Args
 
-#### Yield the remote window object
+#### Yield the application's window object
 
 :::visit-mount-example
 
@@ -127,7 +127,7 @@ declare namespace Cypress {
 }
 ```
 
-After augmenting the interface, TypeScript recognizes the custom property, so
+After extending the interface, TypeScript recognizes the custom property, so
 `.its()` autocompletes it and yields its type:
 
 ```typescript
@@ -151,7 +151,7 @@ it('equals bar', () => {
 
   // variable "foo" is still undefined
   // because the above "then" callback
-  // has not been executed yet
+  // hasn't run yet
   expect(foo).to.equal('bar') // test fails
 })
 ```
@@ -174,7 +174,7 @@ it.
 
 An application that takes a while to start can set a property on `window` when
 it's ready. Set it the same way whether or not Cypress is running, so the test
-checks the app your users get.
+checks the application your users get.
 
 ```javascript title="app.js"
 // signal that the app has finished starting up
@@ -192,17 +192,15 @@ beforeEach(() => {
 
 :::info
 
-**When can the test start?**
-
 The [When Can the Test Start? blog post](https://www.cypress.io/blog/2018/02/05/when-can-the-test-start/?utm_source=docs.cypress.io&utm_medium=api-window)
 explains how to use `cy.window()` to spy on the DOM `prototype` to detect when
 the application starts adding event listeners to the DOM elements. When this
-happens for the first time, Cypress knows that the application under test has
-started and the tests can begin.
+happens for the first time, the test knows the application has started and can
+begin.
 
 :::
 
-### Stub a window method such as window.open
+### Stub a window method such as `window.open`
 
 Stub a method on the window to check that the application calls it, without
 the call taking effect. A stubbed `window.open` keeps the test on the page
@@ -216,7 +214,7 @@ cy.get('[data-cy="help"]').click()
 cy.get('@open').should('have.been.calledWith', '/help')
 ```
 
-### Fail a test when the app logs a console error
+### Fail a test when the application logs a console error
 
 To catch errors the application logs while the page loads, spy on
 `console.error` in the `onBeforeLoad` callback of
@@ -251,8 +249,11 @@ cy.window().its('scrollY').should('be.greaterThan', 0)
 
 #### Pass a timeout through to `.should()`
 
+The `timeout` option also covers the assertions chained to `cy.window()`, so
+Cypress retries this assertion for up to 10 seconds:
+
 ```javascript
-cy.window({ timeout: 10000 }).should('have.property', 'foo')
+cy.window({ timeout: 10000 }).should('have.property', 'appReady', true)
 ```
 
 ## Notes
@@ -277,8 +278,9 @@ cy.origin('https://auth.cypress.io', () => {
 Cypress loads the application in an `iframe`, so the application and the test
 each have their own `window`, with their own copies of classes such as
 `KeyboardEvent`. An event fired in the application, including one from
-`.type()`, is an instance of the application's `KeyboardEvent`, not the test's, so this check fails even though
-`console.log(event)` shows a `KeyboardEvent`:
+`.type()`, is an instance of the application's `KeyboardEvent`, not the
+test's, so this check fails even though `console.log(event)` shows a
+`KeyboardEvent`:
 
 ```js
 it('fails to match the test window KeyboardEvent', (done) => {
@@ -334,7 +336,7 @@ it('matches the application window KeyboardEvent', (done) => {
 cy.window()
 ```
 
-The commands above display in the Command Log as:
+The command above displays in the Command Log as:
 
 <DocsImage
   src="/img/api/window/window-command-log-for-cypress-tests.png"
@@ -350,12 +352,12 @@ Click `window` in the Command Log to print these details to the console:
 
 ## History
 
-| Version                                    | Changes                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| [15.0.0](/app/references/changelog#15-0-0) | `cy.window()` yields the current window regardless of its origin                            |
-| [5.0.0](/app/references/changelog#5-0-0)   | `Cypress.ApplicationWindow` can be extended with custom `window` properties                 |
-| [0.20.0](/app/references/changelog#0-20-0) | Can call [.focus()](/api/commands/focus) and [.blur()](/api/commands/blur) on `cy.window()` |
-| [0.11.6](/app/references/changelog#0-11-6) | `cy.window()` logs to the Command Log                                                       |
+| Version                                    | Changes                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| [15.0.0](/app/references/changelog#15-0-0) | `cy.window()` yields the current window regardless of its origin                                       |
+| [5.0.0](/app/references/changelog#5-0-0)   | `Cypress.ApplicationWindow` can be extended with custom `window` properties                            |
+| [0.20.0](/app/references/changelog#0-20-0) | [`.focus()`](/api/commands/focus) and [`.blur()`](/api/commands/blur) can be chained off `cy.window()` |
+| [0.11.6](/app/references/changelog#0-11-6) | `cy.window()` logs to the Command Log                                                                  |
 
 ## See also
 
