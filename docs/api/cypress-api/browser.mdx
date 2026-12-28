@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.browser'
-description: Cypress.browser returns you properties of the browser.
+description: Cypress.browser holds the properties of the browser running your tests.
 sidebar_label: browser
 sidebar_position: 50
 ---
@@ -9,7 +9,7 @@ sidebar_position: 50
 
 # Cypress.browser
 
-`Cypress.browser` returns you properties of the browser.
+`Cypress.browser` holds the properties of the browser running your tests.
 
 ## Syntax
 
@@ -19,18 +19,19 @@ Cypress.browser // returns browser object
 
 The object has the following properties:
 
-| Property       | Type                 | Description                                                           |
-| -------------- | -------------------- | --------------------------------------------------------------------- |
-| `channel`      | `string`             | Release channel of the browser, such as `stable`, `dev`, or `canary`. |
-| `displayName`  | `string`             | Human-readable display name for the browser.                          |
-| `family`       | `string`             | Rendering engine being used. `chromium` or `firefox`.                 |
-| `isChosen`     | `boolean`            | Whether the browser is selected in the browser selector of Cypress.   |
-| `majorVersion` | `number` \| `string` | The major version number of the browser.                              |
-| `name`         | `string`             | Machine-friendly name, like `chrome`, `firefox`, or `electron`.       |
-| `path`         | `string`             | Path to the browser on disk. Blank for Electron.                      |
-| `version`      | `string`             | Full version.                                                         |
-| `isHeadless`   | `boolean`            | Whether the browser is running headlessly.                            |
-| `isHeaded`     | `boolean`            | Whether the browser displays headed.                                  |
+| Property       | Type                 | Description                                                                                                     |
+| -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `channel`      | `string`             | Release channel of the browser, such as `stable`, `beta`, `dev`, `canary`, or `nightly`.                        |
+| `displayName`  | `string`             | Human-readable display name for the browser.                                                                    |
+| `family`       | `string`             | Rendering engine being used: `chromium`, `firefox`, or `webkit`.                                                |
+| `isHeaded`     | `boolean`            | Whether the browser runs headed, with a visible window.                                                         |
+| `isHeadless`   | `boolean`            | Whether the browser runs headlessly.                                                                            |
+| `majorVersion` | `number` \| `string` | The major version number of the browser. Electron reports a `number`; browsers found on disk report a `string`. |
+| `name`         | `string`             | Machine-friendly name, such as `chrome`, `chromium`, `edge`, `electron`, `firefox`, or `webkit`.                |
+| `path`         | `string`             | Path to the browser on disk. Blank for Electron.                                                                |
+| `version`      | `string`             | Full version.                                                                                                   |
+
+Depending on the browser, the object also carries optional fields, such as `info` or `warning` text that the browser selector shows.
 
 ## Examples
 
@@ -45,8 +46,7 @@ it('log browser info', () => {
   //   channel: 'stable',
   //   displayName: 'Chrome',
   //   family: 'chromium',
-  //   isChosen: true,
-  //   majorVersion: 80,
+  //   majorVersion: '80',
   //   name: 'chrome',
   //   path: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   //   version: '80.0.3987.87',
@@ -58,21 +58,21 @@ it('log browser info', () => {
 
 ### Conditionals
 
-#### Check that Chrome specific styles are applied
+#### Check that Chromium-specific styles are applied
 
-```css
-@media and (-webkit-min-device-pixel-ratio: 0) {
+```css title="styles.css"
+@supports selector(::-webkit-scrollbar) {
   .header {
     margin-right: 0;
   }
 }
 ```
 
-```javascript
-it('has correct Chrome specific css property', () => {
-  // if in Chrome, check css property was properly applied
-  if (Cypress.browser.name === 'chrome') {
-    cy.get('.header').should('have.css', 'margin-right').and('eq', '0')
+```javascript title="spec.cy.js"
+it('has correct Chromium-specific css property', () => {
+  // in Chromium-based browsers, check css property was properly applied
+  if (Cypress.browser.family === 'chromium') {
+    cy.get('.header').should('have.css', 'margin-right', '0px')
   }
 })
 ```
@@ -93,8 +93,9 @@ Cypress.Commands.overwrite(
   }
 )
 
-// only takes in headless browser
-cy.screenshot()
+it('takes a screenshot only in a headless browser', () => {
+  cy.screenshot()
+})
 ```
 
 ## History
