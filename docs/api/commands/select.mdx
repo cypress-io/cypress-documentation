@@ -77,7 +77,7 @@ Pass in an options object to change the default behavior of `.select()`.
 
 #### Select the `option` with the text `apples`
 
-```html
+```html title="index.html"
 <select>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -85,15 +85,34 @@ Pass in an options object to change the default behavior of `.select()`.
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select').select('apples').should('have.value', '456')
+```
+
+#### Select an option whose text has extra whitespace
+
+`.select()` trims the whitespace and line breaks around an option's text before
+matching it, so `'New York'` matches the first option below. To match a
+non-breaking space, write it as `&nbsp;` or `\u00a0` in the argument. A regular
+space doesn't match it.
+
+```html title="index.html"
+<select>
+  <option value="1">New York</option>
+  <option value="2">San&nbsp;Francisco</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select('New York').should('have.value', '1')
+cy.get('select').select('San&nbsp;Francisco').should('have.value', '2')
 ```
 
 ### Value
 
 #### Select the `option` with the value "456"
 
-```html
+```html title="index.html"
 <select>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -101,15 +120,34 @@ cy.get('select').select('apples').should('have.value', '456')
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select').select('456').should('have.value', '456')
+```
+
+#### Select an option when several options share a value
+
+When options share a `value`, select by text or index. `.select()` selects the
+option you name, even though `.should('have.value')` can't tell the options
+apart, so assert on the selected option's text instead.
+
+```html title="index.html"
+<select>
+  <option value="fruit">apples</option>
+  <option value="fruit">oranges</option>
+  <option value="veggie">okra</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select('oranges')
+cy.get('select').find('option:selected').should('have.text', 'oranges')
 ```
 
 ### Index
 
 #### Select the `option` with index 0
 
-```html
+```html title="index.html"
 <select>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -117,15 +155,37 @@ cy.get('select').select('456').should('have.value', '456')
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select').select(0).should('have.value', '456')
+```
+
+#### Select the last option in a `<select>`
+
+Read the number of options with `.its('length')`, then pass the last index to
+`.select()`. The test keeps working when the list grows or shrinks.
+
+```html title="index.html"
+<select>
+  <option value="456">apples</option>
+  <option value="457">oranges</option>
+  <option value="458">bananas</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select option')
+  .its('length')
+  .then((count) => {
+    cy.get('select').select(count - 1)
+  })
+cy.get('select').should('have.value', '458')
 ```
 
 ### Select multiple options
 
 #### Select the options with the texts "apples" and "bananas"
 
-```html
+```html title="index.html"
 <select multiple>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -133,7 +193,7 @@ cy.get('select').select(0).should('have.value', '456')
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select')
   .select(['apples', 'bananas'])
   .invoke('val')
@@ -142,7 +202,7 @@ cy.get('select')
 
 #### Select the options with the values "456" and "457"
 
-```html
+```html title="index.html"
 <select multiple>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -150,7 +210,7 @@ cy.get('select')
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select')
   .select(['456', '457'])
   .invoke('val')
@@ -159,7 +219,7 @@ cy.get('select')
 
 #### Select the options with the indexes 0 and 1
 
-```html
+```html title="index.html"
 <select multiple>
   <option value="456">apples</option>
   <option value="457">oranges</option>
@@ -167,7 +227,7 @@ cy.get('select')
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select')
   .select([0, 1])
   .invoke('val')
@@ -176,17 +236,97 @@ cy.get('select')
 
 :::info
 
-Passing an array to `.select()` selects only the options that match the
-array and deselects every other option, including options that were already
-selected. Passing an empty array, `.select([])`, clears the selection.
+Passing an array to `.select()` selects only the options that match the array
+and deselects every other option, including options that were already selected.
 
 :::
+
+#### Clear every selected option in a multi-select
+
+Pass an empty array to deselect every option.
+
+```html title="index.html"
+<select multiple>
+  <option value="456">apples</option>
+  <option value="457">oranges</option>
+  <option value="458">bananas</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select(['apples', 'bananas'])
+cy.get('select').select([]).invoke('val').should('be.empty')
+```
+
+#### Pass only values or only text in one array
+
+`.select()` matches an array by text only when no entry matches a `value` or
+index. In an array that mixes the two, Cypress ignores the text entries, so
+name every option the same way.
+
+```html title="index.html"
+<select multiple>
+  <option value="456">apples</option>
+  <option value="457">oranges</option>
+  <option value="458">bananas</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+// "bananas" is text, so only the value "456" is selected
+cy.get('select')
+  .select(['456', 'bananas'])
+  .invoke('val')
+  .should('deep.equal', ['456'])
+
+// pass every option the same way instead
+cy.get('select')
+  .select(['456', '458'])
+  .invoke('val')
+  .should('deep.equal', ['456', '458'])
+```
+
+### Options loaded from an API
+
+#### Wait for an API response, then select an option
+
+A dependent dropdown, such as a state list that loads after you choose a
+country, fills in only after a request finishes. Alias the request with
+[`cy.intercept()`](/api/commands/intercept) and wait for it before you select
+from the second list. `.select()` also retries until a matching `<option>`
+appears, up to its `timeout`.
+
+```html title="index.html"
+<select id="country">
+  <option value="">Choose a country</option>
+  <option value="US">United States</option>
+</select>
+<select id="state"></select>
+
+<script>
+  document.querySelector('#country').addEventListener('change', async (e) => {
+    const res = await fetch(`/api/states?country=${e.target.value}`)
+    const states = await res.json()
+
+    document.querySelector('#state').innerHTML = states
+      .map((state) => `<option value="${state.code}">${state.name}</option>`)
+      .join('')
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('GET', '/api/states*').as('getStates')
+cy.get('#country').select('United States')
+cy.wait('@getStates')
+cy.get('#state').select('Ohio').should('have.value', 'OH')
+```
 
 ### Force select
 
 #### Force select a hidden `<select>`
 
-```html
+```html title="index.html"
 <select style="display: none;">
   <optgroup label="Fruits">
     <option value="banana">Banana</option>
@@ -197,7 +337,7 @@ selected. Passing an empty array, `.select([])`, clears the selection.
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select')
   .select('banana', { force: true })
   .invoke('val')
@@ -210,7 +350,7 @@ Passing `{ force: true }` to `.select()` skips the actionability checks for a
 disabled `<select>`. `.select()` still errors on a disabled `<option>` or an
 `<option>` within a disabled `<optgroup>`, with or without `force`.
 
-```html
+```html title="index.html"
 <select disabled>
   <optgroup label="Veggies">
     <option value="okra">Okra</option>
@@ -221,20 +361,44 @@ disabled `<select>`. `.select()` still errors on a disabled `<option>` or an
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select')
   .select('okra', { force: true })
   .invoke('val')
   .should('eq', 'okra')
 ```
 
+#### Check that an `<option>` is disabled
+
+To test that an option can't be chosen, assert that it's disabled rather than
+calling `.select()` on it. An `<option>` inside a disabled `<optgroup>` is
+disabled too.
+
+```html title="index.html"
+<select>
+  <option value="okra">Okra</option>
+  <option value="zucchini" disabled>Zucchini</option>
+  <optgroup label="Out of season" disabled>
+    <option value="squash">Squash</option>
+  </optgroup>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('option[value="zucchini"]').should('be.disabled')
+cy.get('option[value="squash"]').should('be.disabled')
+cy.get('option[value="okra"]').should('be.enabled')
+```
+
 ### Selected option
+
+#### Get the selected option with `:selected`
 
 The jQuery
 [`:selected` selector](https://api.jquery.com/selected-selector/) finds the
 currently selected option.
 
-```html
+```html title="index.html"
 <select id="name">
   <option>Joe</option>
   <option>Mary</option>
@@ -242,8 +406,56 @@ currently selected option.
 </select>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('select#name option:selected').should('have.text', 'Peter')
+```
+
+#### Check the text of the option you selected
+
+Tests often care about the text a user sees more than the `value` behind it.
+Query the `<select>` again after `.select()` and assert on the selected
+option's text.
+
+```html title="index.html"
+<select>
+  <option value="456">apples</option>
+  <option value="457">oranges</option>
+  <option value="458">bananas</option>
+</select>
+```
+
+```javascript title="spec.cy.js"
+cy.get('select').select('456')
+cy.get('select').find('option:selected').should('have.text', 'apples')
+```
+
+### App behavior after a selection
+
+#### Check that the app responds to a new selection
+
+`.select()` fires the `input` and `change` events, so assert on the part of the
+page those events update.
+
+```html title="index.html"
+<select id="size">
+  <option value="">Choose a size</option>
+  <option value="small">Small</option>
+  <option value="large">Large</option>
+</select>
+<p id="price">$0</p>
+
+<script>
+  const prices = { small: '$8', large: '$12' }
+
+  document.querySelector('#size').addEventListener('change', (e) => {
+    document.querySelector('#price').textContent = prices[e.target.value]
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#size').select('Large')
+cy.get('#price').should('have.text', '$12')
 ```
 
 ## Notes
@@ -265,6 +477,22 @@ then sets the new selection. Each click fires the `mousedown`, `focus`,
 fires an `input` event and a `change` event on the `<select>`. Selecting an
 option that is already selected fires neither event, the same as choosing it
 again in the browser.
+
+### Custom dropdowns
+
+`.select()` works only on a native `<select>` and errors on any other element.
+Many component libraries build dropdowns from elements such as `<div>`, `<ul>`,
+and `<li>`. Drive those the way a user does, with
+[`.click()`](/api/commands/click):
+
+```javascript title="spec.cy.js"
+cy.get('[aria-haspopup="listbox"]').click()
+cy.contains('[role="option"]', 'Bananas').click()
+cy.get('[aria-haspopup="listbox"]').should('have.text', 'Bananas')
+```
+
+For Select2 widgets, read
+[Working with Select elements and Select2 widgets in Cypress](https://www.cypress.io/blog/2020/03/20/working-with-select-elements-and-select2-widgets-in-cypress/?utm_source=docs.cypress.io&utm_medium=api-select).
 
 ## Rules
 
@@ -322,7 +550,5 @@ Click `select` in the Command Log to print these details to the console:
 
 ## See also
 
-- Read
-  [Working with Select elements and Select2 widgets in Cypress](https://www.cypress.io/blog/2020/03/20/working-with-select-elements-and-select2-widgets-in-cypress/?utm_source=docs.cypress.io&utm_medium=api-select)
 - [`.check()`](/api/commands/check)
 - [`.click()`](/api/commands/click)
