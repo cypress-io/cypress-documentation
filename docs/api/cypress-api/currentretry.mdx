@@ -10,13 +10,15 @@ sidebar_position: 80
 # Cypress.currentRetry
 
 `Cypress.currentRetry` is a number representing the current
-[test retry](/app/guides/test-retries) count.
+[test retry](/app/guides/test-retries) count. The count starts at `0` on the
+first attempt and goes up by one on each retry, so a test with `retries: 2`
+reads `0`, `1`, and `2` across its three attempts.
 
 :::caution
 
-You can use `Cypress.currentRetry` only inside tests and
-[test hooks](/app/core-concepts/writing-and-organizing-tests#Hooks), and it is
-`null` outside of tests and test hooks.
+Read `Cypress.currentRetry` inside a test or a
+[hook](/app/core-concepts/writing-and-organizing-tests#Hooks), while the test or
+hook is running.
 
 :::
 
@@ -36,8 +38,39 @@ it('example', () => {
 })
 ```
 
+### Read the retry count in a hook
+
+```javascript
+describe('checkout', { retries: 2 }, () => {
+  beforeEach(() => {
+    // logs "Attempt 1", then "Attempt 2" and "Attempt 3" on retries
+    cy.log(`Attempt ${Cypress.currentRetry + 1}`)
+  })
+
+  it('places an order', () => {
+    // ...
+  })
+})
+```
+
+## Notes
+
+### Retry count in each hook type
+
+The value of `Cypress.currentRetry` depends on where you read it:
+
+- In a test and in its `beforeEach()` and `afterEach()` hooks, it is the
+  current attempt's retry count.
+- In a `before()` hook, it is `0`, since no test has run yet.
+- In an `after()` hook, it is the retry count of the last test that ran.
+
 ## History
 
 | Version                                    | Changes                      |
 | ------------------------------------------ | ---------------------------- |
 | [12.3.0](/app/references/changelog#12-3-0) | Added `Cypress.currentRetry` |
+
+## See also
+
+- [`Cypress.currentTest`](/api/cypress-api/currenttest)
+- [Test retries](/app/guides/test-retries)
