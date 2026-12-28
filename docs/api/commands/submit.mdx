@@ -146,8 +146,8 @@ cy.wait('@sendMessage').its('request.body').should('eq', 'message=Hello')
 
 ### Assert on the page that loads after a form submits
 
-When submitting the form loads a new page, the form `.submit()` yields is no
-longer in the document, so an assertion chained off `.submit()` fails:
+`.submit()` yields the form it submitted. When the submit loads a new page,
+that form leaves the document, so an assertion chained off `.submit()` fails:
 
 ```html title="index.html"
 <form id="contact" action="/thanks">
