@@ -8,7 +8,12 @@ sidebar_label: submit
 
 # submit
 
-Submit a form.
+Submit a `<form>`. `.submit()` fires the form's `submit` event, then submits
+the form unless a handler cancels the event.
+
+Use `.submit()` to test what happens after a form submits. To test how a user
+submits the form, click its submit button instead. See
+[Compare `.submit()` with clicking the submit button](#Compare-submit-with-clicking-the-submit-button).
 
 It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
 chain further commands that rely on the subject after `.submit()`.
