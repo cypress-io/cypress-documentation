@@ -19,10 +19,14 @@ Cypress.version // '16.0.0'
 
 ## Examples
 
-### Log the running Cypress version in a test
+### Log the Cypress version once per spec
 
-```javascript
-it('logs the Cypress version', () => {
+A `before()` hook in your support file runs once at the start of every spec, so
+the Command Log of each spec shows which version ran it. For component tests,
+add the hook to `cypress/support/component.js`.
+
+```javascript title="cypress/support/e2e.js"
+before(() => {
   cy.log(`Running on Cypress ${Cypress.version}`)
 })
 ```
@@ -36,7 +40,30 @@ Install semver in your project:
 
 <PackageManagerTabs install="semver" dev />
 
-Then register a test only when the running version meets a minimum:
+#### Skip a test on older Cypress versions
+
+Call `this.skip()` when the running version is below a minimum. The test shows
+as pending in the results, so the report still lists it. `this` needs a
+`function () {}` callback rather than an arrow function.
+
+```javascript
+const semver = require('semver')
+
+it('runs on Cypress 16 and later', function () {
+  if (semver.lt(Cypress.version, '16.0.0')) {
+    this.skip()
+  }
+
+  cy.visit('https://example.cypress.io')
+  cy.contains('h1', 'Kitchen Sink')
+})
+```
+
+#### Leave a test out on older Cypress versions
+
+Wrap `it()` in a version check to register the test only when the running
+version meets a minimum. On older versions, Cypress never registers the test, so
+the results leave it out entirely.
 
 ```javascript
 const semver = require('semver')
@@ -48,6 +75,42 @@ if (semver.gte(Cypress.version, '16.0.0')) {
   })
 }
 ```
+
+### Compare the major Cypress version without semver
+
+When a check only needs the major version, read the first number of the version
+string instead of installing semver.
+
+```javascript
+const major = Number(Cypress.version.split('.')[0])
+
+it('runs on Cypress 16 and later', function () {
+  if (major < 16) {
+    this.skip()
+  }
+
+  cy.visit('https://example.cypress.io')
+  cy.contains('h1', 'Kitchen Sink')
+})
+```
+
+### Read the Cypress version in Node code
+
+`Cypress.version` is defined in the browser, where your specs run. Code that
+runs in Node, such as `setupNodeEvents` in your Cypress configuration, reads the
+same value from `config.version`:
+
+:::cypress-config-plugin-example
+
+```ts
+console.log(`Running on Cypress ${config.version}`)
+```
+
+:::
+
+The details passed to the [`before:run`](/api/node-events/before-run-api) event
+and the [Module API results](/app/references/module-api#Results) carry the same
+value as `cypressVersion`.
 
 ## Notes
 
