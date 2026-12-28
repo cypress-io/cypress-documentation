@@ -35,7 +35,7 @@ cy.get('.list')
 
 ```javascript
 cy.within(() => {}) // Errors, cannot be chained off 'cy'
-cy.getCookies().within(() => {}) // Errors, 'getCookies' does not yield DOM element
+cy.getCookies().within(() => {}) // Errors, 'getCookies' does not yield a DOM element
 cy.get('div').within(($divs) => {}) // Probably errors, because get('div') yields multiple elements
 ```
 

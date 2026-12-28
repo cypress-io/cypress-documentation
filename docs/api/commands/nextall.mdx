@@ -30,21 +30,21 @@ use [`.nextUntil()`](/api/commands/nextuntil).
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.get('.active').nextAll() // Yield all links next to `.active`
+cy.get('.active').nextAll() // Yield every element after `.active`
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
 
 ```javascript
 cy.nextAll() // Errors, cannot be chained off 'cy'
-cy.getCookies().nextAll() // Errors, 'getCookies' does not yield DOM element
+cy.getCookies().nextAll() // Errors, 'getCookies' does not yield a DOM element
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector the following siblings must match to be yielded.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -64,9 +64,9 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 
 ### No Args
 
-#### Find all of the element's siblings following `.second`
+#### Find every sibling after `.second`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li class="second">oranges</li>
@@ -76,16 +76,56 @@ Pass in an options object to change the default behavior of `.nextAll()`.
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields [<li>bananas</li>, <li>pineapples</li>, <li>grapes</li>]
 cy.get('.second').nextAll()
 ```
 
+#### Read every value after a label cell
+
+In a table row that starts with a label, find the label cell by its text, then
+use `.nextAll()` to reach every value cell after it.
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>Quarterly revenue</td>
+    <td>$10k</td>
+    <td>$12k</td>
+    <td>$15k</td>
+  </tr>
+</table>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('td', 'Quarterly revenue').nextAll().should('have.length', 3)
+```
+
+#### Get the last following sibling, or one by its index
+
+Chain [`.last()`](/api/commands/last) or [`.eq()`](/api/commands/eq) after
+`.nextAll()` to narrow the result to one element. With the same HTML as the
+previous example:
+
+```javascript title="spec.cy.js"
+// yields <td>$15k</td>
+cy.contains('td', 'Quarterly revenue')
+  .nextAll()
+  .last()
+  .should('have.text', '$15k')
+
+// yields <td>$12k</td>
+cy.contains('td', 'Quarterly revenue')
+  .nextAll()
+  .eq(1)
+  .should('have.text', '$12k')
+```
+
 ### Selector
 
-#### Find all of the following siblings of each li. Keep only the ones with a class `selected`
+#### Filter the following siblings of each `li` by `.selected`
 
-```html
+```html title="index.html"
 <ul>
   <li>apples</li>
   <li>oranges</li>
@@ -95,10 +135,173 @@ cy.get('.second').nextAll()
 </ul>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 // yields <li>pineapples</li>
 cy.get('li').nextAll('.selected')
 ```
+
+Three of the `li` elements come before `.selected`, but `.nextAll()` yields
+`<li>pineapples</li>` once. See
+[Elements yielded once, in document order](#Elements-yielded-once-in-document-order).
+
+### Assertions
+
+#### Check the text of each following sibling in order
+
+Turn the yielded elements into an array of their text with
+[`.invoke()`](/api/commands/invoke), then compare it with the order you expect.
+The whole chain retries until the assertion passes.
+
+```html title="index.html"
+<ul>
+  <li class="active">Home</li>
+  <li>Docs</li>
+  <li>Blog</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.active')
+  .nextAll()
+  .invoke('toArray')
+  .invoke('map', (el) => el.textContent)
+  .should('deep.equal', ['Docs', 'Blog'])
+```
+
+#### Check that every following sibling matches a selector
+
+To check that every step after the current one is upcoming, look for any
+following sibling that doesn't match, and assert that none exists.
+
+```html title="index.html"
+<ol>
+  <li class="done">Cart</li>
+  <li class="current">Shipping</li>
+  <li class="upcoming">Payment</li>
+  <li class="upcoming">Review</li>
+</ol>
+```
+
+```javascript title="spec.cy.js"
+// passes only when every step after .current has .upcoming
+cy.get('.current').nextAll(':not(.upcoming)').should('not.exist')
+```
+
+`have.class` passes when any element in the result has the class, not every
+element. If the `Review` step had the class `done` instead, the assertion below
+would still pass, because `Payment` has the class `upcoming`.
+
+```javascript title="spec.cy.js"
+// passes as long as one step after .current has .upcoming
+cy.get('.current').nextAll().should('have.class', 'upcoming')
+```
+
+#### Wait for siblings that load after a request
+
+`.nextAll()` retries along with the assertion that follows it, so the test
+waits for the app to render the siblings after the response arrives.
+
+```html title="index.html"
+<ul id="menu">
+  <li class="active">Home</li>
+</ul>
+<button>Show more</button>
+<script>
+  document.querySelector('button').addEventListener('click', async () => {
+    const response = await fetch('/api/menu')
+    const items = await response.json()
+
+    for (const item of items) {
+      document
+        .querySelector('#menu')
+        .insertAdjacentHTML('beforeend', `<li>${item}</li>`)
+    }
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('GET', '/api/menu', { body: ['Docs', 'Blog', 'Support'] }).as(
+  'menu'
+)
+cy.contains('button', 'Show more').click()
+cy.wait('@menu')
+cy.get('.active').nextAll().should('have.length', 3)
+```
+
+## Notes
+
+### Choose between `.nextAll()` and `.nextUntil()`
+
+`.nextAll()` keeps going to the last sibling, even past an element that starts
+a new group. [`.nextUntil()`](/api/commands/nextuntil) stops before the element
+you name. To get only the paragraphs under one heading, use `.nextUntil()`.
+
+```html title="index.html"
+<article>
+  <h2>Pricing</h2>
+  <p>Free</p>
+  <p>Team</p>
+  <h2>Support</h2>
+  <p>Email</p>
+</article>
+```
+
+```javascript title="spec.cy.js"
+// yields [<p>Free</p>, <p>Team</p>, <p>Email</p>]
+cy.contains('h2', 'Pricing').nextAll('p')
+
+// yields [<p>Free</p>, <p>Team</p>]
+cy.contains('h2', 'Pricing').nextUntil('h2')
+```
+
+### Elements yielded once, in document order
+
+When the subject holds more than one element, `.nextAll()` combines the
+following siblings of each one, removes duplicates, and yields them in document
+order.
+
+```html title="index.html"
+<ul>
+  <li class="fruit">apples</li>
+  <li class="fruit">oranges</li>
+  <li>bananas</li>
+  <li>pineapples</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+// yields [<li>oranges</li>, <li>bananas</li>, <li>pineapples</li>]
+cy.get('.fruit').nextAll()
+```
+
+### Text and comment nodes skipped by `.nextAll()`
+
+`.nextAll()` yields elements only and skips any text or comments between them,
+such as a `|` separator in a nav.
+
+```html title="index.html"
+<nav>
+  <a href="/">Home</a> |
+  <!-- docs link -->
+  <a href="/docs">Docs</a> |
+  <a href="/blog">Blog</a>
+</nav>
+```
+
+```javascript title="spec.cy.js"
+// yields [<a href="/docs">Docs</a>, <a href="/blog">Blog</a>]
+cy.contains('a', 'Home').nextAll()
+```
+
+### Shadow DOM boundaries and `.nextAll()`
+
+`.nextAll()` stays on its subject's side of a shadow boundary. Called on a
+shadow host, `.nextAll()` yields the elements after the host, not elements
+inside the host's shadow root. Called on an element inside a shadow root,
+`.nextAll()` yields only the elements after it in that shadow root, even when
+elements follow the host. This behavior holds whether or not
+[`includeShadowDom`](/app/references/configuration#Global) is enabled.
 
 ## Rules
 
@@ -134,18 +337,26 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/nextall/next-all-traversal-command-for-the-dom.png"
-  alt="Command Log nextAll"
+  alt="Command Log where nextAll is listed with no selector after get .left-nav and find li.active, with a badge showing 3 elements"
 />
 
 Click `nextAll` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/nextall/all-next-elements-are-logged-in-console.png"
-  alt="Console Log nextAll"
+  alt="Console output for nextAll, listing the active li it was applied to and the three li elements it yielded"
 />
+
+## History
+
+| Version                                    | Changes                      |
+| ------------------------------------------ | ---------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `.nextAll()` is now a query. |
+| [0.19.2](/app/references/changelog#0-19-2) | `.nextAll()` command added.  |
 
 ## See also
 
 - [`.next()`](/api/commands/next)
 - [`.nextUntil()`](/api/commands/nextuntil)
 - [`.prevAll()`](/api/commands/prevall)
+- [`.siblings()`](/api/commands/siblings)
