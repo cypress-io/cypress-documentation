@@ -142,8 +142,9 @@ to search them in every query.
 
 ```html title="index.html"
 <checkout-panel>
-  #shadow-root
-  <button>Checkout</button>
+  <template shadowrootmode="open">
+    <button>Checkout</button>
+  </template>
 </checkout-panel>
 ```
 

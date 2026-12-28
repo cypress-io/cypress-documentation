@@ -28,7 +28,7 @@ describe('Authorization tests', () => {
     browser.get('/signup')
     element(by.css('#email-field')).sendKeys('user@email.com')
     element(by.css('#confirm-email-field')).sendKeys('user@email.com')
-    element(by.css('#password-field')).sendKeys('testPassword1234')
+    element(by.css('#password-field')).sendKeys(process.env.PASSWORD)
     element(by.cssContainingText('button', 'Create new account')).click()
 
     expect(browser.getCurrentUrl()).toEqual('/signup/success')
@@ -44,7 +44,9 @@ describe('Authorization Tests', () => {
     cy.visit('/signup')
     cy.get('#email-field').type('user@email.com')
     cy.get('#confirm-email-field').type('user@email.com')
-    cy.get('#password-field').type('testPassword1234')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('#password-field').type(password, { log: false })
+    })
     cy.get('button').contains('Create new account').click()
 
     cy.url().should('include', '/signup/success')
@@ -984,7 +986,7 @@ yourself writing the same test code across multiple test cases.
 // Type into username field
 element(by.css('.username')).sendKeys('my username')
 // Type into password field
-element(by.css('.password')).sendKeys('my password')
+element(by.css('.password')).sendKeys(process.env.PASSWORD)
 // Click the login button
 element(by.css('button')).click()
 ```
@@ -995,7 +997,7 @@ element(by.css('button')).click()
 const page = {
   login: () => {
     element(by.css('.username')).sendKeys('my username')
-    element(by.css('.password')).sendKeys('my password')
+    element(by.css('.password')).sendKeys(process.env.PASSWORD)
     element(by.css('button')).click()
   },
 }
@@ -1012,7 +1014,9 @@ You can use the same Page Object pattern within your Cypress tests:
 
 ```js
 cy.get('.username').type('my username')
-cy.get('.password').type('my password')
+cy.env(['password']).then(({ password }) => {
+  cy.get('.password').type(password, { log: false })
+})
 cy.get('button').click()
 ```
 
@@ -1022,7 +1026,9 @@ cy.get('button').click()
 const page = {
   login: () => {
     cy.get('.username').type('my username')
-    cy.get('.password').type('my password')
+    cy.env(['password']).then(({ password }) => {
+      cy.get('.password').type(password, { log: false })
+    })
     cy.get('button').click()
   },
 }

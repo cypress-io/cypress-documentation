@@ -1155,18 +1155,20 @@ the full browser context (cookies, localStorage, and sessionStorage) for every
 subsequent test without repeating the login flow:
 
 ```javascript
-const login = (username, password) => {
-  cy.session([username, password], () => {
+const login = (username) => {
+  cy.session(username, () => {
     cy.visit('/login')
     cy.get('[data-test=username]').type(username)
-    cy.get('[data-test=password]').type(password)
+    cy.env(['password']).then(({ password }) => {
+      cy.get('[data-test=password]').type(password, { log: false })
+    })
     cy.get('form').contains('Log In').click()
     cy.url().should('contain', '/dashboard')
   })
 }
 
 beforeEach(() => {
-  login('myuser', 'password123')
+  login('myuser')
   cy.visit('/dashboard')
 })
 ```
