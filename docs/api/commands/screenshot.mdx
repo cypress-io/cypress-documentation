@@ -480,14 +480,14 @@ inside a folder for its spec file:
 the spec file's path, minus any parent folders that all spec files share.
 Cypress names each file by these rules:
 
-| Screenshot                                                        | File name                                                                                                              |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Default, with no name passed                                      | `{testName}.png`, from the suite and test titles, such as `users -- shows the list.png`                                |
-| Duplicate of an earlier screenshot                                | ` (1)`, ` (2)`, and so on appended, such as `{testName} (1).png` or `{name} (1).png`                                   |
-| Failure screenshot from a hook                                    | `{testName} -- {hookTitle} (failed).png`, as described in [hook failures](#Failure-screenshot-names-when-a-hook-fails) |
-| Failure screenshot from a test                                    | `{testName} (failed).png`                                                                                              |
-| Named                                                             | `{name}.png`, with a `/` in the name creating folders                                                                  |
-| Taken during a [test retry](/app/guides/test-retries#Screenshots) | ` (attempt {n})` appended, such as `{testName} (attempt 2).png` or `{testName} (failed) (attempt 2).png`               |
+| Screenshot                                                                                 | File name                                                                                                              |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Default, with no name passed                                                               | `{testName}.png`, from the suite and test titles, such as `users -- shows the list.png`                                |
+| Duplicate of an earlier screenshot                                                         | ` (1)`, ` (2)`, and so on appended, such as `{testName} (1).png` or `{name} (1).png`                                   |
+| Failure screenshot from a hook                                                             | `{testName} -- {hookTitle} (failed).png`, as described in [hook failures](#Failure-screenshot-names-when-a-hook-fails) |
+| Failure screenshot from a test                                                             | `{testName} (failed).png`                                                                                              |
+| Named                                                                                      | `{name}.png`, with a `/` in the name creating folders                                                                  |
+| Taken during a [test retry](/app/guides/test-retries#Screenshots-of-retried-test-attempts) | ` (attempt {n})` appended, such as `{testName} (attempt 2).png` or `{testName} (failed) (attempt 2).png`               |
 
 Cypress numbers duplicates, named or not, across several `cypress run`
 processes that share a project folder too, so one run never overwrites another
