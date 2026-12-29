@@ -369,7 +369,8 @@ text.
 depends on whether the `<svg>` has a role:
 
 - For an `<svg role="img">`, use `cy.getByRole('img', { name: 'Settings' })`,
-  which yields the `<svg>` instead of its `<title>`.
+  which yields the `<svg>` instead of its `<title>`. In Cypress 16.7.0, add
+  `native: false` to the options.
 - For an `<svg>` without a `role`, add `role="img"` to the `<svg>` in your app, or
   use `cy.getByText('Settings').filter('title')`.
 
