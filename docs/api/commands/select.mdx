@@ -456,8 +456,10 @@ cy.get('#size option')
 
 #### Find a select by its label
 
-Finding a `<select>` by the label a user reads keeps the test working when ids
-and classes change.
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) finds a `<select>` by the
+label a user reads, so the test keeps working when ids and classes change. The
+label's text leaves out the options inside it, so `'Size'` matches the label
+below.
 
 ```html title="index.html"
 <label>
@@ -470,10 +472,7 @@ and classes change.
 ```
 
 ```javascript title="spec.cy.js"
-cy.contains('label', 'Size')
-  .find('select')
-  .select('Large')
-  .should('have.value', 'large')
+cy.getByLabelText('Size').select('Large').should('have.value', 'large')
 ```
 
 #### Check the value a form submits
@@ -775,3 +774,4 @@ Click `select` in the Command Log to print these details to the console:
 
 - [`.check()`](/api/commands/check)
 - [`.click()`](/api/commands/click)
+- [`cy.getByLabelText()`](/api/commands/getbylabeltext)
