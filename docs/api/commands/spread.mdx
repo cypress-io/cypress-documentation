@@ -9,10 +9,10 @@ sidebar_label: spread
 # spread
 
 Pass each item of an array or array-like subject to a callback as a separate
-argument. `.spread()` works like [`.then()`](/api/commands/then), which passes
-the whole subject as one argument. Use `.spread()` when a command yields
-several values you want to name, such as [`cy.wait()`](/api/commands/wait) with
-multiple aliases.
+argument. Apart from how the callback receives the subject, `.spread()` behaves
+like [`.then()`](/api/commands/then): the same timeout, yields, and retry
+behavior. Use `.spread()` when a command yields several values you want to
+name, such as [`cy.wait()`](/api/commands/wait) with multiple aliases.
 
 ## Syntax
 
