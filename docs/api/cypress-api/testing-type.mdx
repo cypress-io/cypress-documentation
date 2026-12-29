@@ -1,6 +1,6 @@
 ---
 title: 'Cypress.testingType'
-description: Get the current testing type in Cypress.
+description: Cypress.testingType returns the testing type Cypress is running, e2e or component.
 sidebar_label: testingType
 ---
 
@@ -8,11 +8,17 @@ sidebar_label: testingType
 
 # Cypress.testingType
 
-`Cypress.testingType` returns the current testing type, determined by your
-selection in the Cypress Launchpad. The `Cypress.testingType` returns `e2e` for
-[E2E Testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
+`Cypress.testingType` returns the testing type Cypress is running: `e2e` for
+[end-to-end testing](/app/core-concepts/testing-types#What-is-E2E-Testing) or
 `component` for
-[Component Testing](/app/core-concepts/testing-types#What-is-Component-Testing).
+[component testing](/app/core-concepts/testing-types#What-is-Component-Testing).
+The value comes from how you launch Cypress: the testing type you select in the
+Cypress Launchpad, the `--e2e` or `--component` flag passed to
+[`cypress open`](/app/references/command-line#cypress-open) or
+[`cypress run`](/app/references/command-line#cypress-run), or the `testingType`
+option of the [Module API](/app/references/module-api). Without a flag or
+option, `cypress run` and `cypress.run()` run end-to-end tests, so
+`Cypress.testingType` returns `e2e`.
 
 ## Syntax
 
@@ -22,23 +28,140 @@ Cypress.testingType // returns 'e2e' or 'component'
 
 ## Examples
 
-### Testing Type
+### Run setup code for one testing type
 
-```javascript
-it('is running component testing mode', () => {
-  expect(Cypress.testingType).to.equal('component')
+The support files Cypress scaffolds, `cypress/support/e2e.js` and
+`cypress/support/component.js`, both import `cypress/support/commands.js`. A
+`beforeEach()` in that file runs before every test in both testing types, so
+branch on `Cypress.testingType` to run setup for only one of them. Here, only
+end-to-end tests seed the database, since these component tests don't need
+seeded data. The `db:seed` task is registered in
+[Register tasks and load modules for one testing type](#Register-tasks-and-load-modules-for-one-testing-type).
+
+```javascript title="cypress/support/commands.js"
+beforeEach(() => {
+  if (Cypress.testingType === 'e2e') {
+    cy.task('db:seed')
+  }
 })
 ```
 
-### Conditionals
+### Run a suite or test in one testing type
+
+By default, a spec file runs in only one testing type, since component runs skip
+the files that match the end-to-end `specPattern`. A suite reaches both testing
+types when an end-to-end spec and a component spec import the same shared test
+file. To run a shared suite in only one testing type, pick `describe` or
+`describe.skip` from `Cypress.testingType`. Cypress reports the skipped tests as
+pending.
+
+```javascript title="cypress/shared/checkout.js"
+const describeE2E = Cypress.testingType === 'e2e' ? describe : describe.skip
+
+describeE2E('checkout flow', () => {
+  it('completes a purchase', () => {
+    cy.visit('/checkout')
+  })
+})
+```
+
+To skip a single test, call `this.skip()` inside it. The callback's `this` is
+the Mocha test context, so write the callback as a `function`, not an arrow
+function.
 
 ```javascript
-it('does something differently', () => {
-  if (Cypress.testingType === 'e2e') {
-    cy.task('something')
-  } else {
-    cy.task('something else')
+it('completes a purchase', function () {
+  if (Cypress.testingType === 'component') {
+    this.skip()
   }
+
+  cy.visit('/checkout')
+})
+```
+
+### Share custom commands across both testing types
+
+A custom command defined in `cypress/support/commands.js` also runs in both
+testing types, so the command branches on `Cypress.testingType`. The
+`cy.signIn()` command below signs in through the app's API in end-to-end tests
+and, in component tests, stores the user in `localStorage` for the component to
+read.
+
+```javascript title="cypress/support/commands.js"
+Cypress.Commands.add('signIn', (name) => {
+  if (Cypress.testingType === 'e2e') {
+    cy.request('POST', '/api/sessions', { name })
+  } else {
+    cy.window().its('localStorage').invoke('setItem', 'user', name)
+  }
+})
+```
+
+### Register tasks and load modules for one testing type
+
+[`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin) runs in Node, so
+read the testing type there from
+[`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins).
+Cypress loads the whole configuration file on every run, so a module imported
+at the top of the file loads in both testing types. To load a module for only
+one testing type, import the module inside a `config.testingType` branch.
+
+The `setupNodeEvents` function below serves both testing types. For end-to-end
+tests only, the function imports `seedDatabase()` from your database module,
+`cypress/tasks/db.js`, and registers the function as the `db:seed` task.
+Component runs never load the database module or its dependencies.
+
+:::cypress-config-example
+
+```ts
+async function setupNodeEvents(
+  on: Cypress.PluginEvents,
+  config: Cypress.PluginConfigOptions
+) {
+  if (config.testingType === 'e2e') {
+    const { seedDatabase } = await import('./cypress/tasks/db.js')
+
+    on('task', {
+      'db:seed': seedDatabase,
+    })
+  }
+
+  return config
+}
+```
+
+```ts
+{
+  e2e: {
+    setupNodeEvents,
+  },
+  component: {
+    devServer: {
+      framework: 'react',
+      bundler: 'vite',
+    },
+    setupNodeEvents,
+  },
+}
+```
+
+:::
+
+### Map a value to each testing type in TypeScript
+
+`Cypress.TestingType` is the type of `Cypress.testingType`, `'e2e' |
+'component'`. Type an object as `Record<Cypress.TestingType, string>` to hold
+one string per testing type. TypeScript reports an error if a testing type is
+missing from the object.
+
+```ts copyTsToJs
+const userFixture: Record<Cypress.TestingType, string> = {
+  component: 'user-props.json',
+  e2e: 'user-response.json',
+}
+
+it('loads the user fixture for the current testing type', () => {
+  cy.fixture(userFixture[Cypress.testingType]).should('have.property', 'name')
 })
 ```
 
@@ -47,3 +170,9 @@ it('does something differently', () => {
 | Version                                  | Changes                     |
 | ---------------------------------------- | --------------------------- |
 | [7.0.0](/app/references/changelog#7-0-0) | Added `Cypress.testingType` |
+
+## See also
+
+- [`Cypress.browser`](/api/cypress-api/browser)
+- [`Cypress.platform`](/api/cypress-api/platform)
+- [`Cypress.spec`](/api/cypress-api/spec)
