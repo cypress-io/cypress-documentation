@@ -1,6 +1,6 @@
 ---
 title: 'cy.within()'
-description: Scopes all subsequent Cypress commands to within the element.
+description: Scope the commands in a callback to a single DOM element in Cypress.
 sidebar_label: within
 ---
 
@@ -8,8 +8,11 @@ sidebar_label: within
 
 # within
 
-Scopes all subsequent Cypress commands to within the element. Useful when working
-within a particular group of elements such as a `<form>`.
+Scope the commands inside a callback to a single DOM element. Queries such as
+[`cy.get()`](/api/commands/get) and [`cy.contains()`](/api/commands/contains) in
+the callback search only inside that element, so you can work with a form, a
+table row, or a dialog without matching elements elsewhere on the page. When the
+callback finishes, the scope returns to what it was before `.within()`.
 
 ## Syntax
 
@@ -33,7 +36,7 @@ cy.get('.list')
 ```javascript
 cy.within(() => {}) // Errors, cannot be chained off 'cy'
 cy.getCookies().within(() => {}) // Errors, 'getCookies' does not yield a DOM element
-cy.get('div').within(($divs) => {}) // Probably errors, because get('div') yields multiple elements
+cy.get('div').within(($divs) => {}) // Errors if get('div') yields more than one element
 ```
 
 ### Arguments
@@ -41,6 +44,9 @@ cy.get('div').within(($divs) => {}) // Probably errors, because get('div') yield
 <Icon name="angle-right" /> **callbackFn _(Function)_**
 
 Pass a function that takes the current yielded subject as its first argument.
+When `callbackFn` is a regular `function` rather than an arrow function, `this`
+inside it is the test context, so aliases set with
+[`.as()`](/api/commands/as) are available as `this.*`.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -56,16 +62,16 @@ Pass in an options object to change the default behavior of `.within()`.
 - It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
   to chain further commands that rely on the subject after `.within()`.
 
-Trying to return a different element the `.within` callback have no effect:
+Returning a different element from the `.within()` callback has no effect:
 
-```html
+```html title="index.html"
 <div id="within-yields">
   The parent div
   <div class="some-child">Child element</div>
 </div>
 ```
 
-```js
+```javascript title="spec.cy.js"
 cy.get('#within-yields')
   .within(() => {
     // we are trying to return something
@@ -76,18 +82,17 @@ cy.get('#within-yields')
   .should('have.id', 'within-yields')
 ```
 
-Similarly, trying to change the subject by using the
-[cy.wrap](/api/commands/wrap) command inside the `.within` callback have no
-effect:
+Similarly, changing the subject with the [cy.wrap](/api/commands/wrap) command
+inside the `.within()` callback has no effect:
 
-```html
+```html title="index.html"
 <div id="wrap-inside-within">
   The parent div
   <div class="some-child">Child element</div>
 </div>
 ```
 
-```js
+```javascript title="spec.cy.js"
 cy.get('#wrap-inside-within')
   .within(() => {
     // returning cy.wrap(...) has no effect on the yielded value
@@ -103,7 +108,7 @@ cy.get('#wrap-inside-within')
 
 #### Get inputs within a form and submit the form
 
-```html
+```html title="index.html"
 <form>
   <input name="email" type="email" />
   <input name="subject" />
@@ -111,14 +116,14 @@ cy.get('#wrap-inside-within')
 </form>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('form').within(($form) => {
   // you have access to the found form via
   // the jQuery object $form if you need it
 
   // cy.get() will only search for elements within form,
   // not within the entire document
-  cy.get('input[name="email"]').type('john.doe@email.com')
+  cy.get('input[name="email"]').type('jane@cypress.io')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
 })
@@ -128,7 +133,7 @@ cy.get('form').within(($form) => {
 
 #### Find row with specific cell and confirm other cells in the row
 
-```html
+```html title="index.html"
 <table>
   <tr>
     <td>My first client</td>
@@ -140,16 +145,162 @@ cy.get('form').within(($form) => {
 </table>
 ```
 
-```javascript
-cy.contains('My first client')
-  .parent('tr')
-  .within(() => {
-    // all searches are automatically rooted to the found tr element
-    cy.get('td').eq(1).contains('My first project')
-    cy.get('td').eq(2).contains('0')
-    cy.get('td').eq(3).contains('Active')
-    cy.get('td').eq(4).contains('button', 'Edit').click()
+```javascript title="spec.cy.js"
+cy.contains('tr', 'My first client').within(() => {
+  // all searches are automatically rooted to the found tr element
+  cy.get('td').eq(1).contains('My first project')
+  cy.get('td').eq(2).contains('0')
+  cy.get('td').eq(3).contains('Active')
+  cy.get('td').eq(4).contains('button', 'Edit').click()
+})
+```
+
+### Accessible queries
+
+#### Click a link inside the site navigation
+
+[`cy.getByRole()`](/api/commands/getbyrole) respects the `.within()` scope, so
+scoping to a landmark such as the navigation picks the link there rather than a
+link with the same name elsewhere on the page.
+
+```html title="index.html"
+<nav>
+  <a href="#docs">Docs</a>
+  <a href="#pricing">Pricing</a>
+</nav>
+<footer>
+  <a href="#footer-docs">Docs</a>
+</footer>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('navigation').within(() => {
+  cy.getByRole('link', { name: 'Docs' }).click()
+})
+```
+
+### Nested scopes
+
+#### Scope to a section inside a form
+
+Nest `.within()` blocks to narrow the scope further. When the inner block
+finishes, commands return to the outer block's scope.
+
+```html title="index.html"
+<form class="checkout">
+  <fieldset class="shipping">
+    <input name="city" />
+  </fieldset>
+  <fieldset class="billing">
+    <input name="city" />
+  </fieldset>
+  <button type="submit">Continue</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.checkout').within(() => {
+  cy.get('.shipping').within(() => {
+    // only the shipping city, not the billing city
+    cy.get('input[name="city"]').type('Atlanta')
   })
+  // back in the .checkout scope
+  cy.contains('button', 'Continue').click()
+})
+```
+
+### Dialogs
+
+#### Click a button inside a dialog
+
+Scoping to a dialog keeps queries from matching elements behind it. Here, the
+page and the dialog both have a "Save" button, and `.within()` makes sure the
+test clicks the one in the dialog.
+
+```html title="index.html"
+<button>Save</button>
+<dialog open aria-labelledby="rename-title">
+  <h2 id="rename-title">Rename project</h2>
+  <input name="project-name" />
+  <button>Save</button>
+</dialog>
+```
+
+```javascript title="spec.cy.js"
+cy.get('dialog[open]').within(() => {
+  cy.get('input[name="project-name"]').type('Checkout tests')
+  cy.contains('button', 'Save').click()
+})
+```
+
+### Aliases
+
+#### Scope to an aliased element
+
+Alias an element with [`.as()`](/api/commands/as) to scope to it again later in
+the test without repeating its selector.
+
+```html title="index.html"
+<div class="profile-card">
+  <p class="name">Jane Lane</p>
+  <button>Edit</button>
+</div>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.profile-card').as('profileCard')
+
+cy.get('@profileCard').within(() => {
+  cy.get('.name').should('have.text', 'Jane Lane')
+})
+
+cy.get('@profileCard').within(() => {
+  cy.contains('button', 'Edit').click()
+})
+```
+
+### Multiple elements
+
+#### Run `.within()` on each element in a list
+
+`.within()` scopes to a single element. To run the same scoped commands against
+every element a query yields, iterate with [`.each()`](/api/commands/each) and
+wrap each element with [`cy.wrap()`](/api/commands/wrap):
+
+```html title="index.html"
+<ul>
+  <li class="todo">
+    <span class="title">Write tests</span>
+    <button>Done</button>
+  </li>
+  <li class="todo">
+    <span class="title">Fix bugs</span>
+    <button>Done</button>
+  </li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.todo').each(($todo) => {
+  cy.wrap($todo).within(() => {
+    // each search is rooted to the current .todo element
+    cy.get('.title').should('not.be.empty')
+    cy.contains('button', 'Done').should('be.visible')
+  })
+})
+```
+
+### Options
+
+#### Hide `.within()` from the Command Log
+
+Pass the options object **before** the callback. Commands inside the callback
+still display in the Command Log.
+
+```javascript
+cy.get('form').within({ log: false }, () => {
+  cy.get('input[name="email"]').type('jane@cypress.io')
+})
 ```
 
 ### Temporarily escape
@@ -161,9 +312,9 @@ Inside a `.within()` block, `cy.root()` yields the scoped element (here, the
 traverses _up_ from that element to a shared ancestor outside the scope, from
 which you can query elements that live outside the `.within()` context.
 
-```html
+```html title="index.html"
 <section class="example">
-  {/* note the input field outside the form */}
+  <!-- note the input field outside the form -->
   <input id="name" type="text" />
   <form>
     <input name="email" type="email" />
@@ -173,13 +324,13 @@ which you can query elements that live outside the `.within()` context.
 </section>
 ```
 
-```javascript
+```javascript title="spec.cy.js"
 cy.get('form').within(($form) => {
   // temporarily escape the .within context: cy.root() is the <form>, and
   // .closest('.example') walks up to the ancestor outside it
   cy.root().closest('.example').find('#name').type('Joe')
   // continue using the .within context
-  cy.get('input[name="email"]').type('john.doe@email.com')
+  cy.get('input[name="email"]').type('jane@cypress.io')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit()
 })
@@ -220,6 +371,70 @@ cy.get('.ag-header-cell')
   .type('hello')
 ```
 
+### Re-rendered elements
+
+When the `.within()` subject comes from a query such as
+[`cy.get()`](/api/commands/get), queries inside the callback re-run that query
+if the page replaces the element, such as when a framework re-renders a list.
+The queries inside the callback retry against the new element until their
+assertions pass or they time out.
+
+```html title="index.html"
+<ul id="results">
+  <li>Loading…</li>
+</ul>
+<script>
+  setTimeout(() => {
+    document.querySelector('#results').outerHTML =
+      '<ul id="results"><li>Cypress App</li><li>Cypress Cloud</li></ul>'
+  }, 500)
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#results').within(() => {
+  // finds the items in the new #results list after the page replaces it
+  cy.get('li').should('have.length', 2)
+  cy.contains('li', 'Cypress Cloud').should('be.visible')
+})
+```
+
+### Shadow DOM
+
+Inside `.within()`, queries such as [`cy.get()`](/api/commands/get) search the
+`.within()` subject. When the subject is a shadow root, such as one yielded by
+[`.shadow()`](/api/commands/shadow), or an element inside a shadow root, the
+queries search that shadow tree without the `includeShadowDom` option. To reach
+a shadow root below the subject, such as from a light DOM ancestor of the
+shadow host, pass `includeShadowDom: true` to the query.
+
+```html title="index.html"
+<div id="card-container">
+  <user-card></user-card>
+</div>
+<script>
+  const root = document
+    .querySelector('user-card')
+    .attachShadow({ mode: 'open' })
+  root.innerHTML = '<p class="name">Jane Lane</p><button>Follow</button>'
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.get('user-card')
+  .shadow()
+  .within(() => {
+    // searches the shadow root, no includeShadowDom needed
+    cy.get('.name').should('have.text', 'Jane Lane')
+    cy.contains('button', 'Follow').click()
+  })
+
+cy.get('#card-container').within(() => {
+  // the shadow root is below the subject, so includeShadowDom is needed
+  cy.get('.name', { includeShadowDom: true }).should('have.text', 'Jane Lane')
+})
+```
+
 ## Rules
 
 <HeaderRequirements />
@@ -250,14 +465,14 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/within/go-within-other-dom-elements.png"
-  alt="Command Log within"
+  alt="Command Log showing get .query-form, then a within group with get input:first nested inside it"
 />
 
 Click `within` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/within/within-shows-its-yield-in-console-log.png"
-  alt="Console Log within"
+  alt="DevTools console showing the within command and the form element it yielded"
 />
 
 ## History
@@ -265,9 +480,10 @@ Click `within` in the Command Log to print these details to the console:
 | Version                                    | Changes                                                                          |
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | [12.0.0](/app/references/changelog#12-0-0) | `.within()` now throws an error when given more than one element as the subject. |
-| [5.4.0](/app/references/changelog#5-4-0)   | fixed the yielded value to always be the parent element                          |
+| [0.11.0](/app/references/changelog#0-11-0) | Added option `log`                                                               |
 | [< 0.3.3](/app/references/changelog#0-3-3) | `.within()` command added                                                        |
 
 ## See also
 
+- [`.each()`](/api/commands/each)
 - [`.root()`](/api/commands/root)
