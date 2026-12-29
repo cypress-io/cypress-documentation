@@ -46,10 +46,12 @@ whose text content, trimmed of surrounding whitespace, matches.
 
 <Icon name="angle-right" /> **values _(Array)_**
 
-An array of values, indexes, or text contents of the `<option>`s to select.
-The `<select>` needs the `multiple` attribute. Cypress matches the array by
-text only when no entry matches a `value` or index, so an array that mixes
-values and text selects only the options matched by `value` or index.
+An array of values, indexes, or text contents of the `<option>`s to select. An
+array with more than one entry needs a `<select>` with the `multiple`
+attribute. Cypress matches the array by text only when no entry matches a
+`value` or index, so an array that mixes values and text selects only the
+options matched by `value` or index. Once one entry matches, `.select()` skips
+entries that match no `<option>`.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -88,14 +90,17 @@ cy.get('select').select('apples').should('have.value', '456')
 
 #### Select an option whose text has extra whitespace
 
-`.select()` trims the whitespace and line breaks around an option's text before
-matching it, so `'New York'` matches the first option below. To match a
-non-breaking space, write it as `&nbsp;` or `\u00a0` in the argument. A regular
-space doesn't match it.
+Before matching an option's text, `.select()` removes its line breaks and trims
+the whitespace around it, so `'New York'` matches the first option below. To
+match a non-breaking space, write it as `&nbsp;` or `\u00a0` in the argument. A
+regular space doesn't match it.
 
+{/* prettier-ignore */}
 ```html title="index.html"
 <select>
-  <option value="1">New York</option>
+  <option value="1">
+    New York
+  </option>
   <option value="2">San&nbsp;Francisco</option>
 </select>
 ```
@@ -131,8 +136,8 @@ cy.get('#country').should('have.value', 'US')
 #### Select an option whose text repeats in another `<optgroup>`
 
 When two options in a single-select share the same text, selecting by that
-text errors because it matches more than one `<option>`. Select by `value`
-instead.
+text fails after the command's `timeout`, because the text matches more than
+one `<option>`. Select by `value` instead.
 
 ```html title="index.html"
 <select id="team">
@@ -690,8 +695,9 @@ assert that it's disabled, as in
 ### Events fired by `.select()`
 
 `.select()` clicks the `<select>`, then clicks each matching `<option>`, and
-then sets the new selection. Each click fires the `mousedown`, `focus`,
-`mouseup`, and `click` events. When the selection changes, `.select()` then
+then sets the new selection. Each click fires the same pointer and mouse events
+as [`.click()`](/api/commands/click), including `mousedown`, `mouseup`, and
+`click`, and the first click focuses the `<select>`. When the selection changes, `.select()` then
 fires an `input` event and a `change` event on the `<select>`. Selecting an
 option that is already selected fires neither event, the same as choosing it
 again in the browser.
@@ -722,8 +728,8 @@ For Select2 widgets, read
 
 <HeaderAssertions />
 
-- `.select()` automatically retries until the `<select>` contains an enabled
-  `<option>` matching each argument.
+- `.select()` automatically retries until the `<select>` contains at least one
+  `<option>` matching the argument, and every matched `<option>` is enabled.
 - `.select()` automatically waits for the element to reach an
   [actionable state](/app/core-concepts/interacting-with-elements).
 - `.select()` automatically [retries](/app/core-concepts/retry-ability)
@@ -760,10 +766,10 @@ Click `select` in the Command Log to print these details to the console:
 
 ## History
 
-| Version                                  | Changes                                                     |
-| ---------------------------------------- | ----------------------------------------------------------- |
-| [8.5.0](/app/references/changelog#8-5-0) | Added support for selecting an `<option>` by index          |
-| [4.6.0](/app/references/changelog#4-6-0) | Added `force` option to select within a disabled `<select>` |
+| Version                                  | Changes                                            |
+| ---------------------------------------- | -------------------------------------------------- |
+| [8.5.0](/app/references/changelog#8-5-0) | Added support for selecting an `<option>` by index |
+| [4.6.0](/app/references/changelog#4-6-0) | `force` selects within a disabled `<select>`       |
 
 ## See also
 
