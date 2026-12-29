@@ -436,9 +436,11 @@ cy.get('input[name="field-name"]')
 
 :::info
 
-Another plugin that we recommend for selecting multiple elements is the
-[Cypress Testing Library](https://github.com/testing-library/cypress-testing-library).
-Cypress Testing Library extends Cypress by adding `findBy` and `findAllBy` commands.
+To select elements the way a user finds them, use the built-in
+[`cy.getByRole()`](/api/commands/getbyrole),
+[`cy.getByLabelText()`](/api/commands/getbylabeltext), and
+[`cy.getByText()`](/api/commands/getbytext) queries. Each one yields every
+matching element.
 
 :::
 

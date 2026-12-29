@@ -558,80 +558,13 @@ or remove it and use the built-in `cy.getByRole()`.
 
 ### How to migrate from Testing Library `findByRole()` to `cy.getByRole()`
 
-`cy.getByRole()` does what the `findByRole()` and `findAllByRole()` queries from
+Rename `findByRole()` and `findAllByRole()` from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
-do for role queries, without a plugin. Most calls translate by renaming the
-query, and the state options become a chained
-[`.filter()`](#Narrow-the-results-by-state-with-filter).
-
-<Badge type="danger">Before: Cypress Testing Library</Badge>
-
-```javascript title="spec.cy.js"
-cy.findByRole('button', { name: 'Save' }).click()
-cy.findByRole('button', { name: /save/i }).click()
-cy.findAllByRole('listitem').should('have.length', 3)
-cy.findByRole('tab', { selected: true }).should('have.text', 'Billing')
-cy.findByRole('checkbox', { checked: true }).should(
-  'have.attr',
-  'name',
-  'terms'
-)
-```
-
-<Badge type="success">After: `cy.getByRole()`</Badge>
-
-```javascript title="spec.cy.js"
-cy.getByRole('button', { name: 'Save' }).click()
-cy.getByRole('button', { name: /save/i }).click()
-cy.getByRole('listitem').should('have.length', 3)
-cy.getByRole('tab')
-  .filter('[aria-selected="true"]')
-  .should('have.text', 'Billing')
-cy.getByRole('checkbox').filter(':checked').should('have.attr', 'name', 'terms')
-```
-
-Keep these differences in mind as you migrate:
-
-- **Native elements only, by default.** For a role that HTML has an element
-  for, `cy.getByRole()` skips elements that have the role only through a `role`
-  attribute, so a test that found a `<div role="button">` with `findByRole()`
-  fails after the migration. Decide for each one whether the application should
-  use the native element, or whether the test should pass `native: false`. To
-  keep your current behavior while you migrate,
-  [overwrite the query](#Change-the-native-default-for-your-project) to default
-  to `native: false`, or wrap it in a custom query of your own.
-- **Every match, not one.** `cy.getByRole()` yields every match, like
-  `findAllByRole()`, instead of failing when more than one element matches.
-  Narrow the `name`, or chain [`.first()`](/api/commands/first), to act on one.
-- **State options.** The `checked`, `selected`, `pressed`, `expanded`,
-  `current`, `busy`, `level`, and `value` options become a chained `.filter()`.
-  The error for each of these options names the filter to use.
-
-When no other Testing Library queries remain in your tests, remove
-`@testing-library/cypress` from your dependencies, its import from your support
-file, and its entry in the `types` of your `tsconfig.json`.
-
-<CopyPrompt
-  title="Migrate from Testing Library findByRole() to cy.getByRole()"
-  subtext="Move your role queries to the built-in cy.getByRole() and get a list of the elements that need a decision about native elements."
-  defaultCollapsed
-  excludeFromLlmExport
-  prompt={`Migrate this project's Cypress tests from Testing Library's findByRole() and findAllByRole() queries to the built-in cy.getByRole() query. First read https://docs.cypress.io/api/commands/getbyrole.md, then work through these steps:
-
-1. Find every cy.findByRole() and cy.findAllByRole() call in the Cypress specs, custom commands, and support files. If the project defines its own getByRole custom command, stop and tell me, since it conflicts with the built-in query.
-
-2. Replace each call with cy.getByRole(), keeping the role, the command it's chained from, and the name, timeout, log, and hidden options as they are.
-
-3. Replace the checked, selected, pressed, expanded, current, busy, level, and value options with a chained .filter(), as the page describes. Use :checked only for native checkboxes and radios, and [aria-checked="true"] for elements that get their role from a role attribute.
-
-4. Run the migrated specs. cy.getByRole() matches only native elements for roles that HTML has an element for, so a test that found an element such as a <div role="button"> now fails. Don't add native: false to every call. List each of these elements with its spec file and line, so I can decide whether the application should use the native element or the test should pass native: false.
-
-5. If no other Testing Library queries remain, remove @testing-library/cypress from package.json, its import from the support file, and its entry in the types of tsconfig.json. Keep it if any other Testing Library query, such as findByLabelText(), is still in use.
-
-6. Flag any option or pattern with no direct equivalent instead of guessing.
-
-Finish with a summary of what changed and the list of elements that need a decision.`}
-/>
+to `cy.getByRole()`. Most calls need no other change. The guide to
+[migrating `findByRole()`](/app/guides/migration/testing-library-to-cypress#Replace-findByRole-with-cygetByRole)
+has before and after examples, and covers elements that have their role only
+through a `role` attribute, the state options such as `checked`, and queries that
+match more than one element.
 
 ## Rules
 
@@ -683,3 +616,4 @@ number of elements found to the console.
 - [`cy.getByText()`](/api/commands/getbytext)
 - [`.within()`](/api/commands/within)
 - [Accessibility testing](/app/guides/accessibility-testing)
+- [Migrate from Testing Library](/app/guides/migration/testing-library-to-cypress)
