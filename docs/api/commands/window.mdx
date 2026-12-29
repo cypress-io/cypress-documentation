@@ -9,9 +9,7 @@ slug: /api/commands/window
 
 # window
 
-Get the `window` object of the page under test. Cypress loads that page in an
-iframe, so this is the application's window, separate from the `window` your
-test code runs in.
+Get the `window` object of the page under test.
 
 ## Syntax
 
@@ -95,19 +93,6 @@ cy.window()
   .invoke('getState')
   .its('cart.items')
   .should('have.length', 1)
-```
-
-#### Read a value from localStorage
-
-`localStorage` is a property of the window, so `.its()` and `.invoke()` read a
-key the application stores, such as a saved setting.
-
-```javascript
-cy.get('[data-cy="dark-mode"]').click()
-cy.window()
-  .its('localStorage')
-  .invoke('getItem', 'theme')
-  .should('equal', 'dark')
 ```
 
 #### Type custom window properties in TypeScript
@@ -216,23 +201,6 @@ cy.get('[data-cy="help"]').click()
 cy.get('@open').should('have.been.calledWith', '/help')
 ```
 
-### Fail a test when the application logs a console error
-
-To catch errors the application logs while the page loads, spy on
-`console.error` in the `onBeforeLoad` callback of
-[`cy.visit()`](/api/commands/visit), which runs before the application's own
-scripts. Then assert that the spy was never called.
-
-```javascript
-cy.visit('/', {
-  onBeforeLoad(win) {
-    cy.spy(win.console, 'error').as('consoleError')
-  },
-})
-cy.get('[data-cy="checkout"]').click()
-cy.get('@consoleError').should('not.have.been.called')
-```
-
 ### Check the window size and scroll position
 
 Window properties such as `innerWidth` and `scrollY` retry like any other
@@ -263,9 +231,7 @@ cy.window({ timeout: 10000 }).should('have.property', 'appReady', true)
 ### Read the window after a cross-origin navigation
 
 `cy.window()` yields the application's current window, even after the
-application navigates to another origin. The browser's same-origin policy still
-applies to that window, so reading one of its properties from the test, such as
-with `.its()`, throws a `SecurityError`. To read the window of another origin,
+application navigates to another origin. To read the window of another origin,
 call `cy.window()` inside [`cy.origin()`](/api/commands/origin):
 
 ```javascript
@@ -277,28 +243,8 @@ cy.origin('https://auth.cypress.io', () => {
 
 ### Compare event types against the application's window
 
-Cypress loads the application in an `iframe`, so the application and the test
-each have their own `window`, with their own copies of classes such as
-`KeyboardEvent`. An event fired in the application, including one from
-`.type()`, is an instance of the application's `KeyboardEvent`, not the
-test's, so this check fails even though `console.log(event)` shows a
-`KeyboardEvent`:
-
-```js
-it('fails to match the test window KeyboardEvent', (done) => {
-  cy.get('#test-input').then(($input) => {
-    $input.get(0).addEventListener('keydown', (event) => {
-      expect(event instanceof KeyboardEvent).to.be.true // fails
-      done()
-    })
-  })
-
-  cy.get('#test-input').type('A')
-})
-```
-
-Compare against the class on the application's window, which `cy.window()`
-yields:
+To check the type of an event fired in the application, compare it against the
+class on the window that `cy.window()` yields, such as `win.KeyboardEvent`:
 
 ```js
 it('matches the application window KeyboardEvent', (done) => {
