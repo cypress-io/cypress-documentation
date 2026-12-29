@@ -11,9 +11,6 @@ slug: /api/commands/clear
 
 Clear the value of an `input`, `textarea`, or `contenteditable` element.
 
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.clear()`.
-
 :::info
 
 An alias for [`.type('{selectall}{del}')`](/api/commands/type), except that
