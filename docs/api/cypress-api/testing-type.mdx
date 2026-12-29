@@ -28,16 +28,6 @@ Cypress.testingType // returns 'e2e' or 'component'
 
 ## Examples
 
-### Assert on the current testing type
-
-In a component spec, assert that Cypress is running component tests.
-
-```javascript
-it('is running component testing mode', () => {
-  expect(Cypress.testingType).to.equal('component')
-})
-```
-
 ### Run setup code for one testing type
 
 The support files Cypress scaffolds, `cypress/support/e2e.js` and
@@ -46,7 +36,7 @@ The support files Cypress scaffolds, `cypress/support/e2e.js` and
 branch on `Cypress.testingType` to run setup for only one of them. Here, only
 end-to-end tests seed the database, since these component tests don't need
 seeded data. The `db:seed` task is registered in
-[Register Node events for one testing type](#Register-Node-events-for-one-testing-type).
+[Register tasks and load modules for one testing type](#Register-tasks-and-load-modules-for-one-testing-type).
 
 ```javascript title="cypress/support/commands.js"
 beforeEach(() => {
@@ -107,27 +97,32 @@ Cypress.Commands.add('signIn', (name) => {
 })
 ```
 
-### Register Node events for one testing type
+### Register tasks and load modules for one testing type
 
 [`setupNodeEvents`](/app/plugins/plugins-guide#Using-a-plugin) runs in Node, so
 read the testing type there from
 [`config.testingType`](/api/node-events/configuration-api#Test-Type-Specific-Plugins).
-The `setupNodeEvents` function below serves both testing types and registers the
-`db:seed` task only for end-to-end tests.
+Cypress loads the whole configuration file on every run, so a module imported
+at the top of the file loads in both testing types. To load a module for only
+one testing type, import the module inside a `config.testingType` branch.
+
+The `setupNodeEvents` function below serves both testing types. For end-to-end
+tests only, the function imports `seedDatabase()` from your database module,
+`cypress/tasks/db.js`, and registers the function as the `db:seed` task.
+Component runs never load the database module or its dependencies.
 
 :::cypress-config-example
 
 ```ts
-function setupNodeEvents(
+async function setupNodeEvents(
   on: Cypress.PluginEvents,
   config: Cypress.PluginConfigOptions
 ) {
   if (config.testingType === 'e2e') {
+    const { seedDatabase } = await import('./cypress/tasks/db.js')
+
     on('task', {
-      'db:seed'() {
-        // reset and seed your test database here
-        return null
-      },
+      'db:seed': seedDatabase,
     })
   }
 
@@ -169,14 +164,6 @@ it('loads the user fixture for the current testing type', () => {
   cy.fixture(userFixture[Cypress.testingType]).should('have.property', 'name')
 })
 ```
-
-## Notes
-
-### `Cypress.config()` leaves out `testingType`
-
-In spec and support files, read the testing type from `Cypress.testingType`.
-[`Cypress.config()`](/api/cypress-api/config) leaves `testingType` out of the
-configuration it returns, so `Cypress.config('testingType')` is `undefined`.
 
 ## History
 
