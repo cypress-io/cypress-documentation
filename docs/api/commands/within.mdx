@@ -1,6 +1,6 @@
 ---
 title: 'cy.within()'
-description: Scopes all subsequent Cypress commands to within the element.
+description: Scope the commands in a callback to a single DOM element in Cypress.
 sidebar_label: within
 ---
 
@@ -8,11 +8,11 @@ sidebar_label: within
 
 # within
 
-Scopes all subsequent Cypress commands to within the element. Useful when working
-within a particular group of elements such as a `<form>`.
-
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.within()`.
+Scope the commands inside a callback to a single DOM element. Queries such as
+[`cy.get()`](/api/commands/get) and [`cy.contains()`](/api/commands/contains) in
+the callback search only inside that element, so you can work with a form, a
+table row, or a dialog without matching elements elsewhere on the page. When the
+callback finishes, the scope returns to what it was before `.within()`.
 
 ## Syntax
 
