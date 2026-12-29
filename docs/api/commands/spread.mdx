@@ -65,9 +65,6 @@ Pass in an options object to change the default behavior of `.spread()`.
   array carries over to the next command.
 - If the callback returns `null` and calls no Cypress commands, `.spread()`
   yields `null`.
-- If the callback calls Cypress commands **and** returns a truthy synchronous
-  value, Cypress throws an error: _"cy.spread() failed because
-  you are mixing up async and sync code."_
 - If the return value contains DOM elements, it is
   [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
   chain further commands that rely on the subject after `.spread()`.
@@ -194,7 +191,7 @@ cy.getCookies().then(([first, second]) => {})
 Keep these differences in mind when choosing between them:
 
 - `.spread()` checks that the subject is array-like and fails with a Cypress
-  error that links to this page when it isn't.
+  error when it isn't.
 - In TypeScript, `.spread()` types every callback parameter as `any`, while
   destructuring in `.then()` keeps the subject's element type. Annotate the
   `.spread()` parameters to keep type checking:
