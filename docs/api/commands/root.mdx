@@ -1,6 +1,6 @@
 ---
 title: 'cy.root()'
-description: Get the root DOM element in Cypress.
+description: Get the root DOM element in Cypress, either the html element or the current .within() element.
 sidebar_label: root
 slug: /api/commands/root
 ---
@@ -9,7 +9,8 @@ slug: /api/commands/root
 
 # root
 
-Get the root DOM element.
+Get the root DOM element: `<html>`, or the element of the current
+[`.within()`](/api/commands/within) callback.
 
 ## Syntax
 
@@ -23,9 +24,9 @@ cy.root(options)
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.root() // Yield root element <html>
-cy.get('nav').within(($nav) => {
-  cy.root() // Yield root element <nav>
+cy.root() // yields <html>
+cy.get('nav').within(() => {
+  cy.root() // yields <nav>
 })
 ```
 
@@ -33,7 +34,7 @@ cy.get('nav').within(($nav) => {
 
 <Icon name="angle-right" /> **options _(Object)_**
 
-Pass in an options object to change the default behavior of `.root()`.
+Pass in an options object to change the default behavior of `cy.root()`.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -42,33 +43,110 @@ Pass in an options object to change the default behavior of `.root()`.
 
 <HeaderYields />
 
-`cy.root()` yields the root DOM element.
-
-The root element yielded is `<html>` by default. However, when calling `.root()`
-from a [`.within()`](/api/commands/within) command, the root element points
-to the element you are "within".
+`cy.root()` yields `<html>`, or, inside a [`.within()`](/api/commands/within)
+callback, the element you are "within".
 
 `cy.root()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
 
-### HTML
+### Default root element
 
-#### Get the root element
+#### Get the `<html>` element with `cy.root()`
 
 ```javascript
 cy.root() // yields <html>
 ```
 
-### Within
+#### Get `<html>` with `cy.root()` after other commands
 
-#### Get the root element in a [`.within()`](/api/commands/within) callback function
+Outside a [`.within()`](/api/commands/within) callback, `cy.root()` yields
+`<html>` no matter which commands ran before it.
 
 ```javascript
-cy.get('form').within(($form) => {
-  cy.get('input[name="email"]').type('john.doe@email.com')
+cy.get('.card')
+cy.root().should('match', 'html') // yields <html>, not .card
+```
+
+### Root element inside `.within()`
+
+#### Submit a form from inside its `.within()` callback
+
+```javascript
+cy.get('form').within(() => {
+  cy.get('input[name="email"]').type('jane.doe@cypress.io')
   cy.get('input[name="subject"]').type('Question about pricing')
   cy.root().submit() // submits the form yielded from 'within'
+})
+```
+
+#### Assert on the `.within()` element with `cy.root()`
+
+Chain assertions off `cy.root()` to check the scoped element, such as a card or
+an accordion, without leaving the `.within()` callback.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.root().should('have.attr', 'aria-expanded', 'true')
+  cy.get('.items').should('be.visible')
+})
+```
+
+#### Get the innermost element in nested `.within()` callbacks
+
+In nested `.within()` callbacks, `cy.root()` yields the element of the
+innermost callback it runs in.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.get('.items').within(() => {
+    cy.root().should('have.class', 'items') // innermost scope
+  })
+  cy.root().should('have.class', 'card') // back to the outer scope
+})
+```
+
+#### Check each table row with `.within()` and `cy.root()`
+
+`.within()` scopes to a single element, so pair it with
+[`.each()`](/api/commands/each) to run the same checks against every row.
+
+```javascript
+cy.get('tr.row').each(($row) => {
+  cy.wrap($row).within(() => {
+    cy.root().should('have.attr', 'data-status', 'paid')
+  })
+})
+```
+
+#### Reach elements outside a `.within()` scope with `cy.root()`
+
+Chain [`.closest()`](/api/commands/closest) off `cy.root()` to walk up to an
+ancestor outside the scoped element, then search from there. The
+[`.within()` page](/api/commands/within#Temporarily-escape) covers this pattern
+in more detail.
+
+```javascript
+cy.get('.card').within(() => {
+  cy.root().closest('.example').find('#name').type('Jane')
+})
+```
+
+## Notes
+
+### `cy.root()` in component tests
+
+In a component test, `cy.root()` yields `<html>`, not the mounted component.
+`cy.mount()` renders the component inside the default `[data-cy-root]` element,
+so call `cy.root()` inside a `.within()` callback on that element to yield the
+component's container.
+
+```javascript
+// after cy.mount()
+cy.root().should('match', 'html')
+
+cy.get('[data-cy-root]').within(() => {
+  cy.root().should('match', '[data-cy-root]')
 })
 ```
 
@@ -76,20 +154,19 @@ cy.get('form').within(($form) => {
 
 <HeaderRequirements />
 
-- `cy.root()` must be chained off `cy`.
+- `cy.root()` is chained off of `cy`. When chained off another command, it
+  ignores that command's subject.
 
 <HeaderAssertions />
 
 - `cy.root()` automatically [retries](/app/core-concepts/retry-ability)
-  until all chained assertions have passed
+  until all chained assertions have passed.
 
 <HeaderTimeouts />
 
 - `cy.root()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
-
-**_Get root element_**
 
 ```javascript
 cy.root().should('match', 'html')
@@ -103,17 +180,24 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/root/find-root-element-and-assert.png"
-  alt="Command Log root"
+  alt="Command Log showing root yielding html, then ul.query-ul inside within, each with a passing assertion"
 />
 
 Click `root` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/root/console-log-root-which-is-usually-the-main-document.png"
-  alt="Console Log root"
+  alt="DevTools console showing the root command and the html element it yielded"
 />
+
+## History
+
+| Version                                    | Changes                    |
+| ------------------------------------------ | -------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `cy.root()` became a query |
 
 ## See also
 
+- [`.closest()`](/api/commands/closest)
 - [`cy.get()`](/api/commands/get)
 - [`.within()`](/api/commands/within)
