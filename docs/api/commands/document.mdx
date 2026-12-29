@@ -1,6 +1,6 @@
 ---
 title: 'cy.document()'
-description: Get the window.document of the page that is currently active.
+description: Get the window.document of the page under test in Cypress.
 sidebar_label: document
 slug: /api/commands/document
 ---
@@ -9,7 +9,7 @@ slug: /api/commands/document
 
 # document
 
-Get the `window.document` of the page that is currently active.
+Get the `window.document` of the page under test.
 
 ## Syntax
 
@@ -197,12 +197,11 @@ Click `document` in the Command Log to print these details to the console:
 
 ## History
 
-| Version                                    | Changes                                                                                                                          |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| [14.0.0](/app/references/changelog#14-0-0) | `cy.document()` errors when used outside [`cy.origin()`](/api/commands/origin) after the application navigates to another origin |
-| [8.3.1](/app/references/changelog#8-3-1)   | `cy.document()` typings accept the `timeout` option                                                                              |
-| [0.11.6](/app/references/changelog#0-11-6) | `cy.document()` logs to the Command Log and verifies upcoming assertions                                                         |
-| [0.6.14](/app/references/changelog#0-6-14) | `cy.document()` yields the raw `document` object instead of a jQuery-wrapped one                                                 |
+| Version                                    | Changes                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| [8.3.1](/app/references/changelog#8-3-1)   | `cy.document()` typings accept the `timeout` option                              |
+| [0.11.6](/app/references/changelog#0-11-6) | `cy.document()` logs to the Command Log and verifies upcoming assertions         |
+| [0.6.14](/app/references/changelog#0-6-14) | `cy.document()` yields the raw `document` object instead of a jQuery-wrapped one |
 
 ## See also
 
