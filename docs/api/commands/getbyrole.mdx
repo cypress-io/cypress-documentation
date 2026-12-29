@@ -323,6 +323,29 @@ For widget roles that HTML has no element for, such as `tab`, `menuitem`, or
 `cy.getByRole()` always matches the `role` attribute. Passing `native: true`
 with one of these roles throws an error.
 
+#### Find an inline SVG by its accessible name
+
+An `<svg role="img">` counts as native. Adding `role="img"` is the standard way
+to expose an inline SVG as an image. The accessible name comes from the SVG's
+`aria-label`, or from its `<title>` when it has no label.
+
+```html title="index.html"
+<svg role="img"><title>Search</title></svg>
+
+<svg><title>Settings</title></svg>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('img', { name: 'Search' }).should('be.visible')
+
+// The second <svg> has no role attribute, so it's skipped
+cy.getByRole('img', { name: 'Settings' }).should('not.exist')
+```
+
+`cy.getByRole()` never matches an `<svg>` without a `role` attribute, because
+browsers disagree on its role. When an `<svg>` without a role has the name
+you asked for, the error suggests adding `role="img"` to the `<svg>`.
+
 #### Include elements with a `role` attribute
 
 Pass `native: false` to also match elements that have the role only through a
@@ -334,12 +357,9 @@ library.
 cy.getByRole('button', { name: 'Cancel', native: false }).click()
 ```
 
-Some widely used patterns need `native: false` even though they follow the ARIA
-authoring practices, because HTML has a different element for the role:
-
-- An autocomplete `<input role="combobox">`. The native combobox is a
-  `<select>` or an `<input>` with a `list` attribute.
-- An icon `<svg role="img">`. The native image is an `<img>`.
+An autocomplete `<input role="combobox">` needs `native: false` even though the
+pattern follows the ARIA authoring practices. The native combobox is a
+`<select>` or an `<input>` with a `list` attribute.
 
 When `cy.getByRole()` skips an element only because it has the role through a `role`
 attribute, the error says so and suggests passing `{ native: false }`.
