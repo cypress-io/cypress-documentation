@@ -1,0 +1,454 @@
+---
+title: 'Migrate from Testing Library to Cypress: complete migration guide'
+description: 'Replace Cypress Testing Library queries such as findByRole(), findByText(), and findByTestId() with built-in Cypress queries, then remove the @testing-library/cypress plugin.'
+sidebar_label: Migrate from Testing Library
+sidebar_position: 25
+slug: /app/guides/migration/testing-library-to-cypress
+---
+
+<ProductHeading product="app" />
+
+# Migrating from Testing Library to Cypress
+
+<CopyPrompt
+  defaultCollapsed
+  excludeFromLlmExport
+  title="Migrate from Testing Library to Cypress with your AI assistant"
+  subtext="Replace every Testing Library query in your Cypress tests, and get a list of the calls that need your decision."
+  prompt={`Migrate this project's Cypress tests from Cypress Testing Library (@testing-library/cypress) to built-in Cypress queries. First read https://docs.cypress.io/app/guides/migration/testing-library-to-cypress.md for the mappings and differences, then work through these steps:
+
+1. Take inventory. Find every cy.findBy*() and cy.findAllBy*() call in the Cypress specs, custom commands, and support files. Note any configureCypressTestingLibrary() or configure() call that changes testIdAttribute. Don't touch Testing Library in tests that Cypress doesn't run, such as Jest or Vitest tests.
+
+2. Check for blockers. The project needs Cypress 16.7.0 or later. If the project defines its own getByRole, getByText, or getByLabelText custom command, stop and tell me, since the name conflicts with a built-in query.
+
+3. Replace findByRole, findByLabelText, and findByText, and their findAllBy versions, with cy.getByRole(), cy.getByLabelText(), and cy.getByText(). Keep the exact, name, hidden, timeout, and log options. Replace the other options as the guide's options tables describe.
+
+4. Replace findByTestId, findByPlaceholderText, findByAltText, findByTitle, and findByDisplayValue as the guide describes. Where the query is chained off an element, use .find(), because cy.get() ignores the element it's chained from.
+
+5. Keep the one-match check where a test relied on it. A findBy query fails when several elements match, and the Cypress queries yield all of them. Add .should('have.length', 1) where only an assertion or .check() follows the query.
+
+6. Run the migrated specs. If a cy.getByRole() call fails because the element has its role only through a role attribute, such as a <div role="button">, don't add native: false. List the element with its spec file and line, so I can decide whether the app should use the native element.
+
+7. Don't translate a normalizer option, or any option the guide doesn't list. List each one with its spec file and line, and suggest a replacement.
+
+8. When no Testing Library queries remain in the Cypress tests, remove @testing-library/cypress from package.json, its import from the support file, any Cypress.require() of it, and its entry in the types of tsconfig.json. Then run the specs again.
+
+Finish with a summary of what changed and the list of calls that need a decision.`}
+/>
+
+Cypress has built-in queries that find elements by role, label, and text, so your
+tests no longer need the
+[Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
+plugin for them. [`cy.get()`](/api/commands/get) and
+[`.filter()`](/api/commands/filter) replace the plugin's other queries. After you
+migrate, you can remove `@testing-library/cypress`, which is no longer actively
+maintained.
+
+You can migrate one query or one spec at a time. The built-in queries and the
+plugin's queries work side by side in the same test.
+
+This guide covers the `cy.findBy*()` and `cy.findAllBy*()` queries in Cypress
+tests. Tests that run in Jest or Vitest can keep using Testing Library.
+
+## Testing Library to Cypress cheat sheet
+
+Each `findAllBy*()` query has the same replacement as its `findBy*()` version.
+Select a query to see its examples and options.
+
+| Testing Library                                                                         | Cypress                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`cy.findByAltText('Ada Lovelace')`](#Replace-placeholder-alt-text-and-title-queries)   | `cy.get('[alt="Ada Lovelace"]')`                                   |
+| [`cy.findByDisplayValue('Ada')`](#Replace-findByDisplayValue-with-filter)               | `cy.get('input').filter((i, el) => Cypress.$(el).val() === 'Ada')` |
+| [`cy.findByLabelText('Email')`](#Replace-findByLabelText-with-cygetByLabelText)         | `cy.getByLabelText('Email')`                                       |
+| [`cy.findByPlaceholderText('Search')`](#Replace-placeholder-alt-text-and-title-queries) | `cy.get('[placeholder="Search"]')`                                 |
+| [`cy.findByRole('button', { name: 'Save' })`](#Replace-findByRole-with-cygetByRole)     | `cy.getByRole('button', { name: 'Save' })`                         |
+| [`cy.findByTestId('submit')`](#Replace-findByTestId-with-cyget)                         | `cy.get('[data-testid="submit"]')`                                 |
+| [`cy.findByText('Order placed')`](#Replace-findByText-with-cygetByText)                 | `cy.getByText('Order placed')`                                     |
+| [`cy.findByTitle('Close')`](#Replace-placeholder-alt-text-and-title-queries)            | `cy.get('[title="Close"]')`                                        |
+
+Two differences apply to every query in the table:
+
+- [A Cypress query yields every match](#Check-for-one-match-where-findBy-did), and
+  a `findBy*()` query fails when several elements match.
+- [`cy.get()` ignores the element it's chained from](#Search-inside-an-element-with-find),
+  so use `.find()` in a chain.
+
+## Example of a migrated Testing Library test
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByLabelText('Email').type('ada.lovelace@example.com')
+cy.findByPlaceholderText('Promo code').type('SPRING')
+cy.findByRole('button', { name: 'Place order' }).click()
+cy.findByText('Order placed').should('be.visible')
+cy.findByTestId('order-total').should('have.text', '$42.00')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Email').type('ada.lovelace@example.com')
+cy.get('[placeholder="Promo code"]').type('SPRING')
+cy.getByRole('button', { name: 'Place order' }).click()
+cy.getByText('Order placed').should('be.visible')
+cy.get('[data-testid="order-total"]').should('have.text', '$42.00')
+```
+
+## Prepare your project for the built-in queries
+
+1. [Update Cypress](/app/references/migration-guide) to 16.7.0 or later. Earlier
+   versions don't have all three built-in queries.
+2. Search your support files for custom commands named `getByRole`,
+   `getByLabelText`, or `getByText`. Rename or remove them, because Cypress throws
+   an error when a custom command has the name of a built-in query.
+
+Keep `@testing-library/cypress` installed until you replace its last query.
+
+## Differences between Testing Library and Cypress queries
+
+### Check for one match where `findBy*()` did
+
+A `findBy*()` query fails when more than one element matches. Every Cypress query
+yields all the matches, like `findAllBy*()`.
+
+Many tests need no change. Commands such as `.click()` and `.type()` still fail
+when they receive several elements. Assertions and `.check()` accept several
+elements, so add a length assertion where the test depends on a single match:
+
+```javascript title="spec.cy.js"
+cy.getByText('Order placed').should('have.length', 1).and('be.visible')
+```
+
+To act on one of several matches, make the query more specific or chain
+[`.first()`](/api/commands/first) or [`.eq()`](/api/commands/eq).
+
+### Search inside an element with `.find()`
+
+The three `getBy*` queries search inside the element they're chained from, like
+`findBy*()` queries. `cy.get()` starts a new search and ignores the element it's
+chained from. When you replace a chained query with a CSS selector, use
+[`.find()`](/api/commands/find):
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.get('form').findByRole('button', { name: 'Save' }).should('be.visible')
+cy.get('form').findByTestId('total').should('have.text', '$42.00')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.get('form').getByRole('button', { name: 'Save' }).should('be.visible')
+cy.get('form').find('[data-testid="total"]').should('have.text', '$42.00')
+```
+
+Inside a [`.within()`](/api/commands/within) callback, `cy.get()` and the `getBy*`
+queries all search only the `.within()` element, so no `.find()` is needed.
+
+### Narrow the parent when a chain starts from several elements
+
+When a chain starts from several elements, a Testing Library query searches only
+the first one. Cypress queries search all of them, so a migrated test can find
+more elements:
+
+```html title="index.html"
+<ul>
+  <li>Paid</li>
+</ul>
+<ul>
+  <li>Paid</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+// Testing Library searches only the first <ul>
+cy.get('ul').findAllByText('Paid').should('have.length', 1)
+
+// Cypress searches both
+cy.get('ul').getByText('Paid').should('have.length', 2)
+
+// To search only the first <ul>, chain .first()
+cy.get('ul').first().getByText('Paid').should('have.length', 1)
+```
+
+## Testing Library queries with a built-in Cypress version
+
+### Replace `findByRole()` with `cy.getByRole()`
+
+Rename the query to [`cy.getByRole()`](/api/commands/getbyrole), and keep the
+`name` and `hidden` options. The state options, such as `checked`, become a
+chained `.filter()`.
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByRole('button', { name: /save/i }).click()
+cy.findAllByRole('listitem').should('have.length', 3)
+cy.findByRole('tab', { selected: true }).should('have.text', 'Billing')
+cy.findByRole('checkbox', { checked: true }).should('have.id', 'terms')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByRole('button', { name: /save/i }).click()
+cy.getByRole('listitem').should('have.length', 3)
+cy.getByRole('tab')
+  .filter('[aria-selected="true"]')
+  .should('have.text', 'Billing')
+cy.getByRole('checkbox').filter(':checked').should('have.id', 'terms')
+```
+
+#### Decide how to match elements with a `role` attribute
+
+`cy.getByRole()` matches native elements by default. `cy.getByRole('button')`
+finds a `<button>` and skips a `<div role="button">`, which `findByRole()` finds.
+
+```html title="index.html"
+<div role="button" tabindex="0">Archive</div>
+```
+
+When a migrated test can't find an element like this one, choose a fix:
+
+- Change the app to use the native element. A `<button>` has keyboard and focus
+  behavior that a `<div role="button">` lacks.
+- Pass `native: false` when the app needs the `role` attribute, such as when a
+  component library renders it:
+
+  ```javascript title="spec.cy.js"
+  cy.getByRole('button', { name: 'Archive', native: false }).click()
+  ```
+
+- [Change the default for your whole project](/api/commands/getbyrole#Change-the-native-default-for-your-project)
+  to keep the Testing Library behavior while you migrate.
+
+Roles that HTML has no element for, such as `tab` and `menuitem`, need no change.
+In Cypress 16.8.0 and later, neither does an
+[inline `<svg role="img">`](/api/commands/getbyrole#Find-an-inline-SVG-by-its-accessible-name).
+In Cypress 16.7.0, pass `native: false` to match one.
+
+#### Replace the `findByRole()` state options with `.filter()`
+
+| Testing Library option | Cypress replacement                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `busy: true`           | `.filter('[aria-busy="true"]')`                                                                         |
+| `checked: true`        | `.filter(':checked')` for a native input, or `.filter('[aria-checked="true"]')` for a `role` attribute  |
+| `current: 'page'`      | `.filter('[aria-current="page"]')`                                                                      |
+| `expanded: true`       | `.filter('[aria-expanded="true"]')`                                                                     |
+| `level: 2`             | `.filter('h2, [aria-level="2"]')`                                                                       |
+| `pressed: true`        | `.filter('[aria-pressed="true"]')`                                                                      |
+| `selected: true`       | `.filter(':selected')` for an `<option>`, or `.filter('[aria-selected="true"]')` for a `role` attribute |
+| `value: { now: 50 }`   | `.filter('[aria-valuenow="50"]')`                                                                       |
+
+For a `false` state, use the `false` value of the attribute, such as
+`.filter('[aria-expanded="false"]')`. For a native checkbox or radio button, use
+`.not(':checked')`.
+
+### Replace `findByLabelText()` with `cy.getByLabelText()`
+
+Rename the query to [`cy.getByLabelText()`](/api/commands/getbylabeltext), and
+keep the `exact` option.
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByLabelText('Email').type('ada.lovelace@example.com')
+cy.findByLabelText(/remember me/i).check()
+cy.findByLabelText('Notes', { selector: 'textarea' }).type('Leave at the door')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Email').type('ada.lovelace@example.com')
+cy.getByLabelText(/remember me/i).check()
+cy.getByLabelText('Notes').filter('textarea').type('Leave at the door')
+```
+
+`cy.getByLabelText()` matches only the control that the browser connects to a
+`<label>`. Testing Library can match a second control when a label's `for` names
+one control and the label wraps another. If a migrated test can't find a field,
+check the label's `for` attribute.
+
+### Replace `findByText()` with `cy.getByText()`
+
+Rename the query to [`cy.getByText()`](/api/commands/getbytext), and keep the
+`exact` option. Both queries compare only the text directly inside an element, not
+the text of its children.
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByText(/order placed/i).should('be.visible')
+cy.findByText('placed', { exact: false }).should('be.visible')
+cy.findAllByText('Total').should('have.length', 2)
+cy.findByText('Save', { selector: 'button' }).click()
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByText(/order placed/i).should('be.visible')
+cy.getByText('placed', { exact: false }).should('be.visible')
+cy.getByText('Total').should('have.length', 2)
+cy.getByText('Save').filter('button').click()
+```
+
+[`cy.contains()`](/api/commands/contains) also finds elements by text, but it
+yields one element and matches part of the text by default. See
+[how `cy.getByText()` and `cy.contains()` compare](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
+
+### Replace the options that the `getBy*` queries don't accept
+
+All three queries accept `timeout` and `log`. The Testing Library options below
+throw an error in Cypress and have these replacements:
+
+| Testing Library option | Cypress replacement                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `container`            | Chain the query off the element, or use [`.within()`](/api/commands/within)                                                  |
+| `ignore`               | Chain [`.not()`](/api/commands/not) with the same selector. `cy.getByText()` already skips `<script>` and `<style>` elements |
+| `normalizer`           | Pass a regular expression as the text, such as `/^order placed$/i`                                                           |
+| `selector`             | Chain [`.filter()`](/api/commands/filter) with the same selector                                                             |
+
+## Testing Library queries to replace with a CSS selector
+
+### Replace `findByTestId()` with `cy.get()`
+
+Select the `data-testid` attribute with [`cy.get()`](/api/commands/get):
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByTestId('order-total').should('have.text', '$42.00')
+cy.findAllByTestId(/^order-/).should('have.length', 2)
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.get('[data-testid="order-total"]').should('have.text', '$42.00')
+cy.get('[data-testid^="order-"]').should('have.length', 2)
+```
+
+If your project changes `testIdAttribute` with
+`cy.configureCypressTestingLibrary()`, use that attribute in the selector, such as
+`cy.get('[data-cy="order-total"]')`.
+
+For a shorter call, add a
+[custom command for your test attribute](/app/core-concepts/best-practices#Selecting-Elements).
+
+### Replace placeholder, alt text, and title queries
+
+Each of these queries reads one attribute, so select that attribute with
+`cy.get()`:
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByPlaceholderText('Search products').type('lamp')
+cy.findByAltText('Ada Lovelace').should('be.visible')
+cy.findByTitle('Close').click()
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.get('[placeholder="Search products"]').type('lamp')
+cy.get('[alt="Ada Lovelace"]').should('be.visible')
+cy.get('[title="Close"]').click()
+```
+
+If the element also has a label or an accessible name, consider
+`cy.getByLabelText()` or `cy.getByRole()` instead. For example,
+`cy.getByRole('img', { name: 'Ada Lovelace' })` finds an `<img>` by its `alt`
+text.
+
+`findByTitle()` also matches the `<title>` inside an `<svg>`. The replacement
+depends on whether the `<svg>` has a role:
+
+- For an `<svg role="img">`, use `cy.getByRole('img', { name: 'Settings' })`,
+  which yields the `<svg>` instead of its `<title>`. In Cypress 16.7.0, add
+  `native: false` to the options.
+- For an `<svg>` without a `role`, add `role="img"` to the `<svg>` in your app, or
+  use `cy.getByText('Settings').filter('title')`.
+
+#### Match part of an attribute, or ignore case
+
+A CSS attribute selector is case-sensitive. To replace a regular expression or
+`exact: false`, pass a function to [`.filter()`](/api/commands/filter):
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByPlaceholderText(/^search/i).type('lamp')
+cy.findByAltText('lovelace', { exact: false }).should('be.visible')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.get('[placeholder]')
+  .filter((i, el) => /^search/i.test(el.getAttribute('placeholder') ?? ''))
+  .type('lamp')
+cy.get('[alt]')
+  .filter((i, el) => /lovelace/i.test(el.getAttribute('alt') ?? ''))
+  .should('be.visible')
+```
+
+### Replace `findByDisplayValue()` with `.filter()`
+
+`findByDisplayValue()` finds a field by its current value. In most tests, you
+already know which field you expect. Find the field by its label and assert its
+value:
+
+<Badge type="danger">Before: Cypress Testing Library</Badge>
+
+```javascript title="spec.cy.js"
+cy.findByDisplayValue('Ada').should('be.visible')
+cy.findByDisplayValue('Japan').should('be.visible')
+```
+
+<Badge type="success">After: Cypress</Badge>
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('First name').should('have.value', 'Ada')
+cy.getByLabelText('Country')
+  .find('option:selected')
+  .should('have.text', 'Japan')
+```
+
+When the test needs to find the field from its value, pass a function to
+`.filter()`:
+
+```javascript title="spec.cy.js"
+cy.get('input')
+  .filter((i, el) => Cypress.$(el).val() === 'Ada')
+  .clear()
+```
+
+A selector such as `input[value="Ada"]` reads the HTML attribute, which doesn't
+change when a user types, so it can miss the field.
+
+## Remove Testing Library from your project
+
+When no `findBy*()` or `findAllBy*()` queries remain in your Cypress tests:
+
+1. Remove `import '@testing-library/cypress/add-commands'` from your support file,
+   along with any `cy.configureCypressTestingLibrary()` call.
+2. Remove any `Cypress.require('@testing-library/cypress/add-commands')` from your
+   [`cy.origin()`](/api/commands/origin) callbacks. The built-in queries work there
+   without it.
+3. Remove `@testing-library/cypress` from the `types` in your `tsconfig.json`.
+4. Uninstall the `@testing-library/cypress` package. Keep other Testing Library
+   packages, such as `@testing-library/react`, if your unit tests use them.
+5. Run your full test suite.
+
+## See also
+
+- [`cy.getByLabelText()`](/api/commands/getbylabeltext)
+- [`cy.getByRole()`](/api/commands/getbyrole)
+- [`cy.getByText()`](/api/commands/getbytext)
+- [Accessibility testing](/app/guides/accessibility-testing) - what role and label queries do and don't check
+- [Best practices for selecting elements](/app/core-concepts/best-practices#Selecting-Elements)

@@ -86,7 +86,7 @@ Pass in an options object to change the default behavior of `cy.getByText()`.
 `cy.getByText()` throws an error for any other option. The error for an option
 from Testing Library, such as `selector` or `normalizer`, names what to use
 instead. See
-[how to migrate from Testing Library](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+[how to replace each Testing Library option](/app/guides/migration/testing-library-to-cypress#Replace-the-options-that-the-getBy-queries-dont-accept).
 
 <HeaderYields />
 
@@ -399,7 +399,7 @@ Use `cy.getByText()` to:
   particular one.
 - Migrate from Testing Library. `cy.getByText()` matches text the way
   `findByText()` and `findAllByText()` do, so
-  [most calls translate by renaming the query](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+  [most calls translate by renaming the query](/app/guides/migration/testing-library-to-cypress#Replace-findByText-with-cygetByText).
 
 Use `cy.contains()` to:
 
@@ -474,77 +474,12 @@ or remove it and use the built-in `cy.getByText()`.
 
 ### How to migrate from Testing Library `findByText()` to `cy.getByText()`
 
-`cy.getByText()` does what the `findByText()` and `findAllByText()` queries from
+Rename `findByText()` and `findAllByText()` from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
-do, without a plugin. The built-in query and the Testing Library queries all
-match an element's own text, trim and collapse whitespace, skip `<script>` and
-`<style>`, and match a button `<input>` by its value. Most calls translate by
-renaming the query.
-
-<Badge type="danger">Before: Cypress Testing Library</Badge>
-
-```javascript title="spec.cy.js"
-cy.findByText('Order placed').should('be.visible')
-cy.findByText(/order placed/i).should('be.visible')
-cy.findByText('order', { exact: false }).should('be.visible')
-cy.findAllByText('Total').should('have.length', 2)
-cy.findByText('Save', { selector: 'button' }).click()
-```
-
-<Badge type="success">After: `cy.getByText()`</Badge>
-
-```javascript title="spec.cy.js"
-cy.getByText('Order placed').should('be.visible')
-cy.getByText(/order placed/i).should('be.visible')
-cy.getByText('order', { exact: false }).should('be.visible')
-cy.getByText('Total').should('have.length', 2)
-cy.getByText('Save').filter('button').click()
-```
-
-Keep these differences in mind as you migrate:
-
-- **Every match, not one.** `findByText()` fails when more than one element
-  matches. `cy.getByText()` yields every match, like `findAllByText()`. To act
-  on one element, narrow the text or chain [`.first()`](/api/commands/first).
-- **Options with a chained equivalent.** `cy.getByText()` accepts `exact`,
-  `includeShadowDom`, `log`, and `timeout`. Four other Testing Library
-  options throw an error that names the replacement:
-  - `selector` becomes a chained [`.filter()`](/api/commands/filter).
-  - `ignore` becomes a chained [`.not()`](/api/commands/not). An `ignore`
-    that only lists `<script>` and `<style>` needs no `.not()`, since
-    `cy.getByText()` always skips them.
-  - `normalizer` becomes a regular expression as the text, such as
-    `/^order placed$/i`.
-  - `container` becomes chaining off that element, or
-    [`.within()`](/api/commands/within).
-
-When no other Testing Library queries remain in your tests, remove
-`@testing-library/cypress` from your dependencies, its import from your support
-file, and its entry in the `types` of your `tsconfig.json`.
-
-<CopyPrompt
-  title="Migrate from Testing Library findByText() to cy.getByText()"
-  subtext="Move your text queries to the built-in cy.getByText() and get a list of the calls that need a decision."
-  defaultCollapsed
-  excludeFromLlmExport
-  prompt={`Migrate this project's Cypress tests from Testing Library's findByText() and findAllByText() queries to the built-in cy.getByText() query. First read https://docs.cypress.io/api/commands/getbytext.md, then work through these steps:
-
-1. Find every cy.findByText() and cy.findAllByText() call in the Cypress specs, custom commands, and support files. If the project defines its own getByText custom command, stop and tell me, since it conflicts with the built-in query.
-
-2. Replace each call with cy.getByText(), keeping the text, the command it's chained from, and the exact, timeout, and log options as they are.
-
-3. Replace the selector option with a chained .filter() and the ignore option with a chained .not(), as the page describes. Replace the container option by chaining cy.getByText() off that element.
-
-4. Don't translate a normalizer option. List each one with its spec file and line, and suggest a regular expression that matches the same text.
-
-5. Run the migrated specs. cy.getByText() yields every match rather than failing on more than one, so list any test whose behavior changed because the query now finds several elements, with its spec file and line.
-
-6. If no other Testing Library queries remain, remove @testing-library/cypress from package.json, its import from the support file, and its entry in the types of tsconfig.json. Keep it if any other Testing Library query, such as findByLabelText(), is still in use.
-
-7. Flag any option or pattern with no direct equivalent instead of guessing.
-
-Finish with a summary of what changed and the list of calls that need a decision.`}
-/>
+to `cy.getByText()`. Most calls need no other change. The guide to
+[migrating `findByText()`](/app/guides/migration/testing-library-to-cypress#Replace-findByText-with-cygetByText)
+has before and after examples, and covers the `selector`, `ignore`, `normalizer`,
+and `container` options and queries that match more than one element.
 
 ## Rules
 
@@ -593,3 +528,4 @@ number of elements found to the console.
 - [`cy.get()`](/api/commands/get)
 - [`cy.getByRole()`](/api/commands/getbyrole)
 - [`.within()`](/api/commands/within)
+- [Migrate from Testing Library](/app/guides/migration/testing-library-to-cypress)

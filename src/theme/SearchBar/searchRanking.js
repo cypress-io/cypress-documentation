@@ -101,17 +101,19 @@ export function boostCurrentSection(items, sectionLvl0) {
  * Matches the URL of a "Migrate from <tool> to Cypress" guide (published at
  * `/app/guides/migration/<tool>-to-cypress` via each page's `slug`) and
  * captures the tool name. These guides walk through Cypress concepts side by
- * side with their Playwright, Selenium, or Protractor equivalents, so they
+ * side with their Playwright, Selenium, Protractor, or Testing Library
+ * equivalents, so they
  * match general queries like "page object" or "retries" and crowd out the
  * pages the reader is looking for. Matching on the final path segment keeps
  * this working if the guides move.
  */
 const MIGRATION_GUIDE_URL_RE =
-  /\/(playwright|selenium|protractor)-to-cypress(?:[/?#]|$)/i
+  /\/(playwright|selenium|protractor|testing-library)-to-cypress(?:[/?#]|$)/i
 
 /**
- * Returns the tool a migration guide covers (`"playwright"`, `"selenium"`, or
- * `"protractor"`), or `null` when the hit is not a migration guide.
+ * Returns the tool a migration guide covers (`"playwright"`, `"selenium"`,
+ * `"protractor"`, or `"testing-library"`), or `null` when the hit is not a
+ * migration guide.
  *
  * @param {{ url?: string }} hit
  * @returns {string | null}
@@ -174,6 +176,24 @@ function moveToDemotedGroup(hit) {
 }
 
 /**
+ * Decides whether a query asks for a tool's migration guide by naming the tool
+ * in whole words. Testing Library's own query names, such as `findByRole`,
+ * count too: Cypress has no `findBy*` commands, so a reader searching for one
+ * wants its Cypress equivalent.
+ *
+ * @param {string} tool
+ * @param {string[]} tokens
+ * @returns {boolean}
+ */
+function isToolRequested(tool, tokens) {
+  if (tool.split('-').every((word) => tokens.includes(word))) return true
+  return (
+    tool === 'testing-library' &&
+    tokens.some((token) => /^find(all)?by/.test(token))
+  )
+}
+
+/**
  * Moves migration guide hits to the end of the results unless the query names
  * the guide's tool as a whole word. A search for "playwright" keeps the
  * Playwright guide where Algolia ranked it (and still demotes the Selenium and
@@ -194,12 +214,13 @@ function moveToDemotedGroup(hit) {
  * @returns {T[]}
  */
 export function demoteUnrequestedMigrationGuides(items, query) {
-  const tokens = new Set(tokenizeQuery(query))
+  const tokens = tokenizeQuery(query)
   const kept = []
   const demoted = []
   for (const item of items) {
     const tool = getMigrationGuideTool(item)
-    if (tool && !tokens.has(tool)) demoted.push(moveToDemotedGroup(item))
+    if (tool && !isToolRequested(tool, tokens))
+      demoted.push(moveToDemotedGroup(item))
     else kept.push(item)
   }
   return [...kept, ...demoted]

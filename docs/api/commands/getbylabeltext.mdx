@@ -78,7 +78,7 @@ Pass in an options object to change the default behavior of
 `cy.getByLabelText()` throws an error for any other option. For an option from
 Testing Library, such as `selector` or `normalizer`, the error names what to use
 instead. See
-[how to migrate from Testing Library](#Migrate-from-Testing-Library-findByLabelText-to-cygetByLabelText).
+[how to replace each Testing Library option](/app/guides/migration/testing-library-to-cypress#Replace-the-options-that-the-getBy-queries-dont-accept).
 
 <HeaderYields />
 
@@ -422,71 +422,12 @@ or remove it and use the built-in `cy.getByLabelText()`.
 
 ### Migrate from Testing Library `findByLabelText()` to `cy.getByLabelText()`
 
-`cy.getByLabelText()` does what the `findByLabelText()` and
-`findAllByLabelText()` queries from
+Rename `findByLabelText()` and `findAllByLabelText()` from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
-do, without a plugin. To migrate most calls, rename the query.
-
-<Badge type="danger">Before: Cypress Testing Library</Badge>
-
-```javascript title="spec.cy.js"
-cy.findByLabelText('Email').type('ada.lovelace@example.com')
-cy.findByLabelText(/remember me/i).check()
-cy.findAllByLabelText('Name').should('have.length', 2)
-cy.findByLabelText('Notes', { selector: 'textarea' }).type('Leave at the door')
-```
-
-<Badge type="success">After: `cy.getByLabelText()`</Badge>
-
-```javascript title="spec.cy.js"
-cy.getByLabelText('Email').type('ada.lovelace@example.com')
-cy.getByLabelText(/remember me/i).check()
-cy.getByLabelText('Name').should('have.length', 2)
-cy.getByLabelText('Notes').filter('textarea').type('Leave at the door')
-```
-
-Keep these differences in mind as you migrate:
-
-- **Every match, not one.** `findByLabelText()` fails when more than one
-  element matches. `cy.getByLabelText()` yields every match, like
-  `findAllByLabelText()`. To act on one element, narrow the label or chain
-  [`.first()`](/api/commands/first).
-- **Options with a chained equivalent.** `cy.getByLabelText()` accepts `exact`,
-  `includeShadowDom`, `log`, and `timeout`. Three other Testing Library options
-  throw an error that names the replacement:
-  - `selector` becomes a chained [`.filter()`](/api/commands/filter).
-  - `normalizer` becomes a regular expression as the label text, such as
-    `/^full name$/i`.
-  - `container` becomes chaining off that element, or
-    [`.within()`](/api/commands/within).
-
-When no other Testing Library queries remain in your tests, remove
-`@testing-library/cypress` from your dependencies, its import from your support
-file, and its entry in the `types` of your `tsconfig.json`.
-
-<CopyPrompt
-  title="Migrate from Testing Library findByLabelText() to cy.getByLabelText()"
-  subtext="Move your label queries to the built-in cy.getByLabelText() and get a list of the calls that need a decision."
-  defaultCollapsed
-  excludeFromLlmExport
-  prompt={`Migrate this project's Cypress tests from Testing Library's findByLabelText() and findAllByLabelText() queries to the built-in cy.getByLabelText() query. First read https://docs.cypress.io/api/commands/getbylabeltext.md, then work through these steps:
-
-1. Find every cy.findByLabelText() and cy.findAllByLabelText() call in the Cypress specs, custom commands, and support files. If the project defines its own getByLabelText custom command, stop and tell me, since it conflicts with the built-in query.
-
-2. Replace each call with cy.getByLabelText(). Keep the label text, the command it's chained from, and the exact, timeout, and log options as they are.
-
-3. Replace the selector option with a chained .filter(). Replace the container option by chaining cy.getByLabelText() off that element.
-
-4. Don't translate a normalizer option. List each one with its spec file and line, and suggest a regular expression that matches the same label.
-
-5. Run the migrated specs. cy.getByLabelText() yields every match instead of failing on more than one. List any test whose behavior changed because the query now finds several elements, with its spec file and line.
-
-6. If no other Testing Library queries remain, remove @testing-library/cypress from package.json, its import from the support file, and its entry in the types of tsconfig.json. Keep it if any other Testing Library query, such as findByPlaceholderText(), is still in use.
-
-7. Flag any option or pattern with no direct equivalent instead of guessing.
-
-Finish with a summary of what changed and the list of calls that need a decision.`}
-/>
+to `cy.getByLabelText()`. Most calls need no other change. The guide to
+[migrating `findByLabelText()`](/app/guides/migration/testing-library-to-cypress#Replace-findByLabelText-with-cygetByLabelText)
+has before and after examples, and covers the `selector`, `normalizer`, and
+`container` options and queries that match more than one element.
 
 ## Rules
 
@@ -537,3 +478,4 @@ elements found.
 - [`cy.get()`](/api/commands/get)
 - [`cy.getByRole()`](/api/commands/getbyrole)
 - [`.within()`](/api/commands/within)
+- [Migrate from Testing Library](/app/guides/migration/testing-library-to-cypress)

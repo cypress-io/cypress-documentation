@@ -248,6 +248,7 @@ describe('getMigrationGuideTool', () => {
     [`${base}/playwright-to-cypress`, 'playwright'],
     [`${base}/selenium-to-cypress#Locating-elements`, 'selenium'],
     [`${base}/protractor-to-cypress/`, 'protractor'],
+    [`${base}/testing-library-to-cypress`, 'testing-library'],
     [
       '/app/get-started/migrate-from-another-tool/playwright-to-cypress',
       'playwright',
@@ -318,6 +319,19 @@ describe('demoteUnrequestedMigrationGuides', () => {
     expect(ids(demoteUnrequestedMigrationGuides(items, 'protractor'))).toEqual([
       2, 4, 5, 1, 3,
     ])
+  })
+
+  test('keeps the Testing Library guide for its name or a findBy query', () => {
+    const hits = [
+      { id: 1, url: `${base}/testing-library-to-cypress` },
+      { id: 2, url: '/api/commands/getbyrole' },
+    ]
+    for (const query of ['Testing Library', 'findByRole', 'cy.findAllByText']) {
+      expect(ids(demoteUnrequestedMigrationGuides(hits, query))).toEqual([1, 2])
+    }
+    for (const query of ['component testing', 'find', 'getByRole']) {
+      expect(ids(demoteUnrequestedMigrationGuides(hits, query))).toEqual([2, 1])
+    }
   })
 
   test('requires the whole tool name, not a prefix or synonym', () => {
