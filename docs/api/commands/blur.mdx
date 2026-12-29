@@ -11,9 +11,6 @@ sidebar_label: blur
 Remove focus from an element and fire its `blur` and `focusout` events. Use it
 to test what your app does when a field loses focus.
 
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.blur()`.
-
 :::caution
 
 The element must have focus. Call [`.focus()`](/api/commands/focus) or

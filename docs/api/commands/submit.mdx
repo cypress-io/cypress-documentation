@@ -15,16 +15,6 @@ Use `.submit()` to test what happens after a form submits. To test how a user
 submits the form, click its submit button instead. See
 [Compare `.submit()` with clicking the submit button](#Compare-submit-with-clicking-the-submit-button).
 
-It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried) to
-chain further commands that rely on the subject after `.submit()`.
-
-:::caution
-
-The [subject](/app/core-concepts/introduction-to-cypress#Subject-Management)
-must be a `<form>`.
-
-:::
-
 ## Syntax
 
 ```javascript
@@ -62,7 +52,8 @@ Pass in an options object to change the default behavior of `.submit()`.
 
 - `.submit()` yields the same subject it was given.
 - It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
-  to chain further commands that rely on the subject after `.submit()`.
+  to chain further commands that rely on the subject after `.submit()`. See
+  [Assert on the page that loads after a form submits](#Assert-on-the-page-that-loads-after-a-form-submits).
 
 ## Examples
 
