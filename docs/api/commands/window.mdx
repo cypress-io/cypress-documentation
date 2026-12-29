@@ -1,6 +1,6 @@
 ---
 title: 'cy.window()'
-description: Get the window object of the page that is currently active in Cypress.
+description: Get the window object of the page under test in Cypress.
 sidebar_label: window
 slug: /api/commands/window
 ---
@@ -9,7 +9,9 @@ slug: /api/commands/window
 
 # window
 
-Get the `window` object of the page that is currently active.
+Get the `window` object of the page under test. Cypress loads that page in an
+iframe, so this is the application's window, separate from the `window` your
+test code runs in.
 
 ## Syntax
 
