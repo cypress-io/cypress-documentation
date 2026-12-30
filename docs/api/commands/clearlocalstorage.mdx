@@ -1,6 +1,6 @@
 ---
 title: 'cy.clearLocalStorage()'
-description: Clear data in localStorage for current domain and subdomain in Cypress.
+description: Clear data in localStorage for the current origin in Cypress.
 sidebar_label: clearLocalStorage
 ---
 
@@ -8,7 +8,9 @@ sidebar_label: clearLocalStorage
 
 # clearLocalStorage
 
-Clear data in localStorage for current domain and subdomain.
+Clear data in localStorage for the current origin. To clear localStorage on
+every origin the test visited, use
+[`cy.clearAllLocalStorage()`](/api/commands/clearalllocalstorage).
 
 :::caution
 
@@ -41,7 +43,9 @@ cy.clearLocalStorage() // clear all local storage
 
 <Icon name="angle-right" /> **keys _(String, RegExp)_**
 
-Specify key to be cleared in localStorage.
+The key to clear from localStorage. A string clears the key with exactly that
+name. A RegExp clears every key it matches anywhere in the key's name. Any other
+type throws an error.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -54,7 +58,8 @@ Pass in an options object to change the default behavior of
 
 <HeaderYields />
 
-- `cy.clearLocalStorage()` yields the localStorage for the current domain.
+- `cy.clearLocalStorage()` yields the `localStorage` object for the current
+  origin.
 
 ## Examples
 
@@ -80,6 +85,28 @@ cy.clearLocalStorage('appName')
 cy.clearLocalStorage(/app-/)
 ```
 
+### Key and options
+
+#### Clear the key 'appName' without logging
+
+```javascript
+cy.clearLocalStorage('appName', { log: false })
+```
+
+## Notes
+
+### cy.clearLocalStorage() keeps keys that contain `debug`
+
+`cy.clearLocalStorage()` skips every key whose name contains `debug`, such as
+the `debug` key that the [debug](https://www.npmjs.com/package/debug) library
+reads to turn on its logs. The key stays in localStorage even when you pass its
+name, as in `cy.clearLocalStorage('debug')`. To remove it, call
+`localStorage.removeItem()` through `.invoke()`:
+
+```javascript
+cy.window().its('localStorage').invoke('removeItem', 'debug')
+```
+
 ## Rules
 
 <HeaderRequirements />
@@ -97,7 +124,7 @@ cy.clearLocalStorage(/app-/)
 
 ## Command Log
 
-**_Clear all localStorage_**
+**_Clear localStorage matching a RegExp_**
 
 ```javascript
 cy.clearLocalStorage(/prop1|2/).then((ls) => {
@@ -124,4 +151,7 @@ console:
 
 ## See also
 
+- [`cy.clearAllLocalStorage()`](/api/commands/clearalllocalstorage)
+- [`cy.clearAllSessionStorage()`](/api/commands/clearallsessionstorage)
 - [`cy.clearCookies()`](/api/commands/clearcookies)
+- [`cy.getAllLocalStorage()`](/api/commands/getalllocalstorage)
