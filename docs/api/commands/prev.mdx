@@ -127,6 +127,19 @@ of each one, in a single result.
 cy.get('dd').prev().should('have.length', 3)
 ```
 
+#### Get the sibling two elements back
+
+Chain `.prev()` twice to step back two siblings, or use
+[`.prevAll()`](/api/commands/prevall) with [`.eq()`](/api/commands/eq).
+`.prevAll()` orders the siblings nearest first, so `.eq(1)` is the sibling two
+elements back. With the same HTML as the first example:
+
+```javascript title="spec.cy.js"
+// both yield <li>Cockatiels</li>
+cy.get('.active').prev().prev()
+cy.get('.active').prevAll().eq(1)
+```
+
 ### Selector
 
 #### Keep the previous sibling only when it matches a selector
@@ -161,6 +174,22 @@ because the element right before `Eclectus` is `Conures`.
 cy.get('li').last().prevAll('.active')
 ```
 
+#### Check the label right before a form field
+
+When a form places each `<label>` directly before its input, `.prev('label')`
+reaches the label a user reads next to the field.
+
+```html title="index.html"
+<form>
+  <label for="email">Email</label>
+  <input id="email" type="email" />
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#email').prev('label').should('have.text', 'Email')
+```
+
 ### Assertions
 
 #### Assert that an element is the first sibling
@@ -179,6 +208,88 @@ When no sibling comes before the subject, `.prev()` yields an empty result, so
 ```javascript title="spec.cy.js"
 // passes because nothing comes before Cockatiels
 cy.contains('li', 'Cockatiels').prev().should('not.exist')
+```
+
+#### Check the order of a list after sorting it
+
+`.prev()` retries along with the assertion that follows it, so the test passes
+once the app re-renders the list in its new order.
+
+```html title="index.html"
+<button id="sort">Sort A to Z</button>
+<ul id="birds">
+  <li>Lorikeets</li>
+  <li>Cockatoos</li>
+  <li>Conures</li>
+</ul>
+<script>
+  document.querySelector('#sort').addEventListener('click', () => {
+    const list = document.querySelector('#birds')
+    const items = [...list.children].sort((a, b) =>
+      a.textContent.localeCompare(b.textContent)
+    )
+    list.append(...items)
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Sort A to Z').click()
+cy.contains('li', 'Lorikeets').prev().should('have.text', 'Conures')
+```
+
+#### Check that the step before the current one is complete
+
+In a stepper or a breadcrumb trail, the item before the current one marks where
+the user came from.
+
+```html title="index.html"
+<ol class="steps">
+  <li class="step complete">Cart</li>
+  <li class="step complete">Shipping</li>
+  <li class="step current">Payment</li>
+  <li class="step">Review</li>
+</ol>
+```
+
+```javascript title="spec.cy.js"
+cy.get('.step.current').prev().should('have.class', 'complete')
+```
+
+#### Wait for a message the app inserts before an element
+
+The test waits for the app to add a status message before the form, and later
+waits for the app to remove it.
+
+```html title="index.html"
+<form>
+  <input name="name" value="Jane" />
+  <button type="submit">Save</button>
+</form>
+<script>
+  const form = document.querySelector('form')
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    setTimeout(() => {
+      form.insertAdjacentHTML(
+        'beforebegin',
+        '<p class="alert" role="status">Settings saved</p>'
+      )
+    }, 500)
+  })
+
+  form.querySelector('input').addEventListener('input', () => {
+    document.querySelector('.alert')?.remove()
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('button', 'Save').click()
+cy.get('form').prev('.alert').should('contain', 'Settings saved')
+cy.get('input[name="name"]').type(' Doe')
+cy.get('form').prev('.alert').should('not.exist')
 ```
 
 ## Notes
