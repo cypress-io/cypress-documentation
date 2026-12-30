@@ -8,7 +8,8 @@ sidebar_label: tick
 
 # tick
 
-Move the clock forward and run every timer due in that time, such as
+Move the clock forward a number of milliseconds and run every timer due in that
+time, such as
 `setTimeout`, `setInterval`, and `requestAnimationFrame` callbacks, so a test
 doesn't wait in real time. Call [`cy.clock()`](/api/commands/clock) first to
 override the native time functions that `cy.tick()` moves.
@@ -39,16 +40,16 @@ cy.tick(500) // Errors, cy.clock() was not called first
 <Icon name="angle-right" /> **milliseconds _(Number)_**
 
 The number of `milliseconds` to move the clock. Cypress runs every timer due
-within those milliseconds, in order. `milliseconds` must be a number; any other type
-fails the test.
+within those milliseconds, in order. Passing a value that isn't a number, such
+as the string `'500'`, fails the test.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of `cy.tick()`.
 
-| Option | Default                                                                                                     | Description                                                                         |
-| ------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`  | [the `log` value passed to `cy.clock()`](#Hide-repeated-cytick-calls-from-the-Command-Log), which is `true` | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
+| Option | Default                                                                                                              | Description                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `log`  | [the `log` value passed to `cy.clock()`](#Hide-repeated-cytick-calls-from-the-Command-Log), which defaults to `true` | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 
 <HeaderYields />
 
@@ -64,7 +65,7 @@ Pass in an options object to change the default behavior of `cy.tick()`.
 - **`clock.restore()`**
 
   Restore all overridden native functions. Cypress automatically calls
-  `clock.restore()` between tests, so you generally don't need to call it.
+  `clock.restore()` between tests, so most tests don't call it.
 
 - **`clock.setSystemTime(now)`**
 
@@ -73,8 +74,8 @@ Pass in an options object to change the default behavior of `cy.tick()`.
   time left before they trigger.
 
 You can also access the `clock` object via `this.clock` in a
-[`.then()`](/api/commands/then) callback, as long as the test is written with a
-`function () {}` callback rather than an arrow function, so `this` refers to the
+[`.then()`](/api/commands/then) callback, as long as the test or the `.then()` callback
+is a `function () {}` rather than an arrow function, so `this` refers to the
 test context.
 
 ## Examples
@@ -107,8 +108,8 @@ cy.get('#header').should('have.text', 'Hello, World')
 #### Test the exact moment a timer fires with `cy.tick()`
 
 Successive calls to `cy.tick()` add up. Tick to 1 millisecond before a timer is
-due, assert that nothing changed, then tick the last millisecond. This catches
-timing bugs that a single large tick hides, such as a toast that disappears a
+due, assert that nothing changed, then tick the last millisecond. Ticking to the
+boundary catches timing bugs that a single large tick hides, such as a toast that disappears a
 moment too early.
 
 ```html title="index.html"
@@ -203,8 +204,7 @@ cy.get('#countdown').should('have.text', 'Go')
 An application that polls an endpoint on a timer sends its next request as soon
 as `cy.tick()` reaches the interval. Stub the endpoint with
 [`cy.intercept()`](/api/commands/intercept), tick, then wait on the request's
-alias, so the test runs in milliseconds instead of waiting out the interval in
-real time.
+alias, so the test doesn't wait out the interval in real time.
 
 ```html title="index.html"
 <p id="status"></p>
@@ -301,8 +301,8 @@ the `cy.clock()` page.
 #### Restore the clock after `cy.tick()`
 
 `clock.restore()` puts the native time functions back, so the rest of the test
-runs in real time. Restore the clock when a later step needs real timers, such
-as checking that the countdown also finishes without a fake clock. Timers
+runs in real time. Restore the clock when a later step of the test needs real
+time. Timers
 created while the fake clock was active don't carry over, so start new ones
 after restoring. This example uses the countdown application from
 [Step through a `setInterval` countdown](#Step-through-a-setInterval-countdown-with-cytick).
@@ -323,9 +323,7 @@ cy.get('#countdown').should('have.text', '3')
 cy.get('#countdown', { timeout: 5000 }).should('have.text', 'Go')
 ```
 
-Cypress automatically restores the clock between tests, so a test only needs
-`restore()` when it switches to real time partway through. Because `cy.tick()`
-yields the clock, you can also restore it at the end of a tick by calling
+Because `cy.tick()` yields the clock, you can also restore it at the end of a tick by calling
 `restore` with [`.invoke()`](/api/commands/invoke).
 
 ```javascript
