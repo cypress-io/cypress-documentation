@@ -129,6 +129,47 @@ cy.getByLabelText('Shipping address').type('12 Harbour Street')
 cy.getByLabelText('Close dialog').click()
 ```
 
+#### Find a custom dropdown labeled with `aria-labelledby`
+
+A `<label>`'s `for` attribute only works with form elements, so a custom
+control, such as a `<div role="combobox">`, gets its label from
+`aria-labelledby` instead. Give the `<label>` an `id`, and point the control's
+`aria-labelledby` at it.
+
+The `<li role="option">` elements get their role from a `role` attribute, so
+[`cy.getByRole()`](/api/commands/getbyrole#Native-elements-by-default) needs
+`native: false` to find them.
+
+```html title="index.html"
+<label id="country-label">Country</label>
+<div role="combobox" aria-labelledby="country-label" tabindex="0">
+  United States
+</div>
+<ul role="listbox" hidden>
+  <li role="option">United States</li>
+  <li role="option">Canada</li>
+</ul>
+
+<script>
+  const combobox = document.querySelector('[role="combobox"]')
+  const listbox = document.querySelector('[role="listbox"]')
+
+  combobox.addEventListener('click', () => {
+    listbox.hidden = false
+  })
+  listbox.addEventListener('click', (event) => {
+    combobox.textContent = event.target.textContent
+    listbox.hidden = true
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Country').click()
+cy.getByRole('option', { name: 'Canada', native: false }).click()
+cy.getByLabelText('Country').should('have.text', 'Canada')
+```
+
 #### Match `aria-labelledby` over an element's `<label>`
 
 An element's `aria-labelledby` replaces its `<label>`. Assistive technology
@@ -255,6 +296,25 @@ anchor the expression with `^` and `$`. To ignore case, add the `i` flag. The
 cy.getByLabelText(/^remember me$/i).check()
 ```
 
+#### Match a label that ends in a required-field asterisk
+
+A `<label>`'s text includes every element inside it except form controls, even
+an element with `aria-hidden`. So a required-field marker becomes part of the
+label. In the example below, the label is "Email \*", and `'Email'` doesn't
+match it. Pass the whole label, or a regular expression that matches the start
+of the label.
+
+```html title="index.html"
+<label for="email">Email <span aria-hidden="true">*</span></label>
+<input id="email" type="email" required />
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Email').should('not.exist')
+cy.getByLabelText('Email *').should('have.attr', 'required')
+cy.getByLabelText(/^Email\b/).type('ada.lovelace@example.com')
+```
+
 #### Match a label with a function
 
 A function receives two arguments: the label, already trimmed and collapsed,
@@ -339,6 +399,53 @@ cy.get('dialog').within(() => {
 })
 ```
 
+#### Pick a radio button inside a `<fieldset>` group
+
+A `<legend>` names its `<fieldset>`, but a `<legend>` isn't a label, so
+`cy.getByLabelText()` doesn't find the group by its legend. Find the group with
+[`cy.getByRole()`](/api/commands/getbyrole) and its `name`, then chain
+`cy.getByLabelText()` to pick the option inside the group. The query then tells
+apart two groups with the same option labels.
+
+```html title="index.html"
+<fieldset>
+  <legend>Shipping speed</legend>
+  <label><input type="radio" name="shipping" /> Standard</label>
+  <label><input type="radio" name="shipping" /> Express</label>
+</fieldset>
+<fieldset>
+  <legend>Return shipping</legend>
+  <label><input type="radio" name="return" /> Standard</label>
+  <label><input type="radio" name="return" /> Express</label>
+</fieldset>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('group', { name: 'Shipping speed' })
+  .getByLabelText('Express')
+  .check()
+```
+
+#### Find the same label in each row of a list
+
+When every row of a list has a field with the same label, find the row first,
+then chain `cy.getByLabelText()` to find the field inside that row.
+
+```html title="index.html"
+<ul>
+  <li>
+    Blue socks <label>Quantity <input type="number" value="1" /></label>
+  </li>
+  <li>
+    Red scarf <label>Quantity <input type="number" value="1" /></label>
+  </li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('li', 'Red scarf').getByLabelText('Quantity').clear().type('3')
+```
+
 #### Narrow the results with `.filter()` and `.not()`
 
 `cy.getByLabelText()` matches on the label only. To keep the matches that match
@@ -355,6 +462,77 @@ chain [`.not()`](/api/commands/not).
 ```javascript title="spec.cy.js"
 // Only the <textarea> labeled "Notes"
 cy.getByLabelText('Notes').filter('textarea').type('Leave at the door')
+```
+
+### Form workflows with `cy.getByLabelText()`
+
+#### Fill in and submit a form by its labels
+
+A test that fills in every field by its label reads the way a user sees the
+form. The example below fills in a contact form, submits it, and checks the
+request that the form sends with [`cy.intercept()`](/api/commands/intercept).
+
+```html title="index.html"
+<form id="contact">
+  <label for="name">Name</label>
+  <input id="name" name="name" />
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" />
+  <label for="topic">Topic</label>
+  <select id="topic" name="topic">
+    <option>Billing</option>
+    <option>Support</option>
+  </select>
+  <label><input type="checkbox" name="copy" /> Send me a copy</label>
+  <button>Send message</button>
+</form>
+
+<script>
+  document.querySelector('#contact').addEventListener('submit', (event) => {
+    event.preventDefault()
+    fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(event.target))),
+    })
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('POST', '/api/contact', { statusCode: 201 }).as('sendMessage')
+
+cy.getByLabelText('Name').type('Ada Lovelace')
+cy.getByLabelText('Email').type('ada.lovelace@example.com')
+cy.getByLabelText('Topic').select('Support')
+cy.getByLabelText('Send me a copy').check()
+cy.getByRole('button', { name: 'Send message' }).click()
+
+cy.wait('@sendMessage').its('request.body').should('deep.include', {
+  name: 'Ada Lovelace',
+  email: 'ada.lovelace@example.com',
+  topic: 'Support',
+})
+```
+
+#### Check a field's value and state by its label
+
+`cy.getByLabelText()` retries until the assertions chained to it pass. So the
+query checks a field's value, or whether the field is disabled or checked. With
+`exact` left at `true`, `'Email'` doesn't match the label "Email me about new
+releases".
+
+```html title="index.html"
+<label for="email">Email</label>
+<input id="email" type="email" value="ada.lovelace@example.com" disabled />
+<label><input type="checkbox" checked /> Email me about new releases</label>
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Email')
+  .should('have.value', 'ada.lovelace@example.com')
+  .and('be.disabled')
+cy.getByLabelText('Email me about new releases').should('be.checked')
 ```
 
 ### Waiting for a labeled field to appear
@@ -387,6 +565,22 @@ cy.getByLabelText('Email', { includeShadowDom: true }).type(
 
 An element's `aria-labelledby` ids are looked up in the element's own shadow
 root.
+
+### Labeled fields in component tests
+
+#### Find a labeled field in a component test
+
+`cy.getByLabelText()` works the same in end-to-end and component tests. Only the
+way the test loads the page changes.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('/settings')::cy.mount(<NotificationSettings />)}-
+cy.getByLabelText('Email me about new releases').check().should('be.checked')
+```
+
+:::
 
 ### TypeScript types for the yielded element
 
