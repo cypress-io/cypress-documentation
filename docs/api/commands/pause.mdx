@@ -52,9 +52,7 @@ Pass in an options object to change the default behavior of `.pause()`.
 <HeaderYields />
 
 - `.pause()` yields the same subject it was given.
-- It is [unsafe](/app/core-concepts/retry-ability#Only-queries-are-retried)
-  to chain further commands that rely on a DOM element as the subject after
-  `.pause()`.
+- `.pause()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
 
@@ -70,6 +68,30 @@ cy.get('a')
 cy.get('button').should('not.be.disabled')
 ```
 
+## Notes
+
+### Step through paused commands with Next and Resume
+
+While a test is paused, the top of the Command Log shows a **Resume** button and
+a **Next** button labeled with the name of the next command.
+
+- **Resume** runs every remaining command.
+- **Next** runs only the next command, then pauses again. Assertions chained to
+  a command run with that command, so **Next** stops at the following command
+  rather than at each assertion.
+
+The `C` key resumes and the `N` key runs the next command. The `S` key, which
+stops the run, does nothing while the test is paused.
+
+### `.pause()` during `cypress run`
+
+During [`cypress run`](/app/references/command-line#cypress-run), `.pause()`
+yields its subject without pausing and adds nothing to the Command Log, so a
+`.pause()` left in a spec doesn't hold up a CI run. To pause during
+`cypress run`, pass both
+[`--headed`](/app/references/command-line#cypress-run-headed) and
+[`--no-exit`](/app/references/command-line#cypress-run-no-exit).
+
 ## Rules
 
 <HeaderRequirements />
@@ -78,13 +100,15 @@ cy.get('button').should('not.be.disabled')
 
 <HeaderAssertions />
 
-- `.pause()` is a utility command.
 - `.pause()` does not run assertions. Assertions pass through as if this
   command did not exist.
 
 <HeaderTimeouts />
 
 - `.pause()` cannot time out.
+- While the test is paused, the
+  [`testTimeout`](/app/references/configuration#testTimeout) clock stops, and
+  it starts again from where it left off when you resume.
 
 ## Command Log
 
@@ -105,10 +129,10 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/pause/initial-pause-in-gui-highlights-the-pause-command.png"
-  alt="Pause command on intial pause"
+  alt="Command Log paused at the cy.pause() command, before the next click runs"
 />
 
-Clicking "Next: 'click'" at the top of the Command Log runs only the next
+Clicking **Next** at the top of the Command Log runs only the next `.click()`
 command and pauses again.
 
 ### Click "Next"
@@ -152,6 +176,15 @@ command and pauses again.
   src="/img/api/pause/next-then-resume-shows-our-test-has-ended.png"
   alt="Pause command"
 />
+
+## History
+
+| Version                                    | Changes                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| [12.0.0](/app/references/changelog#12-0-0) | `.pause()` became a query                                                 |
+| [8.6.0](/app/references/changelog#8-6-0)   | `.pause()` pauses during `cypress run` when you pass `--headed --no-exit` |
+| [7.4.0](/app/references/changelog#7-4-0)   | Added the `C` (resume) and `N` (next) keyboard shortcuts while paused     |
+| [0.11.9](/app/references/changelog#0-11-9) | `.pause()` command added                                                  |
 
 ## See also
 
