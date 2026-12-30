@@ -45,9 +45,9 @@ cy.getCookies().prev() // Errors, 'getCookies' does not yield a DOM element
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-A selector the previous sibling must match to be yielded. The selector is tested
-against the immediately preceding sibling only, so `.prev()` doesn't skip back
-to an earlier sibling that matches.
+A selector the previous sibling must match to be yielded. `.prev()` tests only
+the immediately preceding sibling. To search every earlier sibling, use
+[`.prevAll()`](/api/commands/prevall).
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -60,14 +60,18 @@ Pass in an options object to change the default behavior of `.prev()`.
 
 <HeaderYields />
 
-- `.prev()` yields the DOM element(s) it found.
+- `.prev()` yields the previous sibling of each element in the subject.
+- When no sibling exists or none matches the selector, `.prev()` yields an
+  empty result. `.should('not.exist')` passes on an empty result. With no
+  assertion, or an assertion that expects an element, `.prev()` retries until
+  it times out.
 - `.prev()` is a query, and it is _safe_ to chain further commands.
 
 ## Examples
 
 ### No Args
 
-#### Find the element before `.active`
+#### Find the element before `.active` with `.prev()`
 
 ```html title="index.html"
 <ul>
@@ -132,7 +136,17 @@ cy.get('dd').prev().should('have.length', 3)
 Chain `.prev()` twice to step back two siblings, or use
 [`.prevAll()`](/api/commands/prevall) with [`.eq()`](/api/commands/eq).
 `.prevAll()` orders the siblings nearest first, so `.eq(1)` is the sibling two
-elements back. With the same HTML as the first example:
+elements back.
+
+```html title="index.html"
+<ul>
+  <li>Cockatiels</li>
+  <li>Lorikeets</li>
+  <li class="active">Cockatoos</li>
+  <li>Conures</li>
+  <li>Eclectus</li>
+</ul>
+```
 
 ```javascript title="spec.cy.js"
 // both yield <li>Cockatiels</li>
@@ -154,8 +168,8 @@ cy.get('.active').prevAll().eq(1)
 </ul>
 ```
 
-Each `<li>` checks only the sibling right before it. The one before `Conures` is
-`.active`, so `.prev('.active')` yields it once.
+`.prev('.active')` tests the sibling right before each `<li>`. The `<li>` before
+`Conures` has the `active` class, so `.prev('.active')` yields it once.
 
 ```javascript title="spec.cy.js"
 // yields <li class="active">Cockatoos</li>
@@ -164,10 +178,20 @@ cy.get('li').prev('.active')
 
 #### Find an earlier sibling that matches a selector
 
-To search every preceding sibling instead of only the adjacent one, use
-[`.prevAll()`](/api/commands/prevall). With the same HTML as the previous
-example, `.prev('.active')` finds nothing when called on the last `<li>`,
-because the element right before `Eclectus` is `Conures`.
+`.prev('.active')` finds nothing when called on the last `<li>`, because the
+element right before `Eclectus` is `Conures`.
+[`.prevAll('.active')`](/api/commands/prevall) searches every earlier sibling
+and finds the match.
+
+```html title="index.html"
+<ul>
+  <li>Cockatiels</li>
+  <li>Lorikeets</li>
+  <li class="active">Cockatoos</li>
+  <li>Conures</li>
+  <li>Eclectus</li>
+</ul>
+```
 
 ```javascript title="spec.cy.js"
 // yields <li class="active">Cockatoos</li>
@@ -314,12 +338,26 @@ cy.contains('a', 'Docs').prev()
 
 ### Shadow DOM boundaries and `.prev()`
 
-`.prev()` stays on its subject's side of a shadow boundary. Called on a shadow
-host, `.prev()` yields the element before the host, not an element inside the
-host's shadow root. Called on the first element inside a shadow root, `.prev()`
-finds nothing, even when an element precedes the host. This behavior holds
-whether or not [`includeShadowDom`](/app/references/configuration#Global) is
-enabled.
+`.prev()` stays on its subject's side of a shadow boundary. Called on the
+element right after a shadow host, `.prev()` yields the host itself, not the
+last element inside the host's shadow root. Called on the first element inside
+a shadow root, `.prev()` finds nothing, even when an element precedes the host.
+This behavior holds whether or not
+[`includeShadowDom`](/app/references/configuration#Global) is enabled.
+
+```html title="index.html"
+<div id="card"></div>
+<button>Edit</button>
+<script>
+  document.querySelector('#card').attachShadow({ mode: 'open' }).innerHTML =
+    '<p>Title</p><p>Body</p>'
+</script>
+```
+
+```javascript title="spec.cy.js"
+// yields <div id="card">, not <p>Body</p>
+cy.contains('button', 'Edit').prev()
+```
 
 ## Rules
 
@@ -345,7 +383,7 @@ enabled.
 
 ## Command Log
 
-**_Find the element before the `.active` li_**
+**_Find the element before the `.active` `<li>`_**
 
 ```javascript
 cy.get('.left-nav').find('li.active').prev()
@@ -358,7 +396,9 @@ The commands above display in the Command Log as:
   alt="Command Log where prev is listed with no selector after get .left-nav and find li.active"
 />
 
-Click `prev` in the Command Log to print these details to the console:
+Click `prev` in the Command Log to print the element it was applied to
+(`Applied to`), the element it yielded (`Yielded`), and the number of elements
+(`Elements`) to the console:
 
 <DocsImage
   src="/img/api/prev/previous-element-in-console-log.png"
