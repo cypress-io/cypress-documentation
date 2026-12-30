@@ -13,8 +13,18 @@ Get the DOM element containing the text. DOM elements can contain _more_ than
 the desired text and still match. Additionally, Cypress
 [prefers some DOM elements](#Preferences) over the deepest element found.
 
-`cy.contains()` yields one element. To get every element with the text, use
-[`cy.getByText()`](/api/commands/getbytext). See
+Reach for `cy.contains()` over [`cy.getByText()`](/api/commands/getbytext) when
+you need:
+
+- text split across elements, such as "Hello Ada" in `<p>Hello <b>Ada</b></p>`
+- the button, link, or label around the text, which `cy.contains()`
+  [prefers](#Preferences), such as a `<button>` whose text is in a `<span>`
+- part of the text by default, narrowed by a selector, such as
+  `cy.contains('button', 'Save')`
+
+`cy.contains()` yields one element. Use `cy.getByText()` to get every element
+with the text, to match the whole text by default, or to replace Testing
+Library's `findByText()`. See
 [how `cy.contains()` and `cy.getByText()` compare](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
 
 ## Syntax

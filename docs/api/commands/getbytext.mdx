@@ -27,8 +27,19 @@ Two kinds of element get special handling:
 - `cy.getByText()` matches a submit, button, or reset `<input>` by its `value`,
   because the `value` is the text the button shows.
 
-To match text split across elements, such as "Save draft" in the button above,
-use [`cy.contains()`](/api/commands/contains) instead. See
+Reach for `cy.getByText()` over [`cy.contains()`](/api/commands/contains) when
+you need:
+
+- every element with the text, to count the matches or pick one, where
+  `cy.contains()` yields only the first
+- an exact match, since a string matches the whole text by default, so "Order
+  placed" doesn't also match "Order placed today"
+- the element that holds the text itself, rather than the button or link around
+  it
+- a replacement for Testing Library's `findByText()` and `findAllByText()`
+
+Use `cy.contains()` to match text split across elements, such as "Save draft" in
+the button above, or to get the button or link around the text. See
 [how `cy.getByText()` differs from `cy.contains()`](#How-cygetByText-differs-from-cycontains).
 
 ## Syntax
