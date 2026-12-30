@@ -10,7 +10,10 @@ sidebar_custom_props: { 'new_label': true }
 
 # getByLabelText
 
-Get every DOM element whose label matches the text you pass.
+Get every DOM element whose label matches a string, number, regular expression,
+or function. A test written with `cy.getByLabelText()` finds a field the way a
+user reads the form. The test keeps passing when the field's `id` or class
+changes, and fails when the field loses its label.
 
 `cy.getByLabelText()` looks for an element's label in four places:
 
@@ -19,8 +22,9 @@ Get every DOM element whose label matches the text you pass.
 - the elements that the element's `aria-labelledby` attribute names
 - the element's `aria-label` attribute
 
-A test that finds a field by its label keeps passing when the field's `id` or
-class changes. The test fails when the field loses its label.
+To check a field's role as well as its label, use
+[`cy.getByRole()`](/api/commands/getbyrole) instead. See
+[how `cy.getByLabelText()` differs from `cy.getByRole()`](#How-cygetByLabelText-differs-from-cygetByRole).
 
 ## Syntax
 

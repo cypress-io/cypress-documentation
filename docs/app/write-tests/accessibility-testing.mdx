@@ -1,6 +1,6 @@
 ---
 title: 'Accessibility testing in Cypress'
-description: Learn how to ensure your application works for users with disabilities, and how to write accessibility-specific tests in Cypress.
+description: Test accessibility in Cypress with automated scans and accessibility-specific tests that confirm your app works for people with disabilities.
 sidebar_label: Accessibility testing
 sidebar_position: 70
 slug: /app/guides/accessibility-testing
@@ -8,7 +8,7 @@ slug: /app/guides/accessibility-testing
 
 <ProductHeading product="app" />
 
-# Accessibility Testing
+# Accessibility testing
 
 Accessibility testing helps to confirm that an application works correctly for people with disabilities.
 
@@ -34,7 +34,7 @@ Here are the main ways to account for accessibility when testing with Cypress:
 
 The sections below discuss each of these.
 
-## Accessibility Scans
+## Automated accessibility scans in Cypress
 
 :::info
 Automated scans are effective because many accessibility issues come from incorrect HTML structure or from missing data that assistive technologies need, such as screen readers, voice control systems, and Braille displays. Browsers transform the current HTML on the page into a standardized format that other technologies can hook into. Automated scans in your tests alert you if specific items needed for this process are missing.
