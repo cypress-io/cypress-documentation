@@ -53,7 +53,7 @@ cy.getByLabelText('Email', { selector: 'input' }) // Errors, narrow with .filter
 
 ### Arguments
 
-<Icon name="angle-right" /> **text _(String, Number, RegExp)_**
+<Icon name="angle-right" /> **text _(String, Number, RegExp, Function)_**
 
 The label text to find. Before comparing, `cy.getByLabelText()` trims each
 label. The query also replaces each run of whitespace with a single space, including
@@ -62,18 +62,19 @@ line breaks and non-breaking spaces.
 - A string or number must match the whole label, with the same case, unless
   `exact` is `false`.
 - A regular expression is tested against the label.
+- A function receives the label and the element, and returns `true` for a match.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of
 `cy.getByLabelText()`.
 
-| Option             | Default                                                                        | Description                                                                                                                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `exact`            | `true`                                                                         | When `true`, a string must match the whole label, with the same case. When `false`, a string [matches any label that contains it](#Match-part-of-a-label-with-exact-false), in any case. A regular expression ignores `exact`.       |
-| `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow). |
-| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                  |
-| `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByLabelText()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                |
+| Option             | Default                                                                        | Description                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exact`            | `true`                                                                         | When `true`, a string must match the whole label, with the same case. When `false`, a string [matches any label that contains it](#Match-part-of-a-label-with-exact-false), in any case. A regular expression or a function ignores `exact`. |
+| `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow).         |
+| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                          |
+| `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByLabelText()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                        |
 
 `cy.getByLabelText()` throws an error for any other option. For an option from
 Testing Library, such as `selector` or `normalizer`, the error names what to use
@@ -111,6 +112,10 @@ cy.getByLabelText('Remember me').check()
 An element without a `<label>` can get its label from `aria-labelledby` or
 `aria-label`. `aria-labelledby` names the `id` of the element that holds the
 label text. `aria-label` holds the label text itself.
+
+When `aria-labelledby` names a form control, the control adds what it shows to
+the label: the selected options of a `<select>`, or the value of an `<input>` or
+`<textarea>`.
 
 ```html title="index.html"
 <h2 id="shipping-heading">Shipping address</h2>
@@ -188,6 +193,21 @@ cy.getByLabelText('Phone').should('have.id', 'phone')
 cy.getByLabelText('(mobile)').should('have.id', 'phone')
 ```
 
+With three or more labels, the element also matches all its labels but one,
+joined with spaces.
+
+```html title="index.html"
+<label for="start">Start</label>
+<label for="start">date</label>
+<label for="start">(required)</label>
+<input id="start" type="date" />
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Start date').should('have.id', 'start')
+cy.getByLabelText('Start (required)').should('have.id', 'start')
+```
+
 #### Find the one control that a `<label>` element labels
 
 A `<label>` labels exactly one control. With a `for` attribute, the label labels
@@ -233,6 +253,27 @@ anchor the expression with `^` and `$`. To ignore case, add the `i` flag. The
 
 ```javascript title="spec.cy.js"
 cy.getByLabelText(/^remember me$/i).check()
+```
+
+#### Match a label with a function
+
+A function receives two arguments: the label, already trimmed and collapsed,
+and the element. Return `true` to match the element. The `exact` option has no
+effect on a function.
+
+```html title="index.html"
+<label for="qty-shirt">Quantity of shirts</label>
+<input id="qty-shirt" type="number" />
+<label for="qty-socks">Quantity of socks</label>
+<input id="qty-socks" type="number" />
+<button aria-label="Quantity help">?</button>
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText(
+  (label, element) =>
+    label.startsWith('Quantity') && element?.localName === 'input'
+).should('have.length', 2)
 ```
 
 ### Hidden elements with a matching label
@@ -493,7 +534,8 @@ Finish with a summary of what changed and the list of calls that need a decision
 <HeaderRequirements />
 
 - `cy.getByLabelText()` can be chained off of `cy` or off a command that yields
-  DOM element(s).
+  DOM element(s). Chained off [`cy.window()`](/api/commands/window) or
+  [`cy.document()`](/api/commands/document), it searches the whole page.
 
 <HeaderAssertions />
 
