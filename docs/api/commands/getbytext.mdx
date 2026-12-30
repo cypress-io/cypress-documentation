@@ -392,20 +392,6 @@ cy.get('dialog').within(() => {
 })
 ```
 
-#### Find text on another origin with `cy.origin()`
-
-Inside a [`cy.origin()`](/api/commands/origin) callback, `cy.getByText()`
-searches the page on that origin.
-
-```javascript title="spec.cy.js"
-cy.visit('https://app.cypress.io')
-cy.getByText('Sign in').click()
-
-cy.origin('https://auth.cypress.io', () => {
-  cy.getByText('Choose an account').should('be.visible')
-})
-```
-
 #### Narrow the results with `.filter()` and `.not()`
 
 `cy.getByText()` matches on text only. To narrow the results to elements that
