@@ -95,6 +95,20 @@ cy.get('[type="radio"]').check()
 cy.get('#saveUserName').check()
 ```
 
+#### Check a checkbox by its label
+
+Find the checkbox by the label a user reads with
+[`cy.getByLabelText()`](/api/commands/getbylabeltext), instead of by its `id`.
+
+```html title="index.html"
+<label><input type="checkbox" /> Remember me</label>
+```
+
+```javascript title="spec.cy.js"
+cy.getByLabelText('Remember me').check()
+cy.getByLabelText('Remember me').should('be.checked')
+```
+
 ### Value
 
 #### Select the radio with the value of 'US'

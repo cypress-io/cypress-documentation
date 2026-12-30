@@ -370,10 +370,12 @@ text changed from `Submit` to `Save` - would you want the test to fail?
 
 If the answer is **yes** because the word `Submit` is critical and should not be
 changed - then select the element by its text, so the test fails if someone
-changes it. Three commands do this:
+changes it. Four commands do this:
 
 - [`cy.contains()`](/api/commands/contains) finds the first element that
   contains the text, including text split across child elements.
+- [`cy.getByLabelText()`](/api/commands/getbylabeltext) finds form fields by
+  their label, such as the input labeled "Email".
 - [`cy.getByRole()`](/api/commands/getbyrole) finds elements such as buttons,
   links, and headings by role and accessible name.
 - [`cy.getByText()`](/api/commands/getbytext) finds every element with the

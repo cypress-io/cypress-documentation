@@ -129,7 +129,28 @@ And using [`cy.getByRole()`](/api/commands/getbyrole):
 cy.getByRole('button', { name: 'Submit' }).click()
 ```
 
-There are some important differences to consider between locating specific HTML elements themselves and locating those same elements only by their `role`. The next section discusses these.
+There are some important differences to consider between locating specific HTML elements themselves and locating those same elements only by their `role`. [Test IDs, role-based locators, and accessibility](#Test-IDs-role-based-locators-and-accessibility) discusses these.
+
+### Find a form field by its label
+
+Form fields work the same way. A screen reader announces a form field by its
+label, so [`cy.getByLabelText()`](/api/commands/getbylabeltext) finds the field
+by that label instead of a test ID:
+
+```html title="index.html"
+<label for="email">Email</label> <input id="email" type="email" />
+```
+
+```js title="spec.cy.js"
+// find the input labeled "Email" and type into it
+cy.getByLabelText('Email').type('ada.lovelace@example.com')
+```
+
+When a field has no `<label>`, `aria-labelledby`, or `aria-label`,
+`cy.getByLabelText()` finds nothing and the test fails. A screen reader has no
+label to announce for that field, so the failure points at a real accessibility
+problem. As with role-based locators, a field the query finds isn't proven
+accessible, as the next section explains.
 
 ### Test IDs, role-based locators, and accessibility
 
@@ -203,6 +224,7 @@ What is most important in all accessibility automation discussions is this: how 
 
 ## See also
 
+- [`cy.getByLabelText()`](/api/commands/getbylabeltext)
 - [`cy.getByRole()`](/api/commands/getbyrole)
 - [Cypress Accessibility](/accessibility/get-started/introduction)
 - [Plugins](/app/plugins/plugins-list)

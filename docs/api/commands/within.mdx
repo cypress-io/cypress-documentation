@@ -179,6 +179,29 @@ cy.getByRole('navigation').within(() => {
 })
 ```
 
+#### Fill in a labeled field inside one form section
+
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) respects the `.within()`
+scope too. When a checkout form asks for the same field twice, scoping to one
+`<fieldset>` picks the field in that section.
+
+```html title="index.html"
+<fieldset>
+  <legend>Shipping address</legend>
+  <label>Street <input /></label>
+</fieldset>
+<fieldset>
+  <legend>Billing address</legend>
+  <label>Street <input /></label>
+</fieldset>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('group', { name: 'Billing address' }).within(() => {
+  cy.getByLabelText('Street').type('12 Harbour Street')
+})
+```
+
 ### Nested scopes
 
 #### Scope to a section inside a form
