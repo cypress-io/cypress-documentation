@@ -16,7 +16,7 @@ To set a good foundation for an accessible user experience, web sites and apps m
 
 Cypress supports many kinds of accessibility testing, through standard test practices, a rich plugin ecosystem, as well as [Cypress Accessibility](/accessibility/get-started/introduction), a commercial, enterprise-ready solution in Cypress Cloud.
 
-## Including accessibility in your Cypress tests
+## Include accessibility in your Cypress tests
 
 Here are the main ways to account for accessibility when testing with Cypress:
 
@@ -54,7 +54,7 @@ There are also some newer community plugins that are themselves built on top of 
 
 The general "add a command to trigger a scan" approach helps detect and prevent all-too-common issues like poor color contrast, missing labels for icons and buttons, images without alt text, and other errors in the implementation of a user interface that generic checks can detect.
 
-#### Managing test performance
+#### Manage the performance of accessibility scans
 
 In-test automated accessibility checks are so valuable because they bundle a large amount of assertions about all kinds of rules and criteria into one simple command. But this also means they come with some overhead: for example, each call to `cy.checkA11y()` evaluates DOM elements to see which accessibility rules apply to each element in the page, and then runs specific DOM checks for those elements for each of the rules, and computes the results, all of which takes time to complete. If your tests generate other assets like screenshots at the same time, consider the performance of this too, and generate assets only when needed.
 
@@ -87,7 +87,7 @@ While automation like Axe Core® can detect missing attributes and other aspects
 
 To test in-page navigation with the keyboard, you can use the [`cy.press()`](/api/commands/press) to dispatch native tab events. You can also use `cy.press()` to test custom behavior like autocomplete.
 
-### Asserting alt text of images
+### Assert an image's alt text with Cypress
 
 To assert that the correct alternative text is present on your logo image, you can write an explicit test:
 
@@ -113,7 +113,7 @@ You can also locate the image the way a screen reader finds it, by its role and 
 cy.getByRole('img', { name: 'Cypress Logo' }).should('be.visible')
 ```
 
-### Asserting the accessible name of a button
+### Assert the accessible name of a button
 
 You can use a similar accessibility-minded locator technique with interactive elements like buttons:
 
@@ -166,7 +166,7 @@ Whether you primarily use role-based locators, test IDs, or a different approach
 
 There is much more to this topic than this guide can cover, but here is a small example, and a recommendation for what to do.
 
-### Asserting about roles vs elements - button example
+### Assert the button element, not only its role
 
 The native HTML `button` element has a complex accessibility contract implemented by the browser for keyboard and screen reader users. Here is a partial list of ways the browser automatically manages a button element:
 
@@ -212,7 +212,7 @@ Component tests are a fantastic place to do this centralized accessibility spec 
 
 Test accessibility at least once for a given component, area of the application, or workflow. Once that is achieved, there is no additional accessibility benefit to repeatedly asserting subsets of the same things in other tests, unless those tests introduce new combinations of components that have not been tested for accessibility anywhere else.
 
-### Choosing a locator approach
+### Choose a locator approach for accessibility
 
 Test IDs are the most resilient locator option and are a good choice for maximizing the stability of your pipeline, especially if the people writing your end-to-end tests are not familiar with accessibility, and don't already know the correct roles, elements, and behavior that should be expected. You do not lose any accessibility "coverage", as long as you test accessibility explicitly with assertions, and a library like Axe Core® is in place to catch mistakes.
 
