@@ -129,6 +129,21 @@ Line breaks and extra spaces in the markup don't affect the match.
 cy.getByText('Your order has shipped').should('match', 'p')
 ```
 
+#### Find text in end-to-end and component tests
+
+`cy.getByText()` works the same way in both testing types. In a component test,
+`cy.getByText()` searches the `<body>`, where `cy.mount()` renders the
+component.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('/orders/1')::cy.mount(<OrderSummary orderId={1} />)}-
+cy.getByText('Order placed').should('be.visible')
+```
+
+:::
+
 #### Match an element's own text, not its children's
 
 When the words you search for are split between a parent and a child, neither
@@ -159,6 +174,19 @@ when the text is split like this.
 
 ```javascript title="spec.cy.js"
 cy.getByText('Place order').click()
+```
+
+#### Find an element by a number
+
+A number matches the same text as its digits written as a string, so
+`cy.getByText(3)` matches the text "3".
+
+```html title="index.html"
+<span class="cart-count">3</span>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText(3).should('have.class', 'cart-count')
 ```
 
 #### Get every element with the text
@@ -218,6 +246,25 @@ cy.getByText(/^\d+ items? in your cart$/).should('have.length', 2)
 cy.getByText(/^3 ITEMS/i).should('have.text', '3 items in your cart')
 ```
 
+#### Match text with special characters as a string
+
+A string matches literally, so characters such as `$`, `(`, and `?` need no
+escaping. A regular expression built from the same text with `new RegExp()`
+reads those characters as pattern syntax, and matches different text.
+
+```html title="index.html"
+<p>Total ($)</p>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Total ($)').should('match', 'p')
+
+// "($)" is a pattern here, so the text doesn't match
+cy.getByText(new RegExp('Total ($)')).should('not.exist')
+```
+
+To match part of the text without a regular expression, pass `exact: false`.
+
 #### Match text with a function
 
 A function receives two arguments: the element's own text, already trimmed and
@@ -233,6 +280,24 @@ cy.getByText(
   (text) => text.startsWith('Pay') && Number(text.replace(/[^\d.]/g, '')) > 100
 ).should('have.text', 'Pay $120.00')
 ```
+
+The second argument is the element, so the function can check where the text
+appears as well as what it says. Here, only the due date in a `<time>` element
+matches:
+
+```html title="index.html"
+<time datetime="2027-01-15">Due Jan 15</time>
+<p>Due Jan 15</p>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText(
+  (text, element) => text.startsWith('Due') && element?.tagName === 'TIME'
+).should('have.attr', 'datetime', '2027-01-15')
+```
+
+To check only a selector, chaining
+[`.filter()`](#Narrow-the-results-with-filter-and-not) is shorter.
 
 ### Hidden elements
 
@@ -280,6 +345,33 @@ the subject elements themselves.
 cy.get('form').getByText('Submit').should('have.length', 1).click()
 ```
 
+#### Act on the table row that holds the text
+
+When every row has the same controls, find the row by its text, climb to the
+row with [`.closest()`](/api/commands/closest), and act inside it with
+[`.within()`](/api/commands/within).
+
+```html title="index.html"
+<table>
+  <tr>
+    <td>Ada Lovelace</td>
+    <td><button>Edit</button></td>
+  </tr>
+  <tr>
+    <td>Grace Hopper</td>
+    <td><button>Edit</button></td>
+  </tr>
+</table>
+```
+
+```javascript title="spec.cy.js"
+cy.getByText('Grace Hopper')
+  .closest('tr')
+  .within(() => {
+    cy.getByRole('button', { name: 'Edit' }).click()
+  })
+```
+
 #### Act inside a dialog with `.within()`
 
 Inside a [`.within()`](/api/commands/within) callback, `cy.getByText()` searches
@@ -296,6 +388,20 @@ only the `.within()` subject.
 ```javascript title="spec.cy.js"
 cy.get('dialog').within(() => {
   cy.getByText('Delete').click()
+})
+```
+
+#### Find text on another origin with `cy.origin()`
+
+Inside a [`cy.origin()`](/api/commands/origin) callback, `cy.getByText()`
+searches the page on that origin.
+
+```javascript title="spec.cy.js"
+cy.visit('https://app.cypress.io')
+cy.getByText('Sign in').click()
+
+cy.origin('https://auth.cypress.io', () => {
+  cy.getByText('Choose an account').should('be.visible')
 })
 ```
 
