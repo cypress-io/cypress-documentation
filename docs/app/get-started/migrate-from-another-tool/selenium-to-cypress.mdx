@@ -634,7 +634,7 @@ nearly every line.
 | `By.xpath("//button[text()='OK']")` | `cy.getByText('OK').filter('button')` (rewrite, see below) |
 
 **XPath needs special attention.** Cypress has no first-class XPath support.
-Most XPath locators fall into one of two buckets:
+Most XPath locators fall into one of four buckets:
 
 - **Exact-text XPath** (`//button[text()='Submit']`) → rewrite with
   [`cy.getByText()`](/api/commands/getbytext), such as
@@ -644,6 +644,12 @@ Most XPath locators fall into one of two buckets:
   [`cy.contains()`](/api/commands/contains), such as `cy.contains('a', 'Next')`.
   Like `contains(., ...)`, `cy.contains()` matches part of the text, including
   text inside child elements.
+- **Label-based XPath** (`//label[text()='Email']/following::input[1]`) →
+  rewrite with [`cy.getByLabelText()`](/api/commands/getbylabeltext), which
+  finds the field by its label: `cy.getByLabelText('Email')`. The XPath finds
+  any input after the label, while `cy.getByLabelText()` finds only a field the
+  label is tied to, with `for` or by wrapping the field. A test that fails after
+  the rewrite has found a label that labels nothing.
 - **Structural XPath** (`//div[@class='card']//span`) → rewrite as a CSS
   selector (`.card span`), optionally using
   [`.find()`](/api/commands/find), [`.within()`](/api/commands/within), or
@@ -661,7 +667,10 @@ reader does without editing markup, use the built-in
 `cy.getByRole('button', { name: 'Submit' })`. `cy.getByRole()` matches the element's role
 and accessible name, so `cy.getByRole('link', { name: 'Sign in' })` usually
 replaces `By.linkText('Sign in')`. An `<a>` needs an `href` to have the `link`
-role, so keep `cy.contains('a', 'Sign in')` for an anchor without one.
+role, so keep `cy.contains('a', 'Sign in')` for an anchor without one. For a
+form field, use [`cy.getByLabelText()`](/api/commands/getbylabeltext), such as
+`cy.getByLabelText('Email')`, which finds the field by its `<label>`,
+`aria-labelledby`, or `aria-label`.
 
 The examples in this guide use `data-testid` for brevity.
 

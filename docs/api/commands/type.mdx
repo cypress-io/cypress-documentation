@@ -129,13 +129,15 @@ cy.get('#name').should('have.value', 'New name')
 
 #### Type into a login form
 
-Read the password with [`cy.env()`](/api/commands/env), and pass `{ log: false }`
-to keep the value out of the Command Log.
+Find each field by its label with
+[`cy.getByLabelText()`](/api/commands/getbylabeltext), the way a user reads the
+form. Read the password with [`cy.env()`](/api/commands/env), and pass
+`{ log: false }` to keep the value out of the Command Log.
 
 ```javascript
 cy.env(['password']).then(({ password }) => {
-  cy.get('#username').type('jane.lane')
-  cy.get('#password').type(password, { log: false })
+  cy.getByLabelText('Username').type('jane.lane')
+  cy.getByLabelText('Password').type(password, { log: false })
   cy.contains('button', 'Log in').click()
 })
 cy.contains('Welcome, jane.lane').should('be.visible')
