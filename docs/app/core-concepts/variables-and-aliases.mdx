@@ -421,6 +421,10 @@ In the second `.then()` block, `cy.get('@favoriteColor')` runs
 `cy.wrap(favorites).its('color')` fresh each time, but `this.favoriteColor` was set when
 the alias was first stored, back when our favorite color was blue.
 
+To make `cy.get('@favoriteColor')` return the original value too, pass
+`{ type: 'static' }` to `.as()`. The `.as()` reference has
+[an example of a static alias](/api/commands/as#Static-value).
+
 ### Elements
 
 Aliases have other special characteristics when you use them with DOM elements.
