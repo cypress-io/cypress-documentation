@@ -112,6 +112,93 @@ on('after:run', async (results) => {
 
 :::
 
+### Report tests that passed only after a retry
+
+With [test retries](/app/guides/test-retries) enabled, a test that fails and
+then passes on a later attempt has more than one entry in `attempts`. Listing
+those tests at the end of the run shows which tests are flaky, without changing
+the run's result.
+
+:::cypress-config-plugin-example
+
+```ts
+on('after:run', (results) => {
+  if (!results || !('runs' in results)) return
+
+  const retriedTests = results.runs.flatMap((run) =>
+    run.tests
+      .filter((test) => test.state === 'passed' && test.attempts.length > 1)
+      .map((test) => `${run.spec.relative}: ${test.title.join(' > ')}`)
+  )
+
+  if (retriedTests.length) {
+    console.log(`Passed after a retry:\n${retriedTests.join('\n')}`)
+  }
+})
+```
+
+:::
+
+### Print the slowest specs when the run finishes
+
+Sorting `results.runs` by duration shows which specs to split or rebalance
+across [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt)
+or [parallel](/cloud/features/smart-orchestration/parallelization) machines.
+The published type marks `stats.duration` as optional, so the example falls
+back to `0`.
+
+:::cypress-config-plugin-example
+
+```ts
+on('after:run', (results) => {
+  if (!results || !('runs' in results)) return
+
+  const slowestSpecs = [...results.runs]
+    .sort((a, b) => (b.stats.duration ?? 0) - (a.stats.duration ?? 0))
+    .slice(0, 5)
+
+  console.table(
+    slowestSpecs.map((run) => ({
+      spec: run.spec.relative,
+      seconds: (run.stats.duration ?? 0) / 1000,
+    }))
+  )
+})
+```
+
+:::
+
+### Stop a server that before:run started
+
+Start a resource in [`before:run`](/api/node-events/before-run-api) and stop
+it in `after:run`, such as a stub API that your specs call. The `after:run`
+handler doesn't read `results`, so the server also stops in `cypress open` when
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+is enabled.
+
+:::cypress-config-plugin-example
+
+```ts
+import http from 'http'
+```
+
+```ts
+const stubApi = http.createServer((req, res) => {
+  res.setHeader('Content-Type', 'application/json')
+  res.end(JSON.stringify({ status: 'ok' }))
+})
+
+on('before:run', async () => {
+  await new Promise<void>((resolve) => stubApi.listen(4000, resolve))
+})
+
+on('after:run', async () => {
+  await new Promise((resolve) => stubApi.close(resolve))
+})
+```
+
+:::
+
 ## Notes
 
 ### When after:run fires in cypress run
