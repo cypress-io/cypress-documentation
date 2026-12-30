@@ -1,0 +1,5 @@
+`cy.stub()` replaces a method, so your code gets whatever the stub returns.
+`cy.spy()` wraps the method, so the original method still runs while the spy
+records each call. Use a stub when the test controls what the method returns,
+and a spy when the test needs the real behavior, such as a native browser
+method, and still checks how your code called it.

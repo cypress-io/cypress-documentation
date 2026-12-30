@@ -10,7 +10,6 @@ sidebar_label: stub
 
 Stub a function or method to control what it returns and record its calls.
 
-`cy.stub()` is a utility function, not a Cypress command, query, or assertion.
 `cy.stub()` runs synchronously and returns the stub right away.
 
 :::info
@@ -122,7 +121,7 @@ cy.contains('Welcome back').should('be.visible')
 `object`. Each method then records its calls and returns `undefined` until you
 give it a behavior.
 
-```javascript
+```javascript title="spec.cy.js"
 // assume App.start calls util.addListeners and util.loadConfig
 cy.stub(util)
 util.loadConfig.returns({ theme: 'dark' })
@@ -146,21 +145,6 @@ cy.stub(util, 'addListeners')
 
 App.start()
 expect(util.addListeners).to.be.called
-```
-
-#### Disable logging to the Command Log
-
-Chain `.log(false)` to stop the Command Log from logging each call to the stub.
-The stub itself still appears in the Command Log's spies and stubs list, along
-with its call count. Turning off the log keeps the Command Log readable when your
-code calls a stub many times.
-
-```javascript
-// assume the app calls analytics.track() on every click
-cy.stub(analytics, 'track').log(false).as('track')
-
-cy.contains('button', 'Add to cart').click()
-cy.get('@track').should('have.been.calledWith', 'add to cart')
 ```
 
 #### More `cy.stub()` examples
@@ -353,7 +337,8 @@ expect(addFriend).to.be.called
 cy.get('@addJane').should('be.called') // purposefully failing assertion
 ```
 
-The Command Log shows the following:
+In the Command Log, each alias labels its stub, and the failed assertion names
+`addJane`:
 
 <DocsImage
   src="/img/api/stub/stubs-with-aliases-and-error-in-command-log.png"
@@ -364,11 +349,7 @@ The Command Log shows the following:
 
 ### Difference between cy.spy() and cy.stub()
 
-`cy.stub()` replaces a method. [`cy.spy()`](/api/commands/spy) wraps the method,
-so the original method still runs while the spy records each call. Use a stub
-when the test controls what the method returns, and a spy when the test needs
-the real behavior, such as a native browser method, and still checks how your
-code called it.
+<SpyVsStub />
 
 ### Stubs reset and restore between tests
 
@@ -390,14 +371,6 @@ beforeEach(() => {
   cy.stub(util, 'loadConfig').returns({ theme: 'dark' })
 })
 ```
-
-### Stub network requests and time with cy.intercept() and cy.clock()
-
-To control the requests your app sends, use
-[`cy.intercept()`](/api/commands/intercept) rather than a stub on `fetch`.
-`cy.intercept()` handles requests from both `fetch` and `XMLHttpRequest`. To
-control `Date` and timers such as `setTimeout()`, use
-[`cy.clock()`](/api/commands/clock).
 
 ## Command Log
 

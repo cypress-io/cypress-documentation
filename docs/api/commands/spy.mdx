@@ -11,7 +11,6 @@ sidebar_label: spy
 Create a spy that records each call to a function or method, with its
 arguments, while the original code keeps running.
 
-`cy.spy()` is a utility function, not a Cypress command, query, or assertion.
 `cy.spy()` runs synchronously and returns the spy right away.
 
 :::info
@@ -177,20 +176,6 @@ cy.contains('button', 'Sign up').click()
 cy.get('@trackSignup').should('have.been.calledOnce')
 ```
 
-#### Disable logging to the Command Log
-
-Chain `.log(false)` to stop the Command Log from logging each call to the spy.
-The spy itself still appears in the Command Log's spies and stubs list, along
-with its call count. Turning off the log keeps the Command Log readable when your
-code calls a spy many times.
-
-```javascript
-const obj = {
-  foo() {},
-}
-const spy = cy.spy(obj, 'foo').log(false)
-```
-
 #### More `cy.spy()` examples
 
 See the [stubbing and spying recipes](/app/references/recipes#Stubbing-and-spying)
@@ -269,7 +254,8 @@ expect(spy).to.be.called
 cy.get('@withFoo').should('be.called') // purposefully failing assertion
 ```
 
-The Command Log shows the following:
+In the Command Log, each alias labels its spy, and the failed assertion names
+`withFoo`:
 
 <DocsImage
   src="/img/api/spy/using-spy-with-alias.png"
@@ -277,6 +263,10 @@ The Command Log shows the following:
 />
 
 ## Notes
+
+### Difference between cy.spy() and cy.stub()
+
+<SpyVsStub />
 
 ### Spies reset and restore between tests
 
@@ -298,20 +288,6 @@ beforeEach(() => {
   cy.spy(util, 'addListeners').as('addListeners')
 })
 ```
-
-### Difference between cy.spy() and cy.stub()
-
-[`cy.stub()`](/api/commands/stub) replaces a method. `cy.spy()` wraps the
-method, so the original method still runs while the spy records each call. Use a
-spy when the test needs the real behavior, such as a native browser method, and
-still checks how your code called it.
-
-### Spy on network requests with cy.intercept()
-
-To check the requests your app sends, use [`cy.intercept()`](/api/commands/intercept)
-rather than a spy on `fetch`. `cy.intercept()` records requests from both `fetch`
-and `XMLHttpRequest`, and [`cy.wait()`](/api/commands/wait) waits for a request
-by its alias.
 
 ## Command Log
 

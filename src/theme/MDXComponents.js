@@ -53,6 +53,7 @@ import ScrollToVsScrollIntoView from '@site/docs/partials/_scrollto-vs-scrollint
 import SignificantAttributesValidation from '@site/docs/partials/_significantattributes-validation.mdx'
 import SitemapScanExample from '@site/docs/partials/_sitemap-scan-example.mdx'
 import SourceMaps from '@site/docs/partials/_source-maps.mdx'
+import SpyVsStub from '@site/docs/partials/_spy-vs-stub.mdx'
 import SupportFileConfiguration from '@site/docs/partials/_support-file-configuration.mdx'
 import Tabs from '@site/src/components/tabs'
 import TabItem from '@theme/TabItem'
@@ -269,6 +270,7 @@ export default {
   SignificantAttributesValidation,
   SitemapScanExample,
   SourceMaps,
+  SpyVsStub,
   SupportFileConfiguration,
   Tabs,
   TabItem,
