@@ -448,8 +448,8 @@ Cypress also has built-in queries that select elements the way a user finds
 them: [`cy.getByRole()`](/api/commands/getbyrole),
 [`cy.getByLabelText()`](/api/commands/getbylabeltext), and
 [`cy.getByText()`](/api/commands/getbytext). Each query yields every matching
-element. For other queries, such as finding an input by its
-placeholder text, the
+element, so `cy.getByText('Total')` gets every element with the text "Total".
+For other queries, such as finding an input by its placeholder text, the
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
 plugin adds `findBy` and `findAllBy` commands.
 

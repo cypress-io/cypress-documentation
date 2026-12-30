@@ -349,6 +349,13 @@ the non-breaking space entities
 cy.contains('div', 'Hello world')
 ```
 
+[`cy.getByText()`](/api/commands/getbytext) also treats a non-breaking space as
+a plain space:
+
+```javascript
+cy.getByText('Hello world').should('match', 'div')
+```
+
 If you'd like to work with the text prior to an assertion:
 
 ```javascript

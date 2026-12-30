@@ -179,6 +179,17 @@ cy.getByRole('navigation').within(() => {
 })
 ```
 
+[`cy.getByText()`](/api/commands/getbytext) and
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) respect the `.within()`
+scope the same way, so this finds the "Docs" link in the navigation, not the
+one in the footer:
+
+```javascript title="spec.cy.js"
+cy.getByRole('navigation').within(() => {
+  cy.getByText('Docs').click()
+})
+```
+
 ### Nested scopes
 
 #### Scope to a section inside a form
