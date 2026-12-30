@@ -28,22 +28,27 @@ cy.wrap({ name: 'Jane Lane' })
 
 ### Arguments
 
-<Icon name="angle-right" /> **subject _(Object)_**
+<Icon name="angle-right" /> **subject _(any)_**
 
-An object to be yielded.
+The value to yield, such as an object, a DOM element, a jQuery object, or a
+promise.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of `cy.wrap()`.
 
-| Option    | Default                                                           | Description                                                                         |
-| --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
-| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for `cy.wrap()` to resolve before [timing out](#Timeouts)              |
+| Option    | Default                                                           | Description                                                                                             |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `log`     | `true`                                                            | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                     |
+| `timeout` | [`defaultCommandTimeout`](/app/references/configuration#Timeouts) | Time to wait for a promise to resolve and for chained assertions to pass before [timing out](#Timeouts) |
 
 <HeaderYields />
 
-- `cy.wrap()` yields the object it was called with.
+- `cy.wrap()` yields the value it was called with.
+- When the value is a promise, `cy.wrap()` yields the value the promise resolves
+  to.
+- When the value is a DOM element, `cy.wrap()` yields it wrapped in a jQuery
+  object.
 
 ## Examples
 
@@ -75,10 +80,10 @@ cy.get('form').within(($form) => {
 
 ```javascript
 cy.get('button').then(($button) => {
-  // $button is a wrapped jQuery element
-  if ($button.someMethod() === 'something') {
-    // wrap this element so we can
-    // use cypress commands on it
+  // $button is a jQuery object
+  if ($button.hasClass('active')) {
+    // wrap the element to use
+    // Cypress commands on it
     cy.wrap($button).click()
   } else {
     // do something else
@@ -208,6 +213,7 @@ cy.get('some-submit-button')
 
 <HeaderTimeouts />
 
+- `cy.wrap()` can time out waiting for a promise it was passed to resolve.
 - `cy.wrap()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
