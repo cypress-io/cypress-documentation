@@ -68,7 +68,25 @@ cy.get('a')
 cy.get('button').should('not.be.disabled')
 ```
 
+#### Pause on an element, then keep chaining queries
+
+```javascript
+cy.visit('https://example.cypress.io/commands/traversal')
+cy.get('.traversal-list').pause().find('li').should('have.length', 5)
+```
+
+`.pause()` yields the `.traversal-list` element, so you can inspect the list in
+the application while the test is paused. When you click **Resume** or
+**Next**, `.find()` searches that same element for its `li` items.
+
 ## Notes
+
+### Choose between `.pause()` and `.debug()`
+
+| Command                           | What it does                                                                                                                        | Use it to                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`.debug()`](/api/commands/debug) | Logs the previous command, its arguments, and the current subject to the console, then stops at a `debugger` while DevTools is open | Inspect the subject and the application's state in DevTools                |
+| `.pause()`                        | Stops before the next command until you click **Resume** or **Next**                                                                | Interact with the application and step through commands in the Command Log |
 
 ### Step through paused commands with Next and Resume
 
