@@ -622,23 +622,28 @@ Selenium locates elements with `By` strategies: `By.id`, `By.name`,
 these map to Cypress before translating tests, because the choice affects
 nearly every line.
 
-| Selenium `By`                       | Cypress                                            |
-| ----------------------------------- | -------------------------------------------------- |
-| `By.id('email')`                    | `cy.get('#email')`                                 |
-| `By.name('email')`                  | `cy.get('[name="email"]')`                         |
-| `By.className('btn')`               | `cy.get('.btn')`                                   |
-| `By.css('...')`                     | `cy.get('...')`                                    |
-| `By.linkText('Sign in')`            | `cy.contains('a', 'Sign in')`                      |
-| `By.partialLinkText('Sign')`        | `cy.contains('a', 'Sign')`                         |
-| `By.css('button')` (by tag)         | `cy.get('button')`                                 |
-| `By.xpath("//button[text()='OK']")` | `cy.contains('button', 'OK')` (rewrite, see below) |
+| Selenium `By`                       | Cypress                                                    |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `By.id('email')`                    | `cy.get('#email')`                                         |
+| `By.name('email')`                  | `cy.get('[name="email"]')`                                 |
+| `By.className('btn')`               | `cy.get('.btn')`                                           |
+| `By.css('...')`                     | `cy.get('...')`                                            |
+| `By.linkText('Sign in')`            | `cy.contains('a', 'Sign in')`                              |
+| `By.partialLinkText('Sign')`        | `cy.contains('a', 'Sign')`                                 |
+| `By.css('button')` (by tag)         | `cy.get('button')`                                         |
+| `By.xpath("//button[text()='OK']")` | `cy.getByText('OK').filter('button')` (rewrite, see below) |
 
 **XPath needs special attention.** Cypress has no first-class XPath support.
 Most XPath locators fall into one of two buckets:
 
-- **Text-based XPath** (`//button[text()='Submit']`, `//a[contains(., 'Next')]`)
-  → rewrite with [`cy.contains()`](/api/commands/contains), which is usually
-  clearer.
+- **Exact-text XPath** (`//button[text()='Submit']`) → rewrite with
+  [`cy.getByText()`](/api/commands/getbytext), such as
+  `cy.getByText('Submit').filter('button')`. Like `text()=`, `cy.getByText()`
+  compares only the text directly inside the element.
+- **Partial-text XPath** (`//a[contains(., 'Next')]`) → rewrite with
+  [`cy.contains()`](/api/commands/contains), such as `cy.contains('a', 'Next')`.
+  Like `contains(., ...)`, `cy.contains()` matches part of the text, including
+  text inside child elements.
 - **Structural XPath** (`//div[@class='card']//span`) → rewrite as a CSS
   selector (`.card span`), optionally using
   [`.find()`](/api/commands/find), [`.within()`](/api/commands/within), or

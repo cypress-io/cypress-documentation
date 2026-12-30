@@ -728,7 +728,7 @@ await expect(page.getByTestId('spinner')).toBeHidden()
 <Badge type="success">After: Cypress</Badge>
 
 ```ts title="test.cy.ts"
-cy.contains('Welcome').should('be.visible')
+cy.getByText('Welcome').should('be.visible')
 cy.get('[data-testid="spinner"]').should('not.be.visible')
 ```
 
@@ -1026,7 +1026,7 @@ cy.get('button').click()
 // cy.tick() takes milliseconds; 5 minutes = 300,000 ms
 cy.tick(5 * 60 * 1000)
 
-cy.contains('Session expired').should('be.visible')
+cy.getByText('Session expired').should('be.visible')
 ```
 
 ### Pausing at a specific time
@@ -1180,7 +1180,7 @@ import '@cypress/puppeteer/support'
 
 ```ts title="test.cy.ts"
 cy.visit('/')
-cy.contains('open new tab').click()
+cy.getByText('open new tab').click()
 
 cy.puppeteer('confirmInNewTab', '/confirm')
 ```
@@ -1318,12 +1318,12 @@ await expect(page.getByText('Account deleted')).not.toBeVisible()
 ```ts title="test.cy.ts"
 // Cypress auto-accepts confirm(). No handler needed to test the accepted path.
 cy.get('button').contains('Delete account').click()
-cy.contains('Account deleted').should('be.visible')
+cy.getByText('Account deleted').should('be.visible')
 
 // Return false to dismiss the confirmation
 cy.on('window:confirm', () => false)
 cy.get('button').contains('Delete account').click()
-cy.contains('Account deleted').should('not.exist')
+cy.getByText('Account deleted').should('not.exist')
 ```
 
 If you need to assert on the confirmation message text and control acceptance
