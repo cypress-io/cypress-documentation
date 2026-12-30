@@ -282,7 +282,22 @@ The Command Log shows the following:
 
 `cy.spy()` creates each spy in a Sinon
 [sandbox](https://sinonjs.org/concepts/sandboxes/), and Cypress restores the
-sandbox before every test, so each test starts with fresh spies.
+sandbox before every test. Every method that `cy.spy(object, method)` wrapped
+has its original back when the next test starts. A spy you assign to a property
+yourself, such as `util.addListeners = cy.spy()`, stays in place, along with
+its call history.
+
+### Create spies in beforeEach() so every test gets them
+
+Cypress restores the sandbox before each test, including spies created in a
+`before()` hook, so those spies apply only to the first test. Create spies that
+every test needs in `beforeEach()`:
+
+```javascript
+beforeEach(() => {
+  cy.spy(util, 'addListeners').as('addListeners')
+})
+```
 
 ### Difference between cy.spy() and cy.stub()
 
