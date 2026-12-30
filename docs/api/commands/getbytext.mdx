@@ -11,9 +11,9 @@ sidebar_custom_props: { 'new_label': true }
 # getByText
 
 Get every DOM element whose own text matches a string, number, regular
-expression, or function. A test written with `cy.getByText()` follows the words
-a user reads, so the test keeps passing when the markup changes and fails when
-the words do.
+expression, or function. A test written with `cy.getByText()` finds elements by
+the words on the page rather than by selectors, so renaming a class or ID
+doesn't break it, and the test fails when those words change.
 
 An element's own text is the text directly inside the element. Text inside a
 child element belongs to the child. In `<button>Save <b>draft</b></button>`, the
