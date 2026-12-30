@@ -1,6 +1,6 @@
 ---
 title: 'cy.tick()'
-description: Move time after overriding a native time function with `cy.clock()` in Cypress.
+description: Move the clock forward after `cy.clock()` in Cypress to run due timers without waiting in real time.
 sidebar_label: tick
 ---
 
@@ -8,15 +8,10 @@ sidebar_label: tick
 
 # tick
 
-Move time after overriding a native time function with
-[`cy.clock()`](/api/commands/clock).
-
-:::caution
-
-Call [`cy.clock()`](/api/commands/clock) before `cy.tick()` so that
-`cy.clock()` overrides native time functions first.
-
-:::
+Move the clock forward and run every timer due in that time, such as
+`setTimeout`, `setInterval`, and `requestAnimationFrame` callbacks, so a test
+doesn't wait in real time. Call [`cy.clock()`](/api/commands/clock) first to
+override the native time functions that `cy.tick()` moves.
 
 ## Syntax
 
@@ -29,28 +24,31 @@ cy.tick(milliseconds, options)
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
+cy.clock()
 cy.tick(500)
+```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.tick(500) // Errors, cy.clock() was not called first
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **milliseconds _(Number)_**
 
-The number of `milliseconds` to move the clock. Cypress calls any timers within
-the affected range of time. `milliseconds` must be a number; any other type
+The number of `milliseconds` to move the clock. Cypress runs every timer due
+within those milliseconds, in order. `milliseconds` must be a number; any other type
 fails the test.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of `cy.tick()`.
 
-| Option | Default                                         | Description                                                                         |
-| ------ | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `log`  | the `log` value passed to `cy.clock()` (`true`) | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
-
-`cy.tick()` inherits its `log` default from [`cy.clock()`](/api/commands/clock),
-so `cy.clock({ log: false })` also hides every `cy.tick()` that follows it
-unless that `cy.tick()` passes `{ log: true }`.
+| Option | Default                                                                                                     | Description                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `log`  | [the `log` value passed to `cy.clock()`](#Hide-repeated-cytick-calls-from-the-Command-Log), which is `true` | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
 
 <HeaderYields />
 
@@ -60,7 +58,8 @@ unless that `cy.tick()` passes `{ log: true }`.
 - **`clock.tick(milliseconds)`**
 
   Move the clock a number of milliseconds and return the clock's new time in
-  milliseconds. Cypress calls any timers within the affected range of time.
+  milliseconds. Cypress runs every timer due within those milliseconds, in
+  order.
 
 - **`clock.restore()`**
 
@@ -301,26 +300,33 @@ the `cy.clock()` page.
 
 #### Restore the clock after `cy.tick()`
 
-`clock.restore()` puts the native time functions back, so your application runs
-in real time again for the rest of the test. Cypress automatically restores the
-clock between tests.
+`clock.restore()` puts the native time functions back, so the rest of the test
+runs in real time. Restore the clock when a later step needs real timers, such
+as checking that the countdown also finishes without a fake clock. Timers
+created while the fake clock was active don't carry over, so start new ones
+after restoring. This example uses the countdown application from
+[Step through a `setInterval` countdown](#Step-through-a-setInterval-countdown-with-cytick).
 
-```javascript
+```javascript title="spec.cy.js"
 cy.clock()
-cy.visit('http://localhost:3333')
-cy.get('#search').type('Acme Company')
-cy.tick(1000)
-// more test code here
+cy.visit('/index.html')
+cy.get('#start').click()
 
-// restore the clock
-cy.clock().then((clock) => {
+cy.tick(3000).then((clock) => {
   clock.restore()
 })
-// more test code here
+cy.get('#countdown').should('have.text', 'Go')
+
+// this countdown runs in real time
+cy.get('#start').click()
+cy.get('#countdown').should('have.text', '3')
+cy.get('#countdown', { timeout: 5000 }).should('have.text', 'Go')
 ```
 
-Because `cy.tick()` yields the clock, you can also restore it at the end of a
-tick by calling `restore` with [`.invoke()`](/api/commands/invoke).
+Cypress automatically restores the clock between tests, so a test only needs
+`restore()` when it switches to real time partway through. Because `cy.tick()`
+yields the clock, you can also restore it at the end of a tick by calling
+`restore` with [`.invoke()`](/api/commands/invoke).
 
 ```javascript
 cy.tick(1000).invoke('restore')
@@ -383,4 +389,4 @@ how far it moved (`Ticked`) to the console:
 - [`cy.spy()`](/api/commands/spy)
 - [`cy.stub()`](/api/commands/stub)
 - [Guide: Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks)
-- [Recipe: Stubbing, Spying](/app/references/recipes#Stubbing-and-spying)
+- [Recipe: Stubbing and spying](/app/references/recipes#Stubbing-and-spying)
