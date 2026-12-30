@@ -727,7 +727,9 @@ Finish with a summary of what changed and the list of calls that need a decision
 
 - `cy.getByLabelText()` can be chained off of `cy` or off a command that yields
   DOM element(s). Chained off [`cy.window()`](/api/commands/window) or
-  [`cy.document()`](/api/commands/document), it searches the whole page.
+  [`cy.document()`](/api/commands/document), `cy.getByLabelText()` searches the
+  same place as when chained off `cy`: the `<body>`, or the `.within()` subject
+  inside a [`.within()`](/api/commands/within) callback.
 
 <HeaderAssertions />
 
