@@ -64,6 +64,63 @@ const getName = () => {
 cy.wrap({ name: getName }).invoke('name').should('eq', 'Jane Lane') // true
 ```
 
+#### Retry assertions against an object that changes
+
+`cy.wrap()` reads its argument once, then retries chained assertions against
+that same value. An object your app updates later passes the assertion once the
+update lands, because each retry checks the same object:
+
+```javascript
+const order = { status: 'pending' }
+
+// simulate the app updating the order later
+setTimeout(() => {
+  order.status = 'shipped'
+}, 1000)
+
+cy.wrap(order).should('have.property', 'status', 'shipped')
+```
+
+A number or string never changes once `cy.wrap()` has it, so the assertion keeps
+checking the original value until it times out:
+
+```javascript
+let itemCount = 0
+
+setTimeout(() => {
+  itemCount = 3
+}, 1000)
+
+cy.wrap(itemCount).should('eq', 3) // ❌ fails
+```
+
+To retry against a value that changes, keep the value on an object and read it
+with [`.its()`](/api/commands/its), which reads the property again on every
+retry:
+
+```javascript
+const cart = { itemCount: 0 }
+
+setTimeout(() => {
+  cart.itemCount = 3
+}, 1000)
+
+cy.wrap(cart).its('itemCount').should('eq', 3)
+```
+
+### Arrays
+
+#### Loop over an array of test data
+
+`cy.wrap()` starts a chain from an array, and [`.each()`](/api/commands/each)
+runs commands for every item in it:
+
+```javascript
+cy.wrap(['Home', 'Pricing', 'Docs']).each((label) => {
+  cy.contains('nav a', label).should('be.visible')
+})
+```
+
 ### Elements
 
 #### Wrap elements to continue executing commands
@@ -90,6 +147,25 @@ cy.get('button').then(($button) => {
   }
 })
 ```
+
+#### Interact with elements inside an iframe
+
+[`.its()`](/api/commands/its) yields an iframe's body as a raw DOM element.
+Wrapping the body continues the chain into the iframe:
+
+```javascript
+cy.get('iframe')
+  .its('0.contentDocument.body')
+  .should('not.be.empty')
+  .then(cy.wrap)
+  .find('button')
+  .click()
+```
+
+`.then(cy.wrap)` is shorthand for `.then((body) => cy.wrap(body))`:
+[`.then()`](/api/commands/then) passes its subject straight to `cy.wrap()`. The
+iframe must share the page's origin. For more patterns, see
+[How do I test elements inside an iframe?](/app/faq#How-do-I-test-elements-inside-an-iframe)
 
 ### Promises
 
@@ -122,6 +198,34 @@ it('should wait for promises to resolve', () => {
   alt="Wrap of promises"
 />
 
+#### Wait longer for a slow promise
+
+`cy.wrap()` waits up to
+[`defaultCommandTimeout`](/app/references/configuration#Timeouts), 4 seconds by
+default, for a promise to resolve. Pass `timeout` for a promise that takes
+longer:
+
+```javascript
+const report = new Promise((resolve) => {
+  // simulate a report that takes 6 seconds to generate
+  setTimeout(() => {
+    resolve({ status: 'ready' })
+  }, 6000)
+})
+
+cy.wrap(report, { timeout: 10000 }).its('status').should('eq', 'ready')
+```
+
+Without the `timeout` option, the test fails with this error:
+
+```text
+cy.wrap() timed out waiting 4000ms to complete.
+
+You called cy.wrap() with a promise that never resolved.
+
+To increase the timeout, use { timeout: number }
+```
+
 #### Application example <E2EOnlyBadge />
 
 ```javascript
@@ -152,50 +256,55 @@ it('can assert against resolved object using .should', () => {
 })
 ```
 
-**Note:** `.wrap()` does not synchronize asynchronous function calls for you.
-For example, given the following example:
+#### Call async functions after the commands they depend on
 
-- You have two async functions `async function foo() {...}` and
-  `async function bar() {...}`.
-- You need to make sure `foo()` has resolved first before invoking `bar()`.
-- `bar()` also depends on some data that your test creates by calling other
-  Cypress commands.
+Calling a function that returns a promise starts the function right away, while
+Cypress is still queueing the test's commands. `cy.wrap()` waits for the promise
+to resolve, but the function has already run by then, before the commands
+queued ahead of it.
 
-<Icon name="exclamation-triangle" color="red" /> If you wrap the asynchronous
-functions in `cy.wrap()`, then your test may call `bar()` prematurely, before
-the required data is available:
+Say your app has a `getCartCount()` function that reads the cart from your API:
 
-```javascript
-cy.wrap(foo())
-
-cy.get('some-button').click()
-cy.get('some-input').type(someValue)
-cy.get('some-submit-button').click()
-
-// this will execute `bar()` immediately without waiting
-// for other cy.get(...) functions to complete
-cy.wrap(bar()) // DON'T DO THIS
+```javascript title="src/cart.js"
+export const getCartCount = () =>
+  fetch('/api/cart')
+    .then((res) => res.json())
+    .then((cart) => cart.items.length)
 ```
 
-This behavior is due to the function invocation `foo()` and `bar()`, which call
-the functions immediately to return a Promise.
+<Icon name="exclamation-triangle" color="red" /> Calling `getCartCount()` inside
+`cy.wrap()` reads the cart before the click adds the item:
 
-<Icon name="check-circle" color="green" /> If you want `bar()` to execute after
-`foo()` and the [cy.get()](/api/commands/get) commands, one solution is to chain
-off the final command using [.then()](/api/commands/then):
+```javascript title="cypress/e2e/cart.cy.js"
+import { getCartCount } from '../../src/cart'
 
-```javascript
-cy.wrap(foo())
+it('counts the added item', () => {
+  cy.visit('/products')
+  cy.contains('button', 'Add to cart').click()
 
-cy.get('some-button').click()
-cy.get('some-input').type(someValue)
-cy.get('some-submit-button')
-  .click()
-  .then(() => {
-    // this will execute `bar()` after the
-    // other cy.get(...) functions complete
-    cy.wrap(bar())
+  // getCartCount() runs while the test queues commands,
+  // before the click, so it reads an empty cart
+  cy.wrap(getCartCount()).should('eq', 1) // ❌ fails
+})
+```
+
+<Icon name="check-circle" color="green" /> Wait for the request the click sends,
+then call `getCartCount()` inside [`.then()`](/api/commands/then), so the
+function runs only after the commands before it:
+
+```javascript title="cypress/e2e/cart.cy.js"
+import { getCartCount } from '../../src/cart'
+
+it('counts the added item', () => {
+  cy.intercept('POST', '/api/cart').as('addToCart')
+  cy.visit('/products')
+  cy.contains('button', 'Add to cart').click()
+
+  cy.wait('@addToCart').then(() => {
+    // getCartCount() runs only after the cart saves the item
+    cy.wrap(getCartCount()).should('eq', 1)
   })
+})
 ```
 
 ## Rules
