@@ -184,18 +184,6 @@ const obj = {
 const stub = cy.stub(obj, 'foo').log(false)
 ```
 
-#### Disable DOM snapshots for stub calls
-
-Chain `.snapshot(false)` to log each call to the stub without taking a DOM
-snapshot. The calls still appear in the Command Log.
-
-```javascript
-const obj = {
-  foo() {},
-}
-const stub = cy.stub(obj, 'foo').snapshot(false)
-```
-
 #### More `cy.stub()` examples
 
 See the [stubbing and spying recipes](/app/references/recipes#Stubbing-and-spying)
@@ -276,11 +264,10 @@ console:
 
 ## History
 
-| Version                                    | Changes                        |
-| ------------------------------------------ | ------------------------------ |
-| [5.0.0](/app/references/changelog#5-0-0)   | Added `.snapshot(bool)` method |
-| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method      |
-| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` added              |
+| Version                                    | Changes                   |
+| ------------------------------------------ | ------------------------- |
+| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method |
+| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` added         |
 
 ## See also
 
