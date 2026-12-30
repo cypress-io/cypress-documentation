@@ -58,22 +58,24 @@ Pass a function that takes the previously yielded subject as its first argument.
 <HeaderYields />
 
 Whatever the callback function returns becomes the new subject and flows
-into the next command (with the exception of `undefined` or `null`).
+into the next command (with the exception of `undefined`).
 
 - If the return value is a chain of Cypress commands (eg
   `return cy.get('button')`), Cypress waits for them to resolve and uses
   their return value as the new subject.
 - If the return value is a Promise, Cypress waits for it to resolve, and uses
   the resolved value as the new subject to continue the chain of commands.
-- If the callback returns `undefined` or `null` (or there is no return value),
-  Cypress yields the result of the last Cypress command in the callback
+- If the callback returns `undefined` (or there is no return value), Cypress
+  yields the result of the last Cypress command in the callback
   function as the new subject instead, and that result flows into the next
   command.
-- If the callback returns `undefined` or `null` (or there is no return value)
-  and the callback does not call any Cypress commands, the subject is not
+- If the callback returns `undefined` (or there is no return value) and the
+  callback does not call any Cypress commands, the subject is not
   modified, and the previous subject carries over to the next command.
-- If the callback calls Cypress commands **and** returns a non-`undefined`,
-  non-`null` synchronous value, Cypress throws an error: _"cy.then() failed
+- If the callback returns `null` and does not call any Cypress commands,
+  `.then()` yields `null`.
+- If the callback calls Cypress commands **and** returns a truthy synchronous
+  value, Cypress throws an error: _"cy.then() failed
   because you are mixing up async and sync code."_ To return a new synchronous
   value while also using Cypress commands, wrap the return value in a nested
   `.then()` that contains no Cypress commands (see example below).
@@ -302,8 +304,8 @@ explanation of how Cypress retries queries before each action.
 
 <HeaderAssertions />
 
-- `.then()` only runs assertions you have chained once, and does not
-  [retry](/app/core-concepts/retry-ability).
+- `.then()` runs the assertions chained to it once and does not
+  [retry](/app/core-concepts/retry-ability) them.
 
 <HeaderTimeouts />
 
@@ -329,6 +331,6 @@ explanation of how Cypress retries queries before each action.
 - [`.should()`](/api/commands/should)
 - [`.spread()`](/api/commands/spread)
 - [Guide: Using Closures to compare values](/app/core-concepts/variables-and-aliases#Closures)
-- [Guide: Chains of Commands](/app/core-concepts/introduction-to-cypress#Chains-of-Commands)
+- [Guide: Chains of Commands](/app/core-concepts/introduction-to-cypress#Chain-commands)
 - [Guide: Retry-ability](/app/core-concepts/retry-ability)
 - [Guide: Only queries are retried](/app/core-concepts/retry-ability#Only-queries-are-retried)

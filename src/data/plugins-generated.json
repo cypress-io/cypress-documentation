@@ -118,8 +118,8 @@
     },
     "cypress-codegen": {
       "npm": "cypress-codegen",
-      "version": "2.5.4",
-      "lastPublished": "2026-08-03T13:48:46.023Z",
+      "version": "2.5.6",
+      "lastPublished": "2026-12-28T02:11:11.829Z",
       "cypressVersion": ">=13"
     },
     "cypress-runner-themes": {
@@ -256,9 +256,9 @@
     },
     "cy-spok": {
       "npm": "cy-spok",
-      "version": "1.8.2",
-      "lastPublished": "2026-10-14T11:31:49.118Z",
-      "cypressVersion": "16.1.1"
+      "version": "1.8.3",
+      "lastPublished": "2026-12-23T06:59:47.016Z",
+      "cypressVersion": "16.6.0"
     },
     "cy-verify-downloads": {
       "npm": "cy-verify-downloads",
@@ -442,14 +442,14 @@
     },
     "@cypress/code-coverage": {
       "npm": "@cypress/code-coverage",
-      "version": "4.1.3",
-      "lastPublished": "2026-11-02T00:50:12.815Z",
+      "version": "4.1.4",
+      "lastPublished": "2026-12-23T15:49:52.390Z",
       "cypressVersion": ">=15.10.0"
     },
     "allure-cypress": {
       "npm": "allure-cypress",
-      "version": "3.16.0",
-      "lastPublished": "2026-12-04T15:03:44.209Z",
+      "version": "3.17.0",
+      "lastPublished": "2026-12-28T10:30:37.572Z",
       "cypressVersion": ">=12.17.4"
     },
     "cypress-failed-log": {
@@ -493,8 +493,8 @@
     },
     "@qualflare/cypress": {
       "npm": "@qualflare/cypress",
-      "version": "0.7.3",
-      "lastPublished": "2026-10-03T13:34:06.519Z",
+      "version": "0.8.0",
+      "lastPublished": "2026-12-25T12:01:37.227Z",
       "cypressVersion": ">=12.0.0"
     },
     "cypress-qase-reporter": {
@@ -505,14 +505,14 @@
     },
     "Applitools": {
       "npm": "@applitools/eyes-cypress",
-      "version": "3.68.3",
-      "lastPublished": "2026-12-13T10:44:19.120Z",
+      "version": "3.69.0",
+      "lastPublished": "2026-12-28T10:21:36.019Z",
       "cypressVersion": "^9.7"
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "8.1.3",
-      "lastPublished": "2026-12-18T17:29:58.894Z",
+      "version": "8.1.4",
+      "lastPublished": "2026-12-24T10:06:18.021Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
@@ -549,6 +549,12 @@
       "version": "2.8.0",
       "lastPublished": "2026-03-23T16:26:48.775Z",
       "cypressVersion": ">=9.6.1"
+    },
+    "RenderCheck": {
+      "npm": "@rendercheck/sdk",
+      "version": "0.9.3",
+      "lastPublished": "2026-12-29T01:37:16.717Z",
+      "cypressVersion": ">=12.0.0"
     },
     "Cypress Image Snapshot": {
       "npm": "@simonsmith/cypress-image-snapshot",
@@ -685,8 +691,8 @@
     },
     "Nx": {
       "npm": "@nx/cypress",
-      "version": "24.1.1",
-      "lastPublished": "2026-12-03T22:52:05.242Z",
+      "version": "24.2.1",
+      "lastPublished": "2026-12-23T19:58:30.027Z",
       "cypressVersion": ">= 13 < 17"
     },
     "cypress-real-events": {

@@ -12,28 +12,23 @@ sidebar_custom_props: { 'new_label': true }
 
 Get every DOM element with the given role, optionally narrowed to the elements
 whose accessible name matches. The role is what a screen reader announces an
-element as, such as a button or a link, and the accessible name is the text it
-announces for it. A test written with `cy.getByRole()` finds elements the way
-assistive technology does, and fails if the role or text changes.
-
-Browsers expose accessible roles for many elements by default, such as a
-`<button>` or a `<nav>`. A `role` attribute can also set one, which is the only
-way to give an element a widget role such as `tab`. For the full list, see the
-[implicit roles of HTML elements](https://www.w3.org/TR/html-aria/#docconformance)
-and the [roles that a `role` attribute can set](https://www.w3.org/TR/wai-aria-1.2/#role_definitions).
+element as, such as a button or a link, and the accessible name is the text a
+screen reader announces for the element. A test written with `cy.getByRole()`
+finds elements the way assistive technology does, and fails if the role or text
+changes.
 
 By default, `cy.getByRole()` skips two kinds of elements:
 
-1. Elements hidden from the accessibility tree
-2. Elements that duplicate a native browser role with an ARIA `role` attribute,
-   such as a `<div role="button">`
+- Elements hidden from the accessibility tree
+- Elements that duplicate a native browser role with an ARIA `role` attribute,
+  such as a `<div role="button">`
 
 The command has options to find both, but the defaults favor the elements most
 likely to be accessible to users. These defaults follow the
 [first rule of ARIA](https://www.w3.org/TR/using-aria/#rule1), which advises
 using native browser elements over a custom re-implementation. To change the
 defaults for your project, [overwrite the query](#Change-the-native-default-for-your-project)
-or add a custom query of your own.
+or [add a custom command of your own](#Write-a-shortcut-command-for-a-role-you-use-often).
 
 ## Syntax
 
@@ -81,18 +76,22 @@ The role to find, such as `'button'`, `'heading'`, `'navigation'`, or
   `switch`, and `role="foo button"` is a `button`. With no valid role in the
   attribute, the element keeps its implied role.
 
+For the full lists, see the
+[implicit roles of HTML elements](https://www.w3.org/TR/html-aria/#docconformance)
+and the [roles that a `role` attribute can set](https://www.w3.org/TR/wai-aria-1.2/#role_definitions).
+
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of `cy.getByRole()`.
 
 | Option             | Default                                                                        | Description                                                                                                                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`             | `undefined`                                                                    | Match only elements whose [accessible name](#Match-by-accessible-name) matches. Accepts a string, number, regular expression, or function.                                                                                           |
 | `hidden`           | `false`                                                                        | Include elements [hidden from the accessibility tree](#Include-elements-hidden-from-the-accessibility-tree), such as those with `aria-hidden="true"`.                                                                                |
-| `native`           | `true` for roles that HTML has an element for, otherwise `false`               | Match only elements whose [HTML tag gives them the role](#Native-elements-by-default). Pass `false` to also match elements that have the role only through a `role` attribute.                                                       |
-| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                  |
-| `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByRole()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                     |
 | `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow). |
+| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                  |
+| `name`             | `undefined`                                                                    | Match only elements whose [accessible name](#Match-elements-by-accessible-name-with-name) matches. Accepts a string, number, regular expression, or function.                                                                        |
+| `native`           | `true` for roles that HTML has an element for, otherwise `false`               | Match only elements whose [HTML tag gives them the role](#Match-only-native-HTML-elements-by-default). Pass `false` to also match elements that have the role only through a `role` attribute.                                       |
+| `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByRole()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                     |
 
 `cy.getByRole()` throws an error for any other option. To narrow the results by
 an ARIA state such as `checked`, `expanded`, or `level`, chain
@@ -124,15 +123,11 @@ cy.getByRole('button').click()
 
 #### Find a widget by its ARIA `role` attribute
 
-HTML has no element for widget roles such as `tab`, `menuitem`, or `switch`, so
-a page gives an element one with a `role` attribute. Roles applied this way
-follow the
-[Accessible Rich Internet Applications (ARIA) spec](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA),
-so assistive technology can represent custom UI that follows a standard pattern
-but isn't part of the HTML spec.
-
-Native matching doesn't apply to these roles, so `cy.getByRole()` finds the
-element by its `role` attribute.
+A page gives an element a widget role such as `tab`, `menuitem`, or `switch`
+with an [ARIA](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA)
+`role` attribute. `cy.getByRole()` always matches that attribute for these
+roles, since [native matching](#Match-only-native-HTML-elements-by-default)
+applies only to roles that HTML has an element for.
 
 ```html title="index.html"
 <div role="tablist">
@@ -145,7 +140,7 @@ element by its `role` attribute.
 cy.getByRole('tab', { name: 'Billing' }).click()
 ```
 
-#### Get every element with a role
+#### Yield and count every element with a role
 
 `cy.getByRole()` yields every match, like [`cy.get()`](/api/commands/get), so
 assert on the length or pick one with [`.first()`](/api/commands/first) or
@@ -196,7 +191,7 @@ cy.getByRole('link').should(($links) => {
 
 ### Name
 
-#### Match by accessible name
+#### Match elements by accessible name with `name`
 
 The accessible name comes from the element's content, a `<label>`,
 `aria-label`, `aria-labelledby`, an image's `alt` text, or a `title`
@@ -220,9 +215,17 @@ cy.getByRole('button', { name: 'Save' }).should('not.exist')
 cy.getByRole('button', { name: 'save changes' }).should('not.exist')
 ```
 
-`cy.getByRole()` leaves content hidden with `aria-hidden="true"` out of the name. `cy.getByRole()` also leaves out CSS `::before` and `::after` content, so that an icon-font glyph, which lives in a pseudo-element, doesn't become part of a button's name. Browsers include pseudo-element content in the accessible name, so an element named only by `::before` or
-`::after` content has a name in the browser but not in `cy.getByRole()`. Match
-it with an `aria-label` or by another role and name instead.
+`cy.getByRole()` leaves two kinds of content out of the accessible name:
+
+- Content hidden with `aria-hidden="true"`, unless the element itself is
+  [hidden](#Include-elements-hidden-from-the-accessibility-tree)
+- CSS `::before` and `::after` content, so that an icon-font glyph in a
+  pseudo-element doesn't become part of a button's name
+
+Browsers do include pseudo-element content in the accessible name. An element
+named only by `::before` or `::after` content has a name in the browser but not
+in `cy.getByRole()`, so match it with an `aria-label` or by another role and
+name instead.
 
 ```html title="index.html"
 <button>Send<span aria-hidden="true"> ✉️</span></button>
@@ -264,6 +267,106 @@ cy.getByRole('button', {
 }).should('have.text', 'Pay $120.00')
 ```
 
+#### Find controls with no accessible name
+
+A button or link with no accessible name gives a screen reader nothing to
+announce, which often happens to icon-only controls. Pass an empty string as
+the `name` to assert that no such control is on the page.
+
+```html title="index.html"
+<button aria-label="Close">×</button>
+<button aria-label="Search">
+  <svg aria-hidden="true" width="16" height="16"></svg>
+</button>
+<a href="/help" title="Help">
+  <svg aria-hidden="true" width="16" height="16"></svg>
+</a>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('button', { name: '' }).should('not.exist')
+cy.getByRole('link', { name: '' }).should('not.exist')
+```
+
+Remove the `aria-label` from the "Search" button, and the first assertion
+fails, since that button's accessible name is empty. The check skips elements
+hidden from the accessibility tree, since a screen reader doesn't reach them.
+For a broader check of a page, see
+[accessibility testing](/app/guides/accessibility-testing).
+
+### Forms and tables
+
+#### Fill out a form by role and accessible name
+
+Each form control has a role, and its `<label>` gives it an accessible name. A
+text `<input>` is a `textbox`, and a `<select>` is a `combobox`, or a `listbox`
+when it has the `multiple` attribute or a `size` greater than 1.
+
+```html title="index.html"
+<form>
+  <label>Full name <input name="fullName" /></label>
+  <label>
+    Country
+    <select name="country">
+      <option>Canada</option>
+      <option>Mexico</option>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Plan</legend>
+    <label><input type="radio" name="plan" value="free" /> Free</label>
+    <label><input type="radio" name="plan" value="pro" /> Pro</label>
+  </fieldset>
+  <label><input type="checkbox" name="terms" /> I accept the terms</label>
+  <button>Create account</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('textbox', { name: 'Full name' }).type('Jane Lane')
+cy.getByRole('combobox', { name: 'Country' }).select('Mexico')
+cy.getByRole('radio', { name: 'Pro' }).check()
+cy.getByRole('checkbox', { name: 'I accept the terms' }).check()
+cy.getByRole('button', { name: 'Create account' }).click()
+```
+
+#### Act on one table row by its accessible name
+
+A table row takes its accessible name from the text of its cells, so a regular
+expression on the start of the name finds the row for one record. Chain
+[`.within()`](/api/commands/within) to act on a control in that row only.
+
+```html title="index.html"
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Access</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Jane Lane</td>
+      <td>Admin</td>
+      <td><button>Remove</button></td>
+    </tr>
+    <tr>
+      <td>Daria Morgendorffer</td>
+      <td>Viewer</td>
+      <td><button>Remove</button></td>
+    </tr>
+  </tbody>
+</table>
+```
+
+```javascript title="spec.cy.js"
+// The row's name is "Jane Lane Admin Remove"
+cy.getByRole('row', { name: /^Jane Lane/ }).within(() => {
+  cy.getByRole('button', { name: 'Remove' }).click()
+})
+```
+
 ### Hidden elements
 
 #### Include elements hidden from the accessibility tree
@@ -272,7 +375,8 @@ By default, `cy.getByRole()` skips an element that assistive technology can't
 reach:
 
 - The element or an ancestor has the `hidden` attribute, `aria-hidden="true"`,
-  or `display: none`.
+  or `display: none`. A shadow host counts as an ancestor of the elements in its
+  shadow root.
 - The element's computed `visibility` is `hidden`. The element inherits this value from a
   `visibility: hidden` ancestor unless it sets `visibility: visible` itself.
 
@@ -289,6 +393,10 @@ cy.getByRole('link', { name: 'Settings' }).should('not.exist')
 cy.getByRole('link', { name: 'Settings', hidden: true }).should('exist')
 ```
 
+`cy.getByRole()` names a hidden element as if it were shown, so the `name`
+option still matches it. Content hidden inside the element, such as a span with
+`aria-hidden="true"`, counts toward that name.
+
 An element that is only _visually_ hidden, such as one clipped to a single pixel
 or set to `opacity: 0`, is still in the accessibility tree, so
 `cy.getByRole()` finds it without `hidden: true`. The `hidden` option is about
@@ -297,7 +405,7 @@ what a screen reader can reach, not what Cypress considers
 
 ### Native elements
 
-#### Native elements by default
+#### Match only native HTML elements by default
 
 A `<div role="button">` has the `button` role, but it doesn't get a button's
 keyboard behavior unless the page adds it. For a role that HTML has an element
@@ -344,11 +452,44 @@ authoring practices, because HTML has a different element for the role:
 When `cy.getByRole()` skips an element only because it has the role through a `role`
 attribute, the error says so and suggests passing `{ native: false }`.
 
+#### Choose an option from an autocomplete
+
+An autocomplete built with the
+[ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+gives its `combobox`, `listbox`, and `option` roles through `role` attributes.
+HTML has native elements for all three, so each query passes `native: false`.
+The app's own script opens the list as the user types and fills in the input
+when the user picks an option. While the list is hidden, its options are hidden
+from the accessibility tree too, so the query for an option waits for the list
+to open.
+
+```html title="index.html"
+<label for="city">City</label>
+<input id="city" role="combobox" aria-controls="cities" aria-expanded="false" />
+<ul id="cities" role="listbox" hidden>
+  <li role="option">Lisbon</li>
+  <li role="option">London</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('combobox', { name: 'City', native: false }).type('Lo')
+cy.getByRole('option', { name: 'London', native: false }).click()
+cy.getByRole('combobox', { name: 'City', native: false }).should(
+  'have.value',
+  'London'
+)
+```
+
+If your component library builds most of its controls this way,
+[change the `native` default](#Change-the-native-default-for-your-project)
+instead of passing `native: false` to each query.
+
 #### Change the `native` default for your project
 
 If your project relies on a component library that re-implements browser roles
-with `role` attributes, such as a `<div role="button">`, you can make
-`native: false` the default. Overwrite the query with
+with `role` attributes, such as a `<div role="button">`, make `native: false`
+the default. Overwrite the query with
 [`Cypress.Commands.overwriteQuery()`](/api/cypress-api/custom-queries#Overwriting-Existing-Queries)
 in your support file. A test can still pass `native: true` to require a native
 element.
@@ -364,7 +505,7 @@ Cypress.Commands.overwriteQuery(
 
 ### Scope
 
-#### Search inside another element
+#### Search the descendants of another element
 
 Chained off a command that yields DOM elements, `cy.getByRole()` searches the
 descendants of each of them. `cy.getByRole()` never matches the subject element(s) it is
@@ -407,6 +548,8 @@ cy.getByRole('dialog', { name: 'Delete user' }).within(() => {
 })
 ```
 
+### State
+
 #### Narrow the results by state with `.filter()`
 
 `cy.getByRole()` matches on role and name only. To narrow the results by a state
@@ -441,7 +584,7 @@ cy.getByRole('button').not(':disabled, [aria-disabled="true"]')
 
 ### Waiting for elements
 
-#### Wait for an element to appear
+#### Wait for an element with a role to appear
 
 `cy.getByRole()` retries until a matching element exists and every chained
 assertion passes, so it waits for an alert that renders after a save.
@@ -459,7 +602,25 @@ cy.getByRole('alert').should('have.text', 'Changes saved')
 cy.getByRole('dialog').should('not.exist')
 ```
 
-### Options
+### Component tests
+
+#### Find elements in a mounted component
+
+`cy.getByRole()` works the same in component tests as in end-to-end tests,
+since it searches the page that holds the mounted component.
+
+:::visit-mount-example
+
+```jsx
+-{cy.visit('http://localhost:8080/settings')::cy.mount(<SettingsForm />)}-
+cy.getByRole('textbox', { name: 'Display name' }).type('Jane')
+cy.getByRole('button', { name: 'Save' }).click()
+cy.getByRole('alert').should('have.text', 'Changes saved')
+```
+
+:::
+
+### Shadow DOM
 
 #### Find elements inside shadow DOM with `includeShadowDom`
 
@@ -480,9 +641,28 @@ To search one shadow root only, chain `cy.getByRole()` off
 cy.get('checkout-panel').shadow().getByRole('button', { name: 'Checkout' })
 ```
 
+### Custom commands
+
+#### Write a shortcut command for a role you use often
+
+To shorten a query you write often, add a
+[custom command](/api/cypress-api/custom-commands) that returns
+`cy.getByRole()`. Assertions chained off the command still retry the query.
+
+```javascript title="cypress/support/commands.js"
+Cypress.Commands.add('getButton', (name, options = {}) => {
+  return cy.getByRole('button', { name, ...options })
+})
+```
+
+```javascript title="spec.cy.js"
+cy.getButton('Save').click()
+cy.getButton('Cancel', { native: false }).should('be.visible')
+```
+
 ### TypeScript
 
-#### Type the yielded element
+#### Type the yielded element in TypeScript
 
 The `role` argument autocompletes role names, and its type allows any other
 string. At runtime, a role that contains a space still
@@ -536,7 +716,7 @@ If your project already defines its own `getByRole` with
 an error, because `getByRole` is a built-in Cypress query. Rename your command,
 or remove it and use the built-in `cy.getByRole()`.
 
-### How to migrate from Testing Library `findByRole()` to `cy.getByRole()`
+### Migrate from Testing Library `findByRole()`
 
 `cy.getByRole()` does what the `findByRole()` and `findAllByRole()` queries from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
@@ -579,7 +759,9 @@ Keep these differences in mind as you migrate:
   use the native element, or whether the test should pass `native: false`. To
   keep your current behavior while you migrate,
   [overwrite the query](#Change-the-native-default-for-your-project) to default
-  to `native: false`, or wrap it in a custom query of your own.
+  to `native: false`, or
+  [add a shortcut command](#Write-a-shortcut-command-for-a-role-you-use-often)
+  that passes it.
 - **Every match, not one.** `cy.getByRole()` yields every match, like
   `findAllByRole()`, instead of failing when more than one element matches.
   Narrow the `name`, or chain [`.first()`](/api/commands/first), to act on one.
@@ -619,20 +801,20 @@ Finish with a summary of what changed and the list of elements that need a decis
 
 - `cy.getByRole()` can be chained off of `cy` or off a command that yields DOM
   element(s). Chained off [`cy.window()`](/api/commands/window) or
-  [`cy.document()`](/api/commands/document), it searches the whole page.
+  [`cy.document()`](/api/commands/document), it searches the page's `<body>`.
 
 <HeaderAssertions />
 
 - `cy.getByRole()` automatically [retries](/app/core-concepts/retry-ability)
   until the element(s)
-  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `cy.getByRole()` automatically [retries](/app/core-concepts/retry-ability)
   until all chained assertions have passed.
 
 <HeaderTimeouts />
 
 - `cy.getByRole()` can time out waiting for the element(s) to
-  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `cy.getByRole()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
@@ -643,10 +825,17 @@ Finish with a summary of what changed and the list of elements that need a decis
 cy.getByRole('button', { name: 'Save changes' }).click()
 ```
 
-The Command Log shows a `getByRole` row with the role and options, followed by
-the `click`. Click `getByRole` in the Command Log to print the role, the
-options, the element the query was applied to, the yielded element(s), and the
-number of elements found to the console.
+The commands above display in the Command Log as:
+
+<DocsImage
+  src="/img/api/getbyrole/command-log-getbyrole-button-click.png"
+  alt="Command Log showing a getByRole command for the button role with the name Save changes, followed by a click"
+/>
+
+The `getByRole` row shows the role and any `name`, `hidden`, or `native`
+option. Click `getByRole` in the Command Log to print the role, those options,
+the element the query was applied to, the yielded element(s), and the number of
+elements found to the console.
 
 ## History
 
@@ -657,9 +846,6 @@ number of elements found to the console.
 ## See also
 
 - [`cy.contains()`](/api/commands/contains)
-- [`.filter()`](/api/commands/filter)
 - [`cy.get()`](/api/commands/get)
 - [`cy.getByLabelText()`](/api/commands/getbylabeltext)
 - [`cy.getByText()`](/api/commands/getbytext)
-- [`.within()`](/api/commands/within)
-- [Accessibility testing](/app/guides/accessibility-testing)

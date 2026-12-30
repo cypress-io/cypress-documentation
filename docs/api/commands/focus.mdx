@@ -100,7 +100,8 @@ without typing.
 
 ```javascript
 cy.get('input[name="search"]').focus()
-cy.get('[role="listbox"]').should('be.visible')
+// The list is a <ul role="listbox">, so pass native: false
+cy.getByRole('listbox', { native: false }).should('be.visible')
 ```
 
 #### Test keyboard tab order
