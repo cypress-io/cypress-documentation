@@ -61,7 +61,9 @@ The `object` that has the `method` to replace. Without a `method`,
 
 <Icon name="angle-right" /> **method _(String)_**
 
-The name of the `method` on the `object` to replace.
+The name of the `method` on the `object` to replace. The `object` needs to have
+the `method`: stubbing a property it doesn't have throws
+`TypeError: Cannot stub non-existent own property <method>`.
 
 <HeaderYields />
 
@@ -83,6 +85,11 @@ util.addListeners = cy.stub()
 App.start()
 expect(util.addListeners).to.be.called
 ```
+
+A stub you assign by hand stays on `util`, along with its call history, in the
+tests that follow. When later tests need the original method back, replace it
+with `cy.stub(util, 'addListeners')` instead, which Cypress restores before
+each test.
 
 #### Replace a method with a stub
 
@@ -222,8 +229,29 @@ The Command Log shows the following:
 
 `cy.stub()` creates each stub in a Sinon
 [sandbox](https://sinonjs.org/concepts/sandboxes/), and Cypress restores the
-sandbox before every test, so each test starts with the original methods back in
-place.
+sandbox before every test. Every method that `cy.stub(object, method)` or
+`cy.stub(object)` replaced has its original back when the next test starts. A
+stub you assign to a property yourself, such as `util.addListeners = cy.stub()`,
+stays in place.
+
+### Create stubs in beforeEach() so every test gets them
+
+Cypress restores the sandbox before each test, including stubs created in a
+`before()` hook, so those stubs apply only to the first test. Create stubs that
+every test needs in `beforeEach()`:
+
+```javascript
+beforeEach(() => {
+  cy.stub(util, 'loadConfig').returns({ theme: 'dark' })
+})
+```
+
+### Stubs resolve and reject with Cypress.Promise
+
+`.resolves()` and `.rejects()` return a [`Cypress.Promise`](/api/utilities/promise),
+the Bluebird promise Cypress bundles, rather than a native `Promise`. Code that
+awaits the result or calls `.then()` works the same, but a check such as
+`result instanceof Promise` returns `false`.
 
 ### Difference between cy.spy() and cy.stub()
 
