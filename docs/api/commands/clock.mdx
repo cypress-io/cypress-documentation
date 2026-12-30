@@ -95,8 +95,8 @@ ignores any arguments passed to it.
   time left before they trigger.
 
 You can also access the `clock` object via `this.clock` in a
-[`.then()`](/api/commands/then) callback, as long as the test is written with a
-`function () {}` callback rather than an arrow function, so `this` refers to the
+[`.then()`](/api/commands/then) callback, as long as the test or the `.then()` callback
+is a `function () {}` rather than an arrow function, so `this` refers to the
 test context.
 
 ## Examples
@@ -189,8 +189,8 @@ cy.clock().then((clock) => {
 ```
 
 The clock object is also available via `this.clock` in any
-[`.then()`](/api/commands/then) callback. Use a `function () {}` test callback
-so `this` refers to the test context.
+[`.then()`](/api/commands/then) callback. Write the test or the `.then()` callback
+as a `function () {}` so `this` refers to the test context.
 
 ```javascript
 it('ticks the clock', function () {
@@ -340,7 +340,7 @@ functions you want to override.
 cy.clock(Date.UTC(2026, 0, 1), ['Date', 'setTimeout', 'clearTimeout'])
 ```
 
-#### `Using cy.clock()` with `cy.tick()`
+#### Using `cy.clock()` with `cy.tick()`
 
 :::info
 
