@@ -179,11 +179,22 @@ cy.getByRole('navigation').within(() => {
 })
 ```
 
+[`cy.getByText()`](/api/commands/getbytext) and
+[`cy.getByLabelText()`](/api/commands/getbylabeltext) respect the `.within()`
+scope the same way, so this finds the "Docs" link in the navigation, not the
+one in the footer:
+
+```javascript title="spec.cy.js"
+cy.getByRole('navigation').within(() => {
+  cy.getByText('Docs').click()
+})
+```
+
 #### Fill in a labeled field inside one form section
 
-[`cy.getByLabelText()`](/api/commands/getbylabeltext) respects the `.within()`
-scope too. When a checkout form asks for the same field twice, scoping to one
-`<fieldset>` picks the field in that section.
+When a checkout form asks for the same field twice, scope to one `<fieldset>` and
+find the field there by its label with
+[`cy.getByLabelText()`](/api/commands/getbylabeltext).
 
 ```html title="index.html"
 <fieldset>
