@@ -1,6 +1,6 @@
 ---
 title: 'cy.nextUntil()'
-description: Get the following siblings of each DOM element in Cypress, up to but not including the element where they stop.
+description: Get the following siblings of each DOM element in Cypress, up to but not including the sibling that matches a selector or element.
 sidebar_label: nextUntil
 slug: /api/commands/nextuntil
 ---
@@ -10,22 +10,25 @@ slug: /api/commands/nextuntil
 # nextUntil
 
 Get the following siblings of each DOM element in a set, up to but not
-including the element where you tell `.nextUntil()` to stop. With a filter,
-`.nextUntil()` yields only the siblings that match it. When no sibling matches
-the stopping point, `.nextUntil()` yields every following sibling.
+including the sibling where `.nextUntil()` stops. `.nextUntil()` scopes a query
+to one section of a page, such as the items under a heading, when no wrapper
+element groups them. With a filter, `.nextUntil()` yields only the siblings that
+match it. When no sibling matches the stopping point, `.nextUntil()` yields
+every following sibling.
 
-`.nextUntil()` stops at the element you name. To get only the next sibling, use
-[`.next()`](/api/commands/next). To get every following sibling, use
-[`.nextAll()`](/api/commands/nextall).
+To get only the next sibling, use [`.next()`](/api/commands/next). To get every
+following sibling, use [`.nextAll()`](/api/commands/nextall).
 
 ## Syntax
 
 ```javascript
 .nextUntil(selector)
 .nextUntil(selector, filter)
+.nextUntil(selector, options)
 .nextUntil(selector, filter, options)
 .nextUntil(element)
 .nextUntil(element, filter)
+.nextUntil(element, options)
 .nextUntil(element, filter, options)
 ```
 
@@ -41,26 +44,29 @@ cy.get('div').nextUntil('.warning') // Yield siblings after 'div' until '.warnin
 
 ```javascript
 cy.nextUntil() // Errors, cannot be chained off 'cy'
-cy.clock().nextUntil('path') // Errors, 'clock' does not yield DOM elements
+cy.clock().nextUntil('li') // Errors, 'clock' does not yield DOM elements
 ```
 
 ### Arguments
 
 <Icon name="angle-right" /> **selector _(String selector)_**
 
-The selector where you want finding next siblings to stop.
+A selector for the sibling where `.nextUntil()` stops. The yielded siblings end
+before the first one that matches.
 
 <Icon name="angle-right" /> **element _(DOM node, jQuery Object)_**
 
-The element where you want finding next siblings to stop.
+A DOM node or jQuery object for the sibling where `.nextUntil()` stops.
 
 <Icon name="angle-right" /> **filter _(String selector)_**
 
-A selector used to filter matching DOM elements.
+A selector that narrows the siblings `.nextUntil()` yields to the ones that
+match it.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
-Pass in an options object to change the default behavior of `.nextUntil()`.
+Pass in an options object to change the default behavior of `.nextUntil()`. The
+options object goes in place of the filter when you don't pass one.
 
 | Option    | Default                                                           | Description                                                                         |
 | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -78,7 +84,7 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
 
 #### Find all of the element's siblings following `#veggies` until `#nuts`
 
-```html
+```html title="index.html"
 <ul>
   <li id="fruits" class="header">Fruits</li>
   <li>apples</li>
@@ -86,8 +92,8 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
   <li>bananas</li>
   <li id="veggies" class="header">Vegetables</li>
   <li>cucumbers</li>
-  <li>carrots</li>
-  <li>corn</li>
+  <li class="organic">carrots</li>
+  <li class="organic">corn</li>
   <li id="nuts" class="header">Nuts</li>
   <li>walnuts</li>
   <li>cashews</li>
@@ -95,9 +101,156 @@ Pass in an options object to change the default behavior of `.nextUntil()`.
 </ul>
 ```
 
-```javascript
-//returns [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
+```javascript title="spec.cy.js"
+// yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
 cy.get('#veggies').nextUntil('#nuts')
+```
+
+### Element
+
+#### Stop `.nextUntil()` at a DOM element or jQuery object
+
+Using the list from the [Selector example](#Selector), pass a DOM element or
+jQuery object as the stopping point.
+
+```javascript title="spec.cy.js"
+cy.get('#nuts').then(($nuts) => {
+  // yields [<li>cucumbers</li>, <li>carrots</li>, <li>corn</li>]
+  cy.get('#veggies').nextUntil($nuts)
+})
+```
+
+### Filter
+
+#### Filter the siblings that `.nextUntil()` yields
+
+Using the list from the [Selector example](#Selector), the filter keeps only
+the siblings that match `.organic`.
+
+```javascript title="spec.cy.js"
+// yields [<li class="organic">carrots</li>, <li class="organic">corn</li>]
+cy.get('#veggies').nextUntil('#nuts', '.organic')
+```
+
+### Sections
+
+#### Get the items under a heading found by its text
+
+Anchor the subject with [`cy.contains()`](/api/commands/contains) to find a
+section by its visible label. In a definition list, each `<dt>` can own several
+`<dd>` elements, and `.nextUntil('dt')` yields them all.
+
+```html title="index.html"
+<dl>
+  <dt>Shipping</dt>
+  <dd>Standard</dd>
+  <dd>Express</dd>
+  <dt>Payment</dt>
+  <dd>Card</dd>
+</dl>
+```
+
+```javascript title="spec.cy.js"
+// yields [<dd>Standard</dd>, <dd>Express</dd>]
+cy.contains('dt', 'Shipping')
+  .nextUntil('dt')
+  .should('have.length', 2)
+  .and('contain', 'Express')
+```
+
+#### Type into a field in one section of a form
+
+Here every label sits directly in the form, so `.nextUntil('h2')` limits
+`.find()` to the fields under the "Address" heading.
+
+```html title="index.html"
+<form>
+  <h2>Contact</h2>
+  <label>Name <input name="name" /></label>
+  <h2>Address</h2>
+  <label>Street <input name="street" /></label>
+  <label>City <input name="city" /></label>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.contains('h2', 'Address')
+  .nextUntil('h2')
+  .find('input[name="city"]')
+  .type('Atlanta')
+```
+
+#### Get any section's items with one stopping selector
+
+Using the list from the [Selector example](#Selector), stop at `.header`, the
+class every heading shares, and the same call works for each section. No
+`.header` follows the last section, so `.nextUntil()` yields every remaining
+sibling.
+
+```javascript title="spec.cy.js"
+// yields [<li>walnuts</li>, <li>cashews</li>, <li>almonds</li>]
+cy.get('#nuts').nextUntil('.header')
+```
+
+#### Count the items in one section of a list
+
+Using the same list, assert on the length of what `.nextUntil()` yields.
+
+```javascript title="spec.cy.js"
+cy.get('#fruits').nextUntil('.header').should('have.length', 3)
+```
+
+#### Assert that a section is empty
+
+When the stopping element directly follows the subject, `.nextUntil()` yields
+nothing, and `.should('not.exist')` passes.
+
+```html title="index.html"
+<ul>
+  <li id="drinks" class="header">Drinks</li>
+  <li id="snacks" class="header">Snacks</li>
+  <li>pretzels</li>
+</ul>
+```
+
+```javascript title="spec.cy.js"
+cy.get('#drinks').nextUntil('.header').should('not.exist')
+```
+
+## Notes
+
+### Collect the siblings of several subjects at once
+
+When the subject holds more than one element, `.nextUntil()` gathers the
+siblings that follow each element into one set, in document order and without
+duplicates. Using the list from the [Selector example](#Selector), this call
+yields every item that isn't a heading:
+
+```javascript title="spec.cy.js"
+// yields [<li>apples</li>, <li>oranges</li>, ..., <li>almonds</li>]
+cy.get('.header').nextUntil('.header')
+```
+
+### Stop at a sibling, not at an element nested inside one
+
+`.nextUntil()` matches the stopping point against each following sibling
+itself, not against the elements inside that sibling. When the stopping
+selector matches only a nested element, `.nextUntil()` never stops and yields
+every following sibling.
+
+```html title="index.html"
+<div>
+  <p id="intro">Intro</p>
+  <section>
+    <p class="stop">Nested</p>
+  </section>
+  <p>Outro</p>
+</div>
+```
+
+```javascript title="spec.cy.js"
+// yields [<section>...</section>, <p>Outro</p>], since .stop is not a sibling
+cy.get('#intro').nextUntil('.stop')
 ```
 
 ## Rules
@@ -105,7 +258,7 @@ cy.get('#veggies').nextUntil('#nuts')
 <HeaderRequirements />
 
 - `.nextUntil()` must be chained off a command that yields DOM element(s).
-- `.nextUntil()` also accepts a document as its subject, but a document has no
+- `.nextUntil()` also accepts a document as its subject. A document has no
   siblings, so `cy.document().nextUntil('li')` finds nothing and times out.
 
 <HeaderAssertions />
@@ -134,15 +287,22 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/nextuntil/find-next-elements-until-selector.png"
-  alt="Command Log nextUntil"
+  alt="Command Log showing .nextUntil('#nuts') chained off cy.get('#veggies'), with 3 elements found"
 />
 
 Click `nextUntil` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/nextuntil/console-log-of-next-elements-until.png"
-  alt="Console Log nextUntil"
+  alt="Browser console showing the Selector, Applied to, Yielded, and Elements: 3 details that .nextUntil() logged"
 />
+
+## History
+
+| Version                                    | Changes                        |
+| ------------------------------------------ | ------------------------------ |
+| [12.0.0](/app/references/changelog#12-0-0) | `.nextUntil()` is now a query. |
+| [0.19.2](/app/references/changelog#0-19-2) | `.nextUntil()` command added.  |
 
 ## See also
 
