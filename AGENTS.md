@@ -11,16 +11,17 @@ Some directories carry their own `AGENTS.md` (plus a `CLAUDE.md` that imports
 it) for conventions that apply only inside them. Read the one for the directory
 you're working in:
 
-| Directory              | Covers                                                      |
-| ---------------------- | ----------------------------------------------------------- |
-| `docs/api/`            | the Cypress source behind a page, frontmatter, the skeleton |
-| `docs/partials/`       | when a partial is warranted, naming, registration           |
-| `docs/app/releases/`   | changelog entry format                                      |
-| `src/`                 | component layout, registration, swizzled theme files        |
-| `plugins/`             | the sub-package build and dependency rules                  |
-| `cypress/`             | the generated page list, what the crawl specs are for       |
-| `.github/workflows/`   | pinning actions, what forks copy, required checks           |
-| `scripts/screenshots/` | editing the Puppeteer capture scripts                       |
+| Directory               | Covers                                                      |
+| ----------------------- | ----------------------------------------------------------- |
+| `docs/api/`             | the Cypress source behind a page, frontmatter, the skeleton |
+| `docs/api/node-events/` | the event page skeleton, where event behavior is defined    |
+| `docs/partials/`        | when a partial is warranted, naming, registration           |
+| `docs/app/releases/`    | changelog entry format                                      |
+| `src/`                  | component layout, registration, swizzled theme files        |
+| `plugins/`              | the sub-package build and dependency rules                  |
+| `cypress/`              | the generated page list, what the crawl specs are for       |
+| `.github/workflows/`    | pinning actions, what forks copy, required checks           |
+| `scripts/screenshots/`  | editing the Puppeteer capture scripts                       |
 
 Three conventions hold for every one of them:
 
