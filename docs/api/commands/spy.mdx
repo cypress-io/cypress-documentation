@@ -24,6 +24,8 @@ assertion. `cy.spy()` is not retryable, chainable, or timeout-able.
 ## Syntax
 
 ```javascript
+cy.spy()
+cy.spy(function)
 cy.spy(object, method)
 ```
 
@@ -34,9 +36,16 @@ cy.spy(object, method)
 ```javascript
 cy.spy(user, 'addFriend')
 cy.spy(user, 'addFriend').as('addFriend')
+const callback = cy.spy()
+const spiedAdd = cy.spy(add)
 ```
 
 ### Arguments
+
+<Icon name="angle-right" /> **function _(Function)_**
+
+The function to wrap. `cy.spy()` returns a new spy that calls `function` and
+records each call, and leaves `function` itself unchanged.
 
 <Icon name="angle-right" /> **object _(Object)_**
 
@@ -56,6 +65,39 @@ The name of the `method` on the `object` to be wrapped.
 
 ## Examples
 
+### No arguments
+
+#### Create a spy to pass as a callback
+
+`cy.spy()` with no arguments returns a spy that records its calls and returns
+`undefined`. Pass it anywhere your code expects a function.
+
+```javascript
+const callback = cy.spy()
+const numbers = [1, 2, 3]
+
+numbers.forEach(callback)
+
+expect(callback).to.have.been.calledThrice
+expect(callback).to.have.been.calledWith(2)
+```
+
+### Function
+
+#### Wrap a function with a spy
+
+`cy.spy(function)` returns a spy that calls the original function, passes its
+arguments through, and returns its result. Call the spy, not the original
+function, so the spy records the call.
+
+```javascript
+const add = (a, b) => a + b
+const spiedAdd = cy.spy(add)
+
+expect(spiedAdd(2, 3)).to.equal(5)
+expect(spiedAdd).to.have.been.calledWithExactly(2, 3)
+```
+
 ### Method
 
 #### Wrap a method with a spy
@@ -69,15 +111,28 @@ expect(util.addListeners).to.be.called
 
 #### Disable logging to Command Log
 
-You can chain a `.log(bool)` method to stop the Command Log from showing
-`cy.spy()` calls. Disabling the log may be useful when your code calls your stubs an
-excessive number of times.
+Chain `.log(false)` to stop the Command Log from logging each call to the spy.
+The spy itself still appears in the Command Log's spies and stubs list, along
+with its call count. Turning off the log keeps the Command Log readable when your
+code calls a spy many times.
 
 ```javascript
 const obj = {
   foo() {},
 }
 const spy = cy.spy(obj, 'foo').log(false)
+```
+
+#### Disable DOM snapshots for spy calls
+
+Chain `.snapshot(false)` to log each call to the spy without taking a DOM
+snapshot. The calls still appear in the Command Log.
+
+```javascript
+const obj = {
+  foo() {},
+}
+const spy = cy.spy(obj, 'foo').snapshot(false)
 ```
 
 #### More `cy.spy()` examples
@@ -90,9 +145,9 @@ const spy = cy.spy(obj, 'foo').log(false)
 
 ### Aliases
 
-You can alias spies, similar to how [`.as()`](/api/commands/as) works. Aliasing can
-make your spies easier to identify in error messages and Cypress's command log,
-and retrieve them later for assertions using `cy.get()`.
+You can alias spies, similar to how [`.as()`](/api/commands/as) works. The alias
+names the spy in error messages and in the Command Log, and `cy.get()` retrieves
+the spy by its alias for assertions that retry.
 
 ```javascript
 const obj = {
@@ -139,7 +194,7 @@ test calls a method and still have the original method action run.
 
 #### Assertion Support
 
-Cypress has also built-in
+Cypress also has built-in
 [Sinon-Chai](/app/references/bundled-libraries#Sinon-Chai) support, so you can use any
 [assertions supported by `Sinon-Chai`](/app/references/assertions#Sinon-Chai)
 without any configuration.
@@ -175,10 +230,11 @@ console:
 
 ## History
 
-| Version                                    | Changes                   |
-| ------------------------------------------ | ------------------------- |
-| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method |
-| [0.18.8](/app/references/changelog#0-18-8) | `cy.spy()` command added  |
+| Version                                    | Changes                        |
+| ------------------------------------------ | ------------------------------ |
+| [5.0.0](/app/references/changelog#5-0-0)   | Added `.snapshot(bool)` method |
+| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method      |
+| [0.18.8](/app/references/changelog#0-18-8) | `cy.spy()` command added       |
 
 ## See also
 
