@@ -551,7 +551,8 @@ Finish with a summary of what changed and the list of calls that need a decision
 <HeaderRequirements />
 
 - `cy.getByText()` can be chained off of `cy` or off a command that yields DOM
-  element(s).
+  element(s). Chained off [`cy.window()`](/api/commands/window) or
+  [`cy.document()`](/api/commands/document), it searches the whole page.
 
 <HeaderAssertions />
 
@@ -575,10 +576,12 @@ Finish with a summary of what changed and the list of calls that need a decision
 cy.getByText('Save changes').click()
 ```
 
-The Command Log shows a `getByText` row with the text and any options, followed
-by the `click`. Click `getByText` in the Command Log to print the text, the
-options, the element the query was applied to, the yielded element(s), and the
-number of elements found to the console.
+The Command Log shows a `getByText` row with the text, followed by the `click`.
+When you pass `exact`, the row shows it after the text, as in
+`order, {exact: false}`. The row leaves out `includeShadowDom`, `log`, and
+`timeout`. Click `getByText` in the Command Log to print the text, the `exact`
+option if you passed it, the element the query was applied to, the yielded
+element(s), and the number of elements found to the console.
 
 ## History
 
@@ -591,5 +594,6 @@ number of elements found to the console.
 - [`cy.contains()`](/api/commands/contains)
 - [`.filter()`](/api/commands/filter)
 - [`cy.get()`](/api/commands/get)
+- [`cy.getByLabelText()`](/api/commands/getbylabeltext)
 - [`cy.getByRole()`](/api/commands/getbyrole)
 - [`.within()`](/api/commands/within)
