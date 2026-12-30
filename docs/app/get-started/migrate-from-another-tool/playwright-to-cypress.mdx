@@ -529,7 +529,7 @@ cy.get('button').contains('Submit').click()
 cy.get('[data-testid="toast"]').should('have.text', 'Success')
 ```
 
-See Cypress's command model in the [Introduction to Cypress](/app/core-concepts/introduction-to-cypress#The-Cypress-Command-Queue).
+See Cypress's command model in the [Introduction to Cypress](/app/core-concepts/introduction-to-cypress#The-Cypress-command-queue).
 
 ## Choosing a selector strategy
 
@@ -1216,9 +1216,9 @@ cy.get('#payment-frame')
   .should('not.be.empty')
   .then(cy.wrap)
   .within(() => {
-    cy.get('input[aria-label="Card number"]').type('4242424242424242')
-    cy.get('input[aria-label="Expiry"]').type('12/26')
-    cy.contains('button', 'Pay now').click()
+    cy.getByLabelText('Card number').type('4242424242424242')
+    cy.getByLabelText('Expiry').type('12/26')
+    cy.getByRole('button', { name: 'Pay now' }).click()
   })
 ```
 

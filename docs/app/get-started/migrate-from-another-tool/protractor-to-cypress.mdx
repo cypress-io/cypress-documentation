@@ -376,11 +376,16 @@ cy.get('.my-class').contains('text')
 
 //Get the first element containing a specific text (available for any element)
 cy.contains('text')
+
+// Get a link by its text
+cy.getByRole('link', { name: 'text' })
 ```
 
 You can also get elements by their text value. Get elements by text with
 [`cy.contains`](/api/commands/contains) while using CSS selectors to account for
-all use cases.
+all use cases. To get a link by its text, as `by.linkText()` does, use
+[`cy.getByRole()`](/api/commands/getbyrole) with the `link` role and the text as
+its `name`.
 
 <Badge type="danger">Before: Protractor</Badge>
 
@@ -400,6 +405,9 @@ cy.get('.my-class').contains('text')
 
 // Get the first element containing a specific text (available for any element)
 cy.contains('text')
+
+// Get a link by its text
+cy.getByRole('link', { name: 'text' })
 ```
 
 #### Getting multiple elements on a page
@@ -436,9 +444,14 @@ cy.get('input[name="field-name"]')
 
 :::info
 
-Another plugin that we recommend for selecting multiple elements is the
-[Cypress Testing Library](https://github.com/testing-library/cypress-testing-library).
-Cypress Testing Library extends Cypress by adding `findBy` and `findAllBy` commands.
+Cypress also has built-in queries that select elements the way a user finds
+them: [`cy.getByRole()`](/api/commands/getbyrole),
+[`cy.getByLabelText()`](/api/commands/getbylabeltext), and
+[`cy.getByText()`](/api/commands/getbytext). Each query yields every matching
+element. For other queries, such as finding an input by its
+placeholder text, the
+[Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
+plugin adds `findBy` and `findAllBy` commands.
 
 :::
 
@@ -929,10 +942,10 @@ cy.get('.list-item').contains('my text')
 
 Cypress commands are similar to Protractor code at first glance. Cypress
 commands are
-[not invoked immediately](/app/core-concepts/introduction-to-cypress#Commands-Are-Asynchronous),
+[not invoked immediately](/app/core-concepts/introduction-to-cypress#Commands-are-asynchronous),
 and Cypress enqueues them to run serially at a later time. Cypress commands might look
 like promises, but the
-[Cypress API is not an exact implementation of Promises](/app/core-concepts/introduction-to-cypress#The-Cypress-Command-Queue).
+[Cypress API is not an exact implementation of Promises](/app/core-concepts/introduction-to-cypress#The-Cypress-command-queue).
 The modern web is asynchronous, therefore you need to interact with modern web
 apps in an asynchronous fashion. The asynchronous web is why the Cypress API is asynchronous.
 The asynchronous API keeps your tests deterministic since Cypress executes all of your commands
