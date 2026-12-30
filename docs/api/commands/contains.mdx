@@ -16,6 +16,8 @@ the desired text and still match. Additionally, Cypress
 `cy.contains()` yields one element. To get every element with the text, use
 [`cy.getByText()`](/api/commands/getbytext). See
 [how `cy.contains()` and `cy.getByText()` compare](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
+To find an element by its role and accessible name, such as the button named
+"Save", use [`cy.getByRole()`](/api/commands/getbyrole).
 
 ## Syntax
 
@@ -225,7 +227,7 @@ cy.contains('ul', 'apples')
 #### Keep the form as the subject
 
 Here's an example that uses the selector to ensure that the `<form>` remains the
-[subject](/app/core-concepts/introduction-to-cypress#Subject-Management) for
+[subject](/app/core-concepts/introduction-to-cypress#Manage-subjects) for
 future chaining.
 
 ```html
@@ -653,14 +655,14 @@ cy.contains('Age').find('input').type('29')
 
 - `.contains()` automatically [retries](/app/core-concepts/retry-ability)
   until the element(s)
-  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `.contains()` automatically [retries](/app/core-concepts/retry-ability)
   until all chained assertions have passed.
 
 <HeaderTimeouts />
 
 - `.contains()` can time out waiting for the element(s) to
-  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `.contains()` can time out waiting for assertions you've added to pass.
 
 ## Command Log

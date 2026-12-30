@@ -578,7 +578,8 @@ than that, and checks that focus never leaves the dialog:
 ```javascript title="cypress/e2e/settings.cy.js"
 cy.get('#open-settings').click()
 
-cy.get('[role="dialog"]').then(($dialog) => {
+// The dialog is a <div role="dialog">, so pass native: false
+cy.getByRole('dialog', { native: false }).then(($dialog) => {
   const $focusable = $dialog
     .find('*')
     .filter((_, el) => Cypress.dom.isFocusable(el))

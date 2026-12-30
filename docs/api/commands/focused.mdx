@@ -123,7 +123,7 @@ Tabs, menus, and toolbars often move focus with the arrow keys instead of Tab.
 Assert where focus lands after each key press.
 
 ```javascript
-cy.get('[role="tab"]').first().focus()
+cy.getByRole('tab').first().focus()
 cy.press(Cypress.Keyboard.Keys.RIGHT)
 cy.focused().should('have.attr', 'aria-controls', 'panel-2')
 ```
@@ -150,7 +150,8 @@ A modal dialog traps focus, so pressing Tab on its last control wraps back to
 its first control instead of reaching the page behind it.
 
 ```javascript
-cy.get('[role="dialog"]').find('button').last().focus()
+// The dialog is a <div role="dialog">, so pass native: false
+cy.getByRole('dialog', { native: false }).getByRole('button').last().focus()
 cy.press(Cypress.Keyboard.Keys.TAB)
 cy.focused().should('have.attr', 'data-cy', 'dialog-first-field')
 ```
@@ -259,14 +260,14 @@ cy.get('#email').should('have.focus')
 
 - `cy.focused()` automatically [retries](/app/core-concepts/retry-ability)
   until the element
-  [exists in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exists in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `cy.focused()` automatically [retries](/app/core-concepts/retry-ability) until
   all chained assertions have passed.
 
 <HeaderTimeouts />
 
 - `cy.focused()` can time out waiting for the element to
-  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-Assertions).
+  [exist in the DOM](/app/core-concepts/introduction-to-cypress#Implicit-assertions).
 - `cy.focused()` can time out waiting for assertions you've added to pass.
 
 ## Command Log
