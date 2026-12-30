@@ -11,8 +11,9 @@ sidebar_custom_props: { 'new_label': true }
 # getByText
 
 Get every DOM element whose own text matches a string, number, regular
-expression, or function. A test written with `cy.getByText()` depends on the
-words in the page rather than the markup, and fails if those words change.
+expression, or function. A test written with `cy.getByText()` follows the words
+a user reads, so the test keeps passing when the markup changes and fails when
+the words do.
 
 An element's own text is the text directly inside the element. Text inside a
 child element belongs to the child. In `<button>Save <b>draft</b></button>`, the
@@ -80,13 +81,13 @@ Pass in an options object to change the default behavior of `cy.getByText()`.
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `exact`            | `true`                                                                         | When `true`, a string must match the whole text, with the same case. When `false`, a string [matches any text that contains it](#Match-part-of-the-text-with-exact-false), in any case. A regular expression or a function ignores `exact`. |
 | `includeShadowDom` | [`includeShadowDom` config option value](/app/references/configuration#Global) | Whether to traverse open shadow roots and include the elements inside them in the yielded results. The option never searches [closed or user-agent shadow roots](/api/commands/shadow#Closed-and-user-agent-shadow-roots-in-shadow).        |
-| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log)                                                                                                                                                         |
+| `log`              | `true`                                                                         | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log).                                                                                                                                                        |
 | `timeout`          | [`defaultCommandTimeout`](/app/references/configuration#Timeouts)              | Time, in milliseconds, to wait for `cy.getByText()` to resolve before [timing out](#Timeouts). Must be a number.                                                                                                                            |
 
 `cy.getByText()` throws an error for any other option. The error for an option
 from Testing Library, such as `selector` or `normalizer`, names what to use
 instead. See
-[how to migrate from Testing Library](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+[how to migrate from Testing Library](#Migrate-from-Testing-Library-findByText-to-cygetByText).
 
 <HeaderYields />
 
@@ -129,21 +130,6 @@ Line breaks and extra spaces in the markup don't affect the match.
 cy.getByText('Your order has shipped').should('match', 'p')
 ```
 
-#### Find text in end-to-end and component tests
-
-`cy.getByText()` works the same way in both testing types. In a component test,
-`cy.getByText()` searches the `<body>`, where `cy.mount()` renders the
-component.
-
-:::visit-mount-example
-
-```js
--{cy.visit('/orders/1')::cy.mount(<OrderSummary orderId={1} />)}-
-cy.getByText('Order placed').should('be.visible')
-```
-
-:::
-
 #### Match an element's own text, not its children's
 
 When the words you search for are split between a parent and a child, neither
@@ -176,7 +162,7 @@ when the text is split like this.
 cy.getByText('Place order').click()
 ```
 
-#### Find an element by a number
+#### Find an element whose text is a number
 
 A number matches the same text as its digits written as a string, so
 `cy.getByText(3)` matches the text "3".
@@ -211,6 +197,21 @@ Assert on the number of matches, or pick one with
 cy.getByText('Total').should('have.length', 2)
 cy.getByText('Total').last().prev().should('have.text', 'Shipping')
 ```
+
+#### Find text in end-to-end and component tests
+
+`cy.getByText()` works the same way in both testing types. In a component test,
+`cy.getByText()` searches the `<body>`, where `cy.mount()` renders the
+component.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('/orders/1')::cy.mount(<OrderSummary orderId={1} />)}-
+cy.getByText('Order placed').should('be.visible')
+```
+
+:::
 
 ### Partial and pattern matches
 
@@ -465,7 +466,7 @@ cy.get('checkout-panel').shadow().getByText('Checkout')
 
 ### TypeScript
 
-#### Type the yielded element
+#### Type the yielded element with a TypeScript generic
 
 Pass a type argument to type the yielded element.
 
@@ -501,15 +502,17 @@ every match, and `cy.contains()` yields one.
 
 Use `cy.getByText()` to:
 
-- Get **every** element with the same text, to count the matches or act on a
+- Get every element with the same text, to count the matches or act on a
   particular one.
 - Migrate from Testing Library. `cy.getByText()` matches text the way
   `findByText()` and `findAllByText()` do, so
-  [most calls translate by renaming the query](#How-to-migrate-from-Testing-Library-findByText-to-cygetByText).
+  [most calls translate by renaming the query](#Migrate-from-Testing-Library-findByText-to-cygetByText).
 
 Use `cy.contains()` to:
 
-- Get the **first** element with the text only, with automatic mapping to interactive containers. For example: `cy.contains()` yields the `<button>` even when the text is in a `<span>` inside the button.
+- Get only the first element with the text. `cy.contains()` prefers the button,
+  link, or label around the text, so `cy.contains()` yields the `<button>` even
+  when the text is in a `<span>` inside it.
 - Match text split across elements. "Hello Ada" matches
   `<p>Hello <b>Ada</b></p>`.
 
@@ -578,7 +581,7 @@ If your project already defines its own `getByText` with
 error, because `getByText` is a built-in Cypress query. Rename your command,
 or remove it and use the built-in `cy.getByText()`.
 
-### How to migrate from Testing Library `findByText()` to `cy.getByText()`
+### Migrate from Testing Library `findByText()` to `cy.getByText()`
 
 `cy.getByText()` does what the `findByText()` and `findAllByText()` queries from
 [Cypress Testing Library](https://github.com/testing-library/cypress-testing-library)
@@ -609,12 +612,12 @@ cy.getByText('Save').filter('button').click()
 
 Keep these differences in mind as you migrate:
 
-- **Every match, not one.** `findByText()` fails when more than one element
-  matches. `cy.getByText()` yields every match, like `findAllByText()`. To act
-  on one element, narrow the text or chain [`.first()`](/api/commands/first).
-- **Options with a chained equivalent.** `cy.getByText()` accepts `exact`,
-  `includeShadowDom`, `log`, and `timeout`. Four other Testing Library
-  options throw an error that names the replacement:
+- `findByText()` fails when more than one element matches, and
+  `cy.getByText()` yields every match, like `findAllByText()`. To act on one
+  element, narrow the text or chain [`.first()`](/api/commands/first).
+- `cy.getByText()` accepts the `exact`, `includeShadowDom`, `log`, and
+  `timeout` options. Four other Testing Library options throw an error that
+  names the chained replacement:
   - `selector` becomes a chained [`.filter()`](/api/commands/filter).
   - `ignore` becomes a chained [`.not()`](/api/commands/not). An `ignore`
     that only lists `<script>` and `<style>` needs no `.not()`, since
@@ -682,12 +685,30 @@ Finish with a summary of what changed and the list of calls that need a decision
 cy.getByText('Save changes').click()
 ```
 
-The Command Log shows a `getByText` row with the text, followed by the `click`.
+The Command Log shows a `getByText` row with the text, followed by the `click`:
+
+<DocsImage
+  src="/img/api/getbytext/command-log-getbytext-click.png"
+  alt="Command Log with a getByText row for the text Save changes, followed by a click row"
+/>
+
 When you pass `exact`, the row shows it after the text, as in
 `order, {exact: false}`. The row leaves out `includeShadowDom`, `log`, and
-`timeout`. Click `getByText` in the Command Log to print the text, the `exact`
-option if you passed it, the element the query was applied to, the yielded
-element(s), and the number of elements found to the console.
+`timeout`.
+
+Click `getByText` in the Command Log to print these details to the console:
+
+<DocsImage
+  src="/img/api/getbytext/command-log-getbytext-console.png"
+  alt="DevTools console listing the getByText command with its Text, Applied to, Yielded, and Elements values"
+/>
+
+- `Text`: the text you passed
+- `Applied to`: the element the query searched, here the `<body>`
+- `Yielded`: the matching element(s)
+- `Elements`: the number of elements found
+
+If you pass `exact`, the console lists it as well.
 
 ## History
 
@@ -698,8 +719,6 @@ element(s), and the number of elements found to the console.
 ## See also
 
 - [`cy.contains()`](/api/commands/contains)
-- [`.filter()`](/api/commands/filter)
 - [`cy.get()`](/api/commands/get)
 - [`cy.getByLabelText()`](/api/commands/getbylabeltext)
 - [`cy.getByRole()`](/api/commands/getbyrole)
-- [`.within()`](/api/commands/within)
