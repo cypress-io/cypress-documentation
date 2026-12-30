@@ -135,37 +135,32 @@ describe('Nav Menus', () => {
 })
 ```
 
-#### Dynamically test multiple viewports
+#### Run the same test at each of your app's breakpoints
+
+Name each breakpoint after the layout it targets, so the Command Log shows which
+size a failing test ran at.
 
 :::visit-mount-example
 
 ```js
-const sizes = ['iphone-6', 'ipad-2', [1024, 768]]
+const breakpoints = [
+  { name: 'mobile', width: 375, height: 667 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop', width: 1280, height: 720 },
+]
 
-describe('Logo', () => {
-  sizes.forEach((size) => {
-    // make assertions on the logo using
-    // an array of different viewports
-    it(`Should display logo on ${size} screen`, () => {
-      if (Cypress._.isArray(size)) {
-        cy.viewport(size[0], size[1])
-      } else {
-        cy.viewport(size)
-      }
-
+describe('Brand logo', () => {
+  breakpoints.forEach(({ name, width, height }) => {
+    it(`displays the logo on ${name}`, () => {
+      cy.viewport(width, height)
       -{cy.visit('https://example.cypress.io')::cy.mount(<MyComponent />)}-
-      cy.get('#logo').should('be.visible')
+      cy.get('.navbar-brand').should('be.visible')
     })
   })
 })
 ```
 
 :::
-
-<DocsImage
-  src="/img/api/viewport/loop-through-an-array-of-multiple-viewports.png"
-  alt="Command Log of multiple viewports"
-/>
 
 ### Preset
 
@@ -183,6 +178,37 @@ cy.viewport('iphone-6') // viewport will change to 375px x 667px
 // the viewport will now be changed to 667px x 375px
 // and simulates the user holding the iPhone in landscape
 cy.viewport('iphone-6', 'landscape')
+```
+
+#### Test a tablet in landscape
+
+```javascript
+// the viewport will now be changed to 1024px x 768px
+cy.viewport('ipad-2', 'landscape')
+```
+
+### Media queries
+
+#### Assert which CSS media query matches the viewport
+
+To confirm a viewport change crossed one of your app's CSS breakpoints, query
+`matchMedia()` on the application's window. `.invoke()` retries, so the
+assertion waits for the resize to finish.
+
+```javascript
+cy.visit('https://example.cypress.io')
+
+cy.viewport('iphone-6')
+cy.window()
+  .invoke('matchMedia', '(max-width: 767px)')
+  .its('matches')
+  .should('be.true')
+
+cy.viewport('macbook-15')
+cy.window()
+  .invoke('matchMedia', '(max-width: 767px)')
+  .its('matches')
+  .should('be.false')
 ```
 
 ## Notes
@@ -229,6 +255,28 @@ adding the following to your Cypress configuration:
 Additionally, Cypress automatically sets the viewport to its default size
 between each test.
 
+To give end-to-end and component tests different defaults, set the values inside
+the `e2e` and `component` objects. In the `component` object, keep your existing
+`devServer` alongside them:
+
+:::cypress-config-example
+
+```ts
+{
+  e2e: {
+    viewportWidth: 1280,
+    viewportHeight: 720,
+  },
+  component: {
+    devServer: { framework: 'react', bundler: 'vite' },
+    viewportWidth: 375,
+    viewportHeight: 667,
+  },
+}
+```
+
+:::
+
 ### Scaling
 
 #### Auto Scaling
@@ -243,6 +291,18 @@ application (in fact the application doesn't even know Cypress is scaling it).
 The upsides to this are that tests should consistently pass or fail regardless
 of a developers' screen size. Tests also consistently run in `CI` because
 all of the viewports are the same no matter what machine Cypress runs on.
+
+### Viewport size and browser window size
+
+#### `cy.viewport()` sizes the application, not the browser window
+
+`cy.viewport()` sets the size of the application under test inside the Cypress
+App. The browser window is a separate size, and it sets the size of screenshots
+and videos. A screenshot taken with `capture: 'viewport'` is no larger than the
+browser window, even when the viewport is.
+
+To capture larger screenshots and videos in a headless run,
+[set the screen size in the `before:browser:launch` event](/api/node-events/browser-launch-api#Set-screen-size-when-running-headless).
 
 ### `Cypress.config()` cannot change the viewport during a test
 
@@ -279,6 +339,21 @@ describe(
     it('shows hamburger menu', () => {
       cy.get('#header').find('i.menu').should('be.visible')
     })
+  }
+)
+```
+
+To size the viewport for one test, pass the same options to `it()`:
+
+```js
+it(
+  'shows the mobile menu',
+  {
+    viewportWidth: 375,
+    viewportHeight: 667,
+  },
+  () => {
+    cy.get('#header').find('i.menu').should('be.visible')
   }
 )
 ```
