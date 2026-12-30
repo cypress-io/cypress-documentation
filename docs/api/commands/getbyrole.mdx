@@ -13,8 +13,9 @@ sidebar_custom_props: { 'new_label': true }
 Get every DOM element with the given role, optionally narrowed to the elements
 whose accessible name matches. The role is what a screen reader announces an
 element as, such as a button or a link, and the accessible name is the text a
-screen reader announces for the element. A test written with `cy.getByRole()` finds elements the way
-assistive technology does, and fails if the role or text changes.
+screen reader announces for the element. A test written with `cy.getByRole()`
+finds elements the way assistive technology does, and fails if the role or text
+changes.
 
 By default, `cy.getByRole()` skips two kinds of elements:
 
@@ -124,8 +125,9 @@ cy.getByRole('button').click()
 
 A page gives an element a widget role such as `tab`, `menuitem`, or `switch`
 with an [ARIA](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA)
-`role` attribute, and `cy.getByRole()`
-[matches that attribute](#Match-only-native-HTML-elements-by-default).
+`role` attribute. `cy.getByRole()` always matches that attribute for these
+roles, since [native matching](#Match-only-native-HTML-elements-by-default)
+applies only to roles that HTML has an element for.
 
 ```html title="index.html"
 <div role="tablist">
@@ -286,9 +288,9 @@ cy.getByRole('button', { name: '' }).should('not.exist')
 cy.getByRole('link', { name: '' }).should('not.exist')
 ```
 
-If the `aria-label` is removed from the "Search" button, the first assertion
-fails, since that button's accessible name is empty. Elements hidden from the
-accessibility tree aren't checked, since a screen reader doesn't reach them.
+Remove the `aria-label` from the "Search" button, and the first assertion
+fails, since that button's accessible name is empty. The check skips elements
+hidden from the accessibility tree, since a screen reader doesn't reach them.
 For a broader check of a page, see
 [accessibility testing](/app/guides/accessibility-testing).
 
@@ -501,23 +503,6 @@ Cypress.Commands.overwriteQuery(
 )
 ```
 
-#### Write a shortcut command for a role you use often
-
-To shorten a query you write often, add a
-[custom command](/api/cypress-api/custom-commands) that returns
-`cy.getByRole()`. Assertions chained off the command still retry the query.
-
-```javascript title="cypress/support/commands.js"
-Cypress.Commands.add('getButton', (name, options = {}) => {
-  return cy.getByRole('button', { name, ...options })
-})
-```
-
-```javascript title="spec.cy.js"
-cy.getButton('Save').click()
-cy.getButton('Cancel', { native: false }).should('be.visible')
-```
-
 ### Scope
 
 #### Search the descendants of another element
@@ -654,6 +639,25 @@ To search one shadow root only, chain `cy.getByRole()` off
 
 ```javascript
 cy.get('checkout-panel').shadow().getByRole('button', { name: 'Checkout' })
+```
+
+### Custom commands
+
+#### Write a shortcut command for a role you use often
+
+To shorten a query you write often, add a
+[custom command](/api/cypress-api/custom-commands) that returns
+`cy.getByRole()`. Assertions chained off the command still retry the query.
+
+```javascript title="cypress/support/commands.js"
+Cypress.Commands.add('getButton', (name, options = {}) => {
+  return cy.getByRole('button', { name, ...options })
+})
+```
+
+```javascript title="spec.cy.js"
+cy.getButton('Save').click()
+cy.getButton('Cancel', { native: false }).should('be.visible')
 ```
 
 ### TypeScript
