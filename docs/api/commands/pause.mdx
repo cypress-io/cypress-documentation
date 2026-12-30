@@ -1,6 +1,6 @@
 ---
 title: 'cy.pause()'
-description: Stop Cypress commands from running and allow interaction with the application under test.
+description: Pause a Cypress test to inspect the application under test and step through commands one at a time.
 sidebar_label: pause
 slug: /api/commands/pause
 ---
@@ -9,16 +9,9 @@ slug: /api/commands/pause
 
 # pause
 
-Stop `cy` commands from running and allow interaction with the application under
-test. You can then "resume" running all commands or choose to step through the
-"next" commands from the Command Log.
-
-:::info
-
-`.pause()` does not set a `debugger` in your code, unlike
-[`.debug()`](/api/commands/debug)
-
-:::
+Stop `cy` commands from running so you can interact with the application under
+test. Then click **Resume** to run the remaining commands, or **Next** to step
+through them one at a time from the Command Log.
 
 ## Syntax
 
@@ -35,8 +28,8 @@ cy.pause(options)
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.pause().getCookie('app') // Pause at the beginning of commands
-cy.get('nav').pause() // Pause after the 'get' commands yield
+cy.pause().getCookie('app') // Pause before any other command runs
+cy.get('nav').pause() // Pause after cy.get() yields the nav
 ```
 
 ### Arguments
@@ -130,69 +123,39 @@ yields its subject without pausing and adds nothing to the Command Log, so a
 
 ## Command Log
 
-**_Pause and step through each `.click()` command_**
+Pause after the first click on the canvas, then step through the clicks that
+follow:
 
 ```javascript
+cy.visit('https://example.cypress.io/commands/actions')
 cy.get('#action-canvas').click(80, 75)
 cy.pause()
 cy.get('#action-canvas').click(170, 75)
 cy.get('#action-canvas').click(80, 165)
-cy.get('#action-canvas').click(100, 185)
-cy.get('#action-canvas').click(125, 190)
-cy.get('#action-canvas').click(150, 185)
-cy.get('#action-canvas').click(170, 165)
 ```
 
-The commands above display in the Command Log as:
+The test stops at `pause`, after the first click:
 
 <DocsImage
   src="/img/api/pause/initial-pause-in-gui-highlights-the-pause-command.png"
-  alt="Command Log paused at the cy.pause() command, before the next click runs"
+  alt="Command Log with the pause row in progress after the get and click rows, and Resume and Next buttons in the header"
 />
 
-Clicking **Next** at the top of the Command Log runs only the next `.click()`
-command and pauses again.
-
-### Click "Next"
+Each click of **Next** runs one queued command and pauses again. The button's
+label names the command it runs next, so stepping through
+`cy.get('#action-canvas').click(170, 75)` takes two clicks: **Next 'get'**, then
+**Next 'click'**.
 
 <DocsImage
   src="/img/api/pause/next-goes-on-to-next-command-during-pause.png"
-  alt="Pause command after clicking next"
+  alt="Command Log still paused, with a new get and click 170, 75 row below the pause row"
 />
 
-### Click "Next" again
-
-<DocsImage
-  src="/img/api/pause/continue-in-pause-command-just-like-debugger.png"
-  alt="Continue to next command during pause"
-/>
-
-### Click "Next" again
-
-<DocsImage
-  src="/img/api/pause/pause-goes-to-show-next-click.png"
-  alt="Pause command"
-/>
-
-### Click "Next" again
-
-<DocsImage
-  src="/img/api/pause/clicking-on-canvas-continues-as-we-click-next.png"
-  alt="Pause command"
-/>
-
-### Click "Next" again
-
-<DocsImage
-  src="/img/api/pause/last-next-click-before-out-test-is-finished.png"
-  alt="Pause command"
-/>
-
-### Click "Next" again, then 'Resume'
+Clicking **Resume** runs the remaining commands, and the test passes:
 
 <DocsImage
   src="/img/api/pause/next-then-resume-shows-our-test-has-ended.png"
-  alt="Pause command"
+  alt="Command Log for the passed test, with all eight rows including the last click 80, 165"
 />
 
 ## History
@@ -206,7 +169,6 @@ command and pauses again.
 
 ## See also
 
-- [Cypress Cloud](https://on.cypress.io/cloud)
 - [`cy.debug()`](/api/commands/debug)
 - [`cy.log()`](/api/commands/log)
-- [`cy.screenshot()`](/api/commands/screenshot)
+- [Step through test commands](/app/guides/debugging#Step-through-test-commands) in the debugging guide
