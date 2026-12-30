@@ -37,6 +37,13 @@ cy.clearLocalStorage(keys, options)
 
 ```javascript
 cy.clearLocalStorage() // clear all local storage
+cy.clearLocalStorage(/^(authToken|refreshToken)$/) // clear two keys
+```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.clearLocalStorage(['authToken', 'refreshToken']) // Errors, pass a RegExp to clear several keys
 ```
 
 ### Arguments
@@ -85,12 +92,69 @@ cy.clearLocalStorage('appName')
 cy.clearLocalStorage(/app-/)
 ```
 
+A RegExp matches anywhere in a key's name, so `/app-/` also clears a key such as
+`my-app-id`.
+
+#### Clear localStorage keys that start with `app-`
+
+Anchor the RegExp with `^` to clear only the keys that begin with a prefix.
+
+```javascript
+cy.clearLocalStorage(/^app-/) // clears 'app-theme', keeps 'my-app-id'
+```
+
+#### Clear several localStorage keys by name
+
+List the keys in one RegExp and anchor it with `^` and `$`, so it clears those
+keys and no others.
+
+```javascript
+// Clear only these two keys, and not 'authTokenBackup'
+cy.clearLocalStorage(/^(authToken|refreshToken)$/)
+```
+
 ### Key and options
 
 #### Clear the key 'appName' without logging
 
 ```javascript
 cy.clearLocalStorage('appName', { log: false })
+```
+
+### Workflows
+
+#### Show a first-visit experience again in the same test
+
+Clear the key your app sets when the user dismisses something, then reload, to
+check that the app shows it again.
+
+```javascript
+cy.get('[data-cy="dismiss-tour"]').click()
+cy.clearLocalStorage('tourDismissed')
+cy.reload()
+cy.get('[data-cy="product-tour"]').should('be.visible')
+```
+
+#### Sign the user out by clearing the stored auth token
+
+When your app keeps its auth token in localStorage, clear the token and reload
+to test what a signed-out user sees.
+
+```javascript
+cy.clearLocalStorage('authToken')
+cy.reload()
+cy.location('pathname').should('eq', '/login')
+```
+
+#### Check the localStorage keys that remain after clearing
+
+`cy.clearLocalStorage()` yields the `localStorage` object, so chain off it to
+confirm the keys you meant to keep are still there.
+
+```javascript
+cy.clearLocalStorage(/^cart-/)
+  .invoke('getItem', 'theme')
+  .should('eq', 'dark')
 ```
 
 ## Notes
