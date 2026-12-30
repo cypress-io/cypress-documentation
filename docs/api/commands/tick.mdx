@@ -82,7 +82,7 @@ test context.
 
 ### Milliseconds
 
-#### Create a clock and move time to trigger a `setTimeout`
+#### Move time to trigger a `setTimeout` with `cy.tick()`
 
 ```html title="index.html"
 <h1 id="header"></h1>
@@ -105,15 +105,201 @@ cy.tick(500)
 cy.get('#header').should('have.text', 'Hello, World')
 ```
 
-#### Using `cy.clock()` with `cy.tick()`
+#### Test the exact moment a timer fires with `cy.tick()`
 
-:::info
+Successive calls to `cy.tick()` add up. Tick to 1 millisecond before a timer is
+due, assert that nothing changed, then tick the last millisecond. This catches
+timing bugs that a single large tick hides, such as a toast that disappears a
+moment too early.
 
-[Check out our example recipe testing spying, stubbing, and time](/app/references/recipes#Stubbing-and-spying)
+```html title="index.html"
+<button id="save">Save</button>
+<div class="toast" hidden>Saved</div>
+<script src="app.js"></script>
+```
 
-:::
+```javascript title="app.js"
+document.getElementById('save').addEventListener('click', () => {
+  const toast = document.querySelector('.toast')
 
-### Restore clock
+  toast.hidden = false
+  setTimeout(() => {
+    toast.hidden = true
+  }, 5000)
+})
+```
+
+```javascript title="spec.cy.js"
+cy.clock()
+cy.visit('/index.html')
+cy.get('#save').click()
+cy.get('.toast').should('be.visible')
+
+cy.tick(4999)
+cy.get('.toast').should('be.visible')
+
+cy.tick(1)
+cy.get('.toast').should('not.be.visible')
+```
+
+#### Step through a `setInterval` countdown with `cy.tick()`
+
+`cy.tick()` runs every timer callback that falls within the time it moves
+through, including each run of a `setInterval`. Tick one interval at a time to
+assert every state along the way.
+
+```html title="index.html"
+<button id="start">Start</button>
+<p id="countdown"></p>
+<script src="app.js"></script>
+```
+
+```javascript title="app.js"
+document.getElementById('start').addEventListener('click', () => {
+  const output = document.getElementById('countdown')
+  let count = 3
+
+  output.textContent = count
+
+  const id = setInterval(() => {
+    count -= 1
+    output.textContent = count > 0 ? count : 'Go'
+
+    if (count === 0) {
+      clearInterval(id)
+    }
+  }, 1000)
+})
+```
+
+```javascript title="spec.cy.js"
+cy.clock()
+cy.visit('/index.html')
+cy.get('#start').click()
+cy.get('#countdown').should('have.text', '3')
+
+cy.tick(1000)
+cy.get('#countdown').should('have.text', '2')
+
+cy.tick(1000)
+cy.get('#countdown').should('have.text', '1')
+
+cy.tick(1000)
+cy.get('#countdown').should('have.text', 'Go')
+```
+
+A single larger tick runs the same callbacks. One `cy.tick(3000)` runs the
+1-second interval three times, so the countdown reaches its last state.
+
+```javascript title="spec.cy.js"
+cy.clock()
+cy.visit('/index.html')
+cy.get('#start').click()
+cy.tick(3000)
+cy.get('#countdown').should('have.text', 'Go')
+```
+
+#### Trigger a polling request with `cy.tick()`
+
+An application that polls an endpoint on a timer sends its next request as soon
+as `cy.tick()` reaches the interval. Stub the endpoint with
+[`cy.intercept()`](/api/commands/intercept), tick, then wait on the request's
+alias, so the test runs in milliseconds instead of waiting out the interval in
+real time.
+
+```html title="index.html"
+<p id="status"></p>
+<script src="app.js"></script>
+```
+
+```javascript title="app.js"
+const refresh = async () => {
+  const response = await fetch('/api/status')
+  const { status } = await response.json()
+
+  document.getElementById('status').textContent = status
+}
+
+refresh()
+setInterval(refresh, 10000)
+```
+
+```javascript title="spec.cy.js"
+cy.intercept('GET', '/api/status', { status: 'Queued' }).as('status')
+cy.clock()
+cy.visit('/index.html')
+cy.wait('@status')
+cy.get('#status').should('have.text', 'Queued')
+
+cy.intercept('GET', '/api/status', { status: 'Complete' }).as('status')
+cy.tick(10000)
+cy.wait('@status')
+cy.get('#status').should('have.text', 'Complete')
+```
+
+### Options
+
+#### Hide repeated `cy.tick()` calls from the Command Log
+
+A test that moves time in many small steps adds a `tick` row to the Command Log
+for every step. Pass `{ log: false }` to keep those rows out. This example uses
+the countdown application from
+[Step through a `setInterval` countdown](#Step-through-a-setInterval-countdown-with-cytick).
+
+```javascript title="spec.cy.js"
+cy.clock()
+cy.visit('/index.html')
+cy.get('#start').click()
+
+Cypress._.times(3, () => {
+  cy.tick(1000, { log: false })
+})
+
+cy.get('#countdown').should('have.text', 'Go')
+```
+
+`cy.tick()` inherits its `log` default from `cy.clock()`, so
+`cy.clock({ log: false })` hides every tick in the test. Pass `{ log: true }` to
+show a single tick.
+
+```javascript title="spec.cy.js"
+cy.clock({ log: false })
+cy.tick(1000) // hidden from the Command Log
+cy.tick(1000, { log: true }) // shown in the Command Log
+```
+
+### Yielded clock
+
+#### Jump the date without running timers after `cy.tick()`
+
+`cy.tick()` runs every timer in the time it moves through, so ticking a full
+day would run a 1-second interval 86,400 times. To change the date without
+running timers, call `setSystemTime()` on the clock that `cy.tick()` yields.
+This example uses the countdown application from
+[Step through a `setInterval` countdown](#Step-through-a-setInterval-countdown-with-cytick).
+
+```javascript title="spec.cy.js"
+cy.clock(Date.UTC(2026, 0, 1))
+cy.visit('/index.html')
+cy.get('#start').click()
+
+cy.tick(1000).then((clock) => {
+  clock.setSystemTime(Date.UTC(2026, 0, 2))
+})
+
+// one interval ran, and the date moved forward a day
+cy.get('#countdown').should('have.text', '2')
+cy.window()
+  .its('Date')
+  .invoke('now')
+  .should('equal', Date.UTC(2026, 0, 2))
+```
+
+For more ways to change the date, see
+[Change current system time](/api/commands/clock#Change-current-system-time) on
+the `cy.clock()` page.
+
+#### Restore the clock after `cy.tick()`
 
 `clock.restore()` puts the native time functions back, so your application runs
 in real time again for the rest of the test. Cypress automatically restores the
@@ -133,11 +319,11 @@ cy.clock().then((clock) => {
 // more test code here
 ```
 
-You can also restore the clock by calling `restore` with
-[`.invoke()`](/api/commands/invoke).
+Because `cy.tick()` yields the clock, you can also restore it at the end of a
+tick by calling `restore` with [`.invoke()`](/api/commands/invoke).
 
-```js
-cy.clock().invoke('restore')
+```javascript
+cy.tick(1000).invoke('restore')
 ```
 
 ## Rules
