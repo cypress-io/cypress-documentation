@@ -359,8 +359,8 @@ expression on the start of the name finds the row for one record. Chain
 ```
 
 ```javascript title="spec.cy.js"
-// The row's name is "Daria Morgendorffer Viewer Remove"
-cy.getByRole('row', { name: /^Daria Morgendorffer/ }).within(() => {
+// The row's name is "Jane Lane Admin Remove"
+cy.getByRole('row', { name: /^Jane Lane/ }).within(() => {
   cy.getByRole('button', { name: 'Remove' }).click()
 })
 ```
@@ -456,8 +456,10 @@ An autocomplete built with the
 [ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
 gives its `combobox`, `listbox`, and `option` roles through `role` attributes.
 HTML has native elements for all three, so each query passes `native: false`.
-While the list is hidden, its options are hidden from the accessibility tree
-too, so the query for an option waits for the list to open.
+The app's own script opens the list as the user types and fills in the input
+when the user picks an option. While the list is hidden, its options are hidden
+from the accessibility tree too, so the query for an option waits for the list
+to open.
 
 ```html title="index.html"
 <label for="city">City</label>
@@ -466,21 +468,6 @@ too, so the query for an option waits for the list to open.
   <li role="option">Lisbon</li>
   <li role="option">London</li>
 </ul>
-<script>
-  const input = document.querySelector('#city')
-  const list = document.querySelector('#cities')
-
-  input.addEventListener('input', () => {
-    list.hidden = false
-    input.setAttribute('aria-expanded', 'true')
-  })
-
-  list.addEventListener('click', (event) => {
-    input.value = event.target.textContent
-    list.hidden = true
-    input.setAttribute('aria-expanded', 'false')
-  })
-</script>
 ```
 
 ```javascript title="spec.cy.js"
@@ -576,19 +563,6 @@ cy.getByRole('dialog', { name: 'Delete user' }).within(() => {
 })
 ```
 
-#### Find elements on another origin with `cy.origin()`
-
-`cy.getByRole()` works inside a [`cy.origin()`](/api/commands/origin)
-callback, such as on a sign-in page hosted on a different origin.
-
-```javascript title="spec.cy.js"
-cy.origin('https://auth.cypress.io', () => {
-  cy.getByRole('textbox', { name: 'Email' }).type('jane@cypress.io')
-  cy.getByRole('button', { name: 'Continue' }).click()
-  cy.getByRole('heading', { name: 'Check your email' }).should('exist')
-})
-```
-
 ### State
 
 #### Narrow the results by state with `.filter()`
@@ -641,19 +615,6 @@ cy.getByRole('alert').should('have.text', 'Changes saved')
 
 ```javascript
 cy.getByRole('dialog').should('not.exist')
-```
-
-#### Wait for a request, then check the result
-
-When the result depends on a request, wait for the request with
-[`cy.intercept()`](/api/commands/intercept) and
-[`cy.wait()`](/api/commands/wait), then query the element it renders.
-
-```javascript title="spec.cy.js"
-cy.intercept('POST', '/api/settings').as('saveSettings')
-cy.getByRole('button', { name: 'Save' }).click()
-cy.wait('@saveSettings').its('response.statusCode').should('eq', 200)
-cy.getByRole('alert').should('have.text', 'Changes saved')
 ```
 
 ### Component tests
