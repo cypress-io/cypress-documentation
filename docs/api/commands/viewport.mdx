@@ -172,7 +172,7 @@ describe('Logo', () => {
 #### Resize the viewport to iPhone 6 width and height
 
 ```javascript
-cy.viewport('iphone-6') // viewport will change to 414px x 736px
+cy.viewport('iphone-6') // viewport will change to 375px x 667px
 ```
 
 ### Orientation
@@ -180,7 +180,7 @@ cy.viewport('iphone-6') // viewport will change to 414px x 736px
 #### Change the orientation to landscape
 
 ```javascript
-// the viewport will now be changed to 736px x 414px
+// the viewport will now be changed to 667px x 375px
 // and simulates the user holding the iPhone in landscape
 cy.viewport('iphone-6', 'landscape')
 ```
@@ -205,8 +205,11 @@ in the viewport dimensions that existed when that command ran.
 
 #### Default sizing
 
-By default, until you issue a `cy.viewport()` command, Cypress sets the width to
-`1000px` and the height to `660px` by default.
+Until you issue a `cy.viewport()` command, Cypress sets the viewport to these
+default dimensions:
+
+- End-to-end tests: `1000px` wide and `660px` high
+- Component tests: `500px` wide and `500px` high
 
 You can
 [change these default dimensions](/app/references/configuration#Viewport) by
@@ -334,6 +337,7 @@ Click `viewport` in the Command Log to print these details to the console:
 | [3.8.0](/app/references/changelog#3-8-0)   | Removed max viewport size and lowered min viewport size to `0`.                                           |
 | [3.5.0](/app/references/changelog#3-5-0)   | Added support for presets `iphone-xr`, `iphone-x`, `samsung-s10`, and `samsung-note9`                     |
 | [3.5.0](/app/references/changelog#3-5-0)   | Increased max viewport size to `4000`                                                                     |
+| [0.9.1](/app/references/changelog#0-9-1)   | Added `orientation` argument for presets.                                                                 |
 | [0.9.0](/app/references/changelog#0-9-0)   | `cy.viewport()` command added                                                                             |
 
 ## See also
