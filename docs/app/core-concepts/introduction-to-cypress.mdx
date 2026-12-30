@@ -18,7 +18,7 @@ it.
 
 :::
 
-## Cypress Can Be Simple (Sometimes)
+## Cypress can be simple (sometimes)
 
 Simplicity is all about getting more done with less typing. Let's look at an
 example:
@@ -69,9 +69,9 @@ The remainder of this guide explores the basics of Cypress that make
 this example work. The guide demystifies the rules Cypress follows so you can
 productively test your application to act as much like a user as possible, as well as discusses how to take shortcuts when it's useful.
 
-## Querying Elements
+## Query elements
 
-### Cypress is Like jQuery
+### Cypress is like jQuery
 
 If you've used [jQuery](https://jquery.com/) before, you may be used to querying
 for elements like this:
@@ -120,7 +120,7 @@ const $cyElement = cy.get('.element')
 
 Let's look at why this is...
 
-### Cypress is _Not_ Like jQuery
+### Cypress is _not_ like jQuery
 
 **Question:** What happens when jQuery can't find any matching DOM elements from
 its selector?
@@ -211,7 +211,7 @@ functionality entirely and perform traditional synchronous work, use
 
 :::
 
-### Querying by Text Content
+### Query elements by text content
 
 Another way to locate things -- a more human way -- is to look them up by their
 content, by what the user would see on the page. For this, there's the handy
@@ -257,7 +257,7 @@ A test written this way fails if the button loses its accessible name or turns
 into a `<div>` styled to look like a button, so the test also checks part of
 the experience of people who use assistive technology.
 
-### When Elements Are Missing
+### Give missing elements time to appear
 
 As we showed above, Cypress anticipates the asynchronous nature of web
 applications and doesn't fail immediately the first time an element is not
@@ -304,9 +304,9 @@ just in case".
 :::
 
 Later sections of this guide go into much more detail about
-[Implicit Assertions](#Implicit-Assertions) and [Timeouts](#Timeouts).
+[Implicit Assertions](#Implicit-assertions) and [Timeouts](#Timeouts).
 
-## Chains of Commands
+## Chain commands
 
 It's very important to understand the mechanism Cypress uses to chain commands
 together. Cypress manages a Promise chain on your behalf, with each command yielding
@@ -314,7 +314,7 @@ a 'subject' to the next command, until the chain ends or an error is
 encountered. The developer should not need to use Promises directly, but
 understanding how they work is helpful!
 
-### Interacting With Elements
+### Interact with elements
 
 As we saw in the initial example, Cypress clicks on and types into elements on
 the page with [`.click()`](/api/commands/click) and
@@ -368,7 +368,7 @@ Cypress provides a simple but powerful algorithm when
 
 :::
 
-### Asserting About Elements
+### Assert about elements
 
 Assertions check things like whether an element is visible or has a
 particular attribute, CSS class, or state. Assertions are commands that
@@ -391,7 +391,7 @@ state.
 
 A later section of this guide covers [assertions](#Assertions) in more detail.
 
-### Subject Management
+### Manage subjects
 
 A new Cypress chain always starts with `cy.[command]`, where what the `command`
 yields establishes which commands you can chain next.
@@ -469,7 +469,7 @@ you to **store** and **save** references for future use.
 
 :::
 
-#### Using [`.then()`](/api/commands/then) To Act On A Subject
+#### Use [`.then()`](/api/commands/then) to act on a subject
 
 Want to jump into the command flow and get your hands on the subject directly?
 No problem, add a [.then()](/api/commands/then) to your command chain. When the
@@ -514,7 +514,7 @@ and what aliasing is.
 
 :::
 
-#### Using Aliases to Refer to Previous Subjects
+#### Use aliases to refer to previous subjects
 
 Cypress has some added functionality for quickly referring back to past subjects
 called [Aliases](/app/core-concepts/variables-and-aliases). An alias looks
@@ -535,7 +535,7 @@ Aliasing lets us reuse our queries for more readable tests, and it automatically
 handles re-querying the DOM for us as it updates. Automatic re-querying is particularly helpful
 when dealing with front end frameworks that do a lot of re-rendering!
 
-### Commands Are Asynchronous
+### Commands are asynchronous
 
 It is very important to understand that Cypress commands don't do anything at
 the moment you invoke them, but rather enqueue themselves to be run later. This deferred execution
@@ -566,7 +566,7 @@ it('hides the thing when it is clicked', () => {
 
 Cypress doesn't kick off the browser automation until the test function exits.
 
-#### Mixing Async and Sync code
+#### Mix async and sync code
 
 Remembering that Cypress commands run asynchronously is important if you are
 attempting to mix Cypress commands with synchronous code. Synchronous code
@@ -812,7 +812,7 @@ The test runs and correctly finishes.
   alt="Test reloads the page until the number 7 appears"
 />
 
-### Commands Run Serially
+### Commands run serially
 
 After a test function is finished running, Cypress goes to work executing the commands enqueued by the `cy.*` chains.
 
@@ -895,7 +895,7 @@ the timeout is reached, the test fails.
 
 :::
 
-### The Cypress Command Queue
+### The Cypress command queue
 
 While the API may look similar to Promises, with its `then()` syntax, Cypress
 commands and queries are not promises - they are serial commands passed into a
@@ -988,7 +988,7 @@ What makes Cypress unique from other testing tools is that assertions
 your application should look like, and Cypress automatically **blocks, waits,
 and retries** until it reaches that state.
 
-### Asserting in English
+### Assert in English
 
 Let's look at how you'd describe an assertion in English:
 
@@ -1036,7 +1036,7 @@ To express this with an assertion you'd write:
 cy.request('/users/1').its('body').should('deep.eq', { name: 'Jane' })
 ```
 
-### When To Assert?
+### When to assert?
 
 Despite the dozens of assertions Cypress makes available to you, sometimes the
 best test may make no assertions at all! How can this be? Aren't assertions a
@@ -1086,7 +1086,7 @@ you a high level of confidence that your application is working as expected.
 
 :::
 
-### Implicit Assertions
+### Implicit assertions
 
 Many commands have default, built-in assertions, or rather have requirements
 that may cause it to fail without needing an explicit assertion you've added.
@@ -1137,7 +1137,7 @@ DOM query.
 Most commands give you the flexibility to override or bypass the default ways
 they can fail, typically by passing a `{force: true}` option.
 
-#### Example #1: Existence and Actionability
+#### Example #1: Existence and actionability
 
 ```js
 cy
@@ -1154,7 +1154,7 @@ Cypress automatically _waits_ for elements to pass their implicit
 assertions. See [Timeouts](#Timeouts) below for more on how timeouts are
 determined.
 
-#### Example #2: Reversing the Implicit Assertion
+#### Example #2: Reverse the implicit assertion
 
 Most of the time, when querying for elements, you expect them to eventually
 exist. But sometimes you wish to wait until they _don't_ exist.
@@ -1183,7 +1183,7 @@ If you want to disable the default existence assertion, you can add
 
 :::
 
-#### Example #3: Other Implicit Assertions
+#### Example #3: Other implicit assertions
 
 Other commands have other implicit assertions not related to the DOM.
 
@@ -1203,7 +1203,7 @@ setTimeout(() => {
 cy.wrap(obj).its('foo')
 ```
 
-### List of Assertions
+### List of assertions
 
 Cypress bundles [Chai](/app/references/bundled-libraries#Chai),
 [Chai-jQuery](/app/references/bundled-libraries#Chai-jQuery), and
@@ -1213,7 +1213,7 @@ built-in assertions. You can see a comprehensive list of them in
 [write your own assertions as Chai plugins](/app/references/recipes#Fundamentals) and
 use them in Cypress.
 
-### Writing Assertions
+### Write assertions
 
 There are two ways to write assertions in Cypress:
 
@@ -1221,7 +1221,7 @@ There are two ways to write assertions in Cypress:
    [`.and()`](/api/commands/and).
 2. **As Mocha Assertions:** Using `expect`.
 
-### Command Assertions
+### Command assertions
 
 Using [`.should()`](/api/commands/should) or [`.and()`](/api/commands/and)
 commands is the preferred way of making assertions in Cypress. `.should()` and `.and()` are typical
@@ -1249,7 +1249,7 @@ subject, [`.and('have.attr')`](/api/commands/and) runs against the same
 element. Chaining `.and()` is handy when you need to assert multiple things against a single
 subject quickly.
 
-### Mocha Assertions
+### Mocha assertions
 
 `expect` asserts on any JavaScript object, not just the current subject. This style is
 probably how you're used to seeing assertions written in unit tests:
@@ -1337,7 +1337,7 @@ Almost all commands can time out in some way.
 All assertions, whether they're the default ones or ones you've added, share
 the same timeout values.
 
-### Applying Timeouts
+### Apply timeouts
 
 You can modify a commands's timeout. This timeout affects both its default
 assertions (if any) and any specific assertions you've added.
@@ -1346,7 +1346,7 @@ Remember because assertions describe a condition of the previous
 commands - the `timeout` modification goes on the previous commands _not the
 assertions_.
 
-#### Example #1: Implicit Assertion
+#### Example #1: Implicit assertion
 
 ```js
 // because .get() has an implicit assertion
@@ -1360,7 +1360,7 @@ Under the hood Cypress:
 
   ✨**and waits up to 4 seconds for it to exist in the DOM**✨
 
-#### Example #2: Additional Assertions
+#### Example #2: Additional assertions
 
 ```js
 // we've added 2 assertions to our test
@@ -1381,7 +1381,7 @@ seconds).
 You can modify timeouts per command, and the modified timeout affects all implicit
 assertions and any assertions chained after that command.
 
-#### Example #3: Modifying Timeouts
+#### Example #3: Modify timeouts
 
 ```js
 // we've modified the timeout which affects the implicit
@@ -1418,7 +1418,7 @@ assertions!
 
 :::
 
-### Default Values
+### Default values
 
 Cypress offers several different timeout values based on the type of command.
 
