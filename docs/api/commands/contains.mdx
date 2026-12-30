@@ -16,15 +16,15 @@ the desired text and still match. Additionally, Cypress
 Reach for `cy.contains()` over [`cy.getByText()`](/api/commands/getbytext) when
 you need:
 
+- one element, the first match, where `cy.getByText()` yields every match
 - text split across elements, such as "Hello Ada" in `<p>Hello <b>Ada</b></p>`
 - the button, link, or label around the text, which `cy.contains()`
   [prefers](#Preferences), such as a `<button>` whose text is in a `<span>`
 - part of the text by default, narrowed by a selector, such as
   `cy.contains('button', 'Save')`
 
-`cy.contains()` yields one element. Use `cy.getByText()` to get every element
-with the text, to match the whole text by default, or to replace Testing
-Library's `findByText()`. See
+Use `cy.getByText()` to get every element with the text, to match the whole
+text by default, or to replace Testing Library's `findByText()`. See
 [how `cy.contains()` and `cy.getByText()` compare](/api/commands/getbytext#How-cygetByText-differs-from-cycontains).
 
 ## Syntax
