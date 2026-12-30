@@ -239,6 +239,24 @@ consider the implications of using user-facing text to find DOM elements!
 
 :::
 
+### Query elements by role and accessible name
+
+Users also find elements by what they are, such as a button or a link, and the
+name they carry. [`cy.getByRole()`](/api/commands/getbyrole) finds elements by
+their role and accessible name, the way a screen reader announces them:
+
+```js
+// Find the button named "Submit"
+cy.getByRole('button', { name: 'Submit' }).click()
+
+// Find every link inside the navigation landmark named "Main"
+cy.getByRole('navigation', { name: 'Main' }).getByRole('link')
+```
+
+A test written this way fails if the button loses its accessible name or turns
+into a `<div>` styled to look like a button, so the test also checks part of
+the experience of people who use assistive technology.
+
 ### When Elements Are Missing
 
 As we showed above, Cypress anticipates the asynchronous nature of web
