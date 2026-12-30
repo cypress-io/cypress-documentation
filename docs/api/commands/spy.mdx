@@ -82,6 +82,18 @@ expect(callback).to.have.been.calledThrice
 expect(callback).to.have.been.calledWith(2)
 ```
 
+#### Spy on a callback prop in a component test
+
+Pass a spy as a component's callback prop, then assert on it through its alias
+after the user acts.
+
+```jsx
+cy.mount(<SaveButton onSave={cy.spy().as('onSave')} />)
+
+cy.contains('button', 'Save').click()
+cy.get('@onSave').should('have.been.calledOnce')
+```
+
 ### Function
 
 #### Wrap a function with a spy
@@ -107,6 +119,50 @@ expect(spiedAdd).to.have.been.calledWithExactly(2, 3)
 cy.spy(util, 'addListeners')
 App.start()
 expect(util.addListeners).to.be.called
+```
+
+#### Spy on an app method before the page loads
+
+In end-to-end tests, create the spy in the [`cy.visit()`](/api/commands/visit)
+`onBeforeLoad` function, so it wraps the method before the application's code
+runs. In component tests, create the spy before you mount the component.
+
+This example fails the test if the application logs an error to the console
+while the user signs up. The `cy.contains()` assertion comes first, so the
+sign-up finishes before Cypress checks the spy.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('http://localhost:3000', {
+  onBeforeLoad(win) {
+    cy.spy(win.console, 'error').as('consoleError')
+  },
+})::cy.spy(window.console, 'error').as('consoleError')
+cy.mount(<SignupForm />)}-
+
+cy.get('[data-cy="name"]').type('Jane Lane')
+cy.contains('button', 'Sign up').click()
+cy.contains('Thanks for signing up').should('be.visible')
+cy.get('@consoleError').should('not.have.been.called')
+```
+
+:::
+
+#### Count calls with specific arguments
+
+`.withArgs()` creates a child spy that records only the calls with matching
+arguments, while the parent spy still records every call. Alias the child spy to
+assert on those calls alone.
+
+```javascript
+// assume the app calls analytics.track(eventName, properties)
+const track = cy.spy(analytics, 'track').as('track')
+track.withArgs('signup').as('trackSignup')
+
+cy.contains('button', 'Sign up').click()
+
+cy.get('@trackSignup').should('have.been.calledOnce')
 ```
 
 #### Disable logging to Command Log
@@ -143,11 +199,60 @@ const spy = cy.spy(obj, 'foo').snapshot(false)
 
 :::
 
+### Spy assertions and arguments
+
+#### Assert on a spy with retries
+
+`expect()` checks the spy once, at the moment the line runs. Cypress runs the
+test function before it runs the queued commands, so an `expect()` after
+`.click()` checks the spy before the click happens. Retrieve the spy with
+`cy.get()` and its alias instead: `.should()` retries until the assertion passes
+or times out.
+
+```javascript
+// assume clicking "Save" calls app.save() once the request finishes
+cy.spy(app, 'save').as('save')
+
+cy.contains('button', 'Save').click()
+
+// ❌ runs before Cypress clicks the button
+// expect(app.save).to.have.been.called
+
+// ✅ retries until app.save() is called
+cy.get('@save').should('have.been.calledOnce')
+```
+
+#### Match object arguments with Sinon matchers
+
+Apps often call a method with an object. `Cypress.sinon.match()` matches an
+object that has the given properties, and ignores any others.
+
+```javascript
+cy.get('@track').should(
+  'have.been.calledWith',
+  'signup',
+  Cypress.sinon.match({ plan: 'pro' })
+)
+```
+
+See [`Cypress.sinon`](/api/utilities/sinon) for more matchers, such as
+`match.string` and `match.has()`.
+
+#### Read the arguments of a call
+
+Chain [`.its()`](/api/commands/its) off the aliased spy to read a call's
+arguments. `.its()` retries until the call exists.
+
+```javascript
+cy.get('@track').its('firstCall.args.1').should('deep.include', { plan: 'pro' })
+```
+
 ### Aliases
 
 You can alias spies, similar to how [`.as()`](/api/commands/as) works. The alias
-names the spy in error messages and in the Command Log, and `cy.get()` retrieves
-the spy by its alias for assertions that retry.
+names the spy in the Command Log and in the failure message of assertions such
+as `have.been.called`, and `cy.get()` retrieves the spy by its alias for
+assertions that retry.
 
 ```javascript
 const obj = {
@@ -189,6 +294,13 @@ that `cy.spy()` does not replace the method, it only wraps it. So, while
 the spy records invocations, the original method still runs. Wrapping can be very
 useful when testing methods on native browser objects. You can verify that your
 test calls a method and still have the original method action run.
+
+#### Spy on network requests with cy.intercept()
+
+To check the requests your app sends, use [`cy.intercept()`](/api/commands/intercept)
+rather than a spy on `fetch`. `cy.intercept()` records requests from both `fetch`
+and `XMLHttpRequest`, and [`cy.wait()`](/api/commands/wait) waits for a request
+by its alias.
 
 ### Assertions
 
