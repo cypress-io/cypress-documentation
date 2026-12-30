@@ -1,6 +1,6 @@
 ---
 title: 'cy.wrap()'
-description: Yield the object passed into .wrap() in Cypress
+description: Wrap a value, DOM element, or promise to chain commands off it in Cypress.
 sidebar_label: wrap
 ---
 
@@ -8,8 +8,9 @@ sidebar_label: wrap
 
 # wrap
 
-Yield the object passed into `.wrap()`. If the object is a promise, yield its
-resolved value.
+`cy.wrap()` turns a value into a Cypress subject, so you can chain Cypress
+commands and assertions off it. When the value is a promise, `cy.wrap()` waits
+for the promise to resolve and yields the resolved value.
 
 ## Syntax
 
@@ -54,14 +55,14 @@ Pass in an options object to change the default behavior of `cy.wrap()`.
 
 ### Objects
 
-#### Invoke the function on the subject in wrap and return the new value
+#### Invoke a function on a wrapped object
 
 ```javascript
 const getName = () => {
   return 'Jane Lane'
 }
 
-cy.wrap({ name: getName }).invoke('name').should('eq', 'Jane Lane') // true
+cy.wrap({ name: getName }).invoke('name').should('eq', 'Jane Lane')
 ```
 
 #### Retry assertions against an object that changes
@@ -123,7 +124,7 @@ cy.wrap(['Home', 'Pricing', 'Docs']).each((label) => {
 
 ### Elements
 
-#### Wrap elements to continue executing commands
+#### Wrap a yielded element to chain commands
 
 ```javascript
 cy.get('form').within(($form) => {
@@ -133,7 +134,7 @@ cy.get('form').within(($form) => {
 })
 ```
 
-#### Conditionally wrap elements
+#### Wrap an element based on its state
 
 ```javascript
 cy.get('button').then(($button) => {
@@ -169,33 +170,31 @@ iframe must share the page's origin. For more patterns, see
 
 ### Promises
 
-You can wrap promises returned by the application code. Cypress commands
-automatically wait for the promise to resolve before continuing with the yielded
-value to the next command or assertion. See the
-[Logging in using application code](/app/references/recipes#Logging-In) recipe for the
-full example.
+`cy.wrap()` waits for a promise to resolve, then yields the resolved value to
+the next command or assertion. For a full example, see the
+[Logging in using application code](/app/references/recipes#Logging-In) recipe.
 
-#### Simple example
+#### Wait for a wrapped promise to resolve
 
-```js
-const myPromise = new Promise((resolve, reject) => {
-  // we use setTimeout(...) to simulate async code.
-  setTimeout(() => {
-    resolve({
-      type: 'success',
-      message: 'It worked!',
-    })
-  }, 2500)
-})
-
+```javascript
 it('should wait for promises to resolve', () => {
+  const myPromise = new Promise((resolve) => {
+    // simulate async code with setTimeout()
+    setTimeout(() => {
+      resolve({
+        type: 'success',
+        message: 'It worked!',
+      })
+    }, 2500)
+  })
+
   cy.wrap(myPromise).its('message').should('eq', 'It worked!')
 })
 ```
 
 <DocsImage
   src="/img/api/wrap/cypress-wrapped-promise-waits-to-resolve.gif"
-  alt="Wrap of promises"
+  alt="Command Log showing the test run for about 2.5 seconds, then wrap, its .message, and a passing assertion that the message equals It worked!"
 />
 
 #### Wait longer for a slow promise
@@ -226,7 +225,7 @@ You called cy.wrap() with a promise that never resolved.
 To increase the timeout, use { timeout: number }
 ```
 
-#### Application example <E2EOnlyBadge />
+#### Wrap a promise from your application code <E2EOnlyBadge />
 
 ```javascript
 // import application code for logging in
@@ -247,11 +246,11 @@ it('can assert against resolved object using .should', () => {
       })
   })
 
-  // cy.visit command will wait for the promise returned from
-  // the "userService.login" to resolve. Then local storage item is set
-  // and the visit will immediately be authenticated and logged in
+  // cy.visit() runs only after the promise returned from
+  // userService.login() resolves. By then the local storage item
+  // is set, so the visit is already authenticated
   cy.visit('/')
-  // we should be logged in
+  // the user is logged in
   cy.contains('Hi Test!').should('be.visible')
 })
 ```
@@ -311,12 +310,13 @@ it('counts the added item', () => {
 
 <HeaderRequirements />
 
-- `cy.wrap()` must be chained off `cy`.
+- `cy.wrap()` is chained off of `cy`. When chained off another command, it
+  ignores that command's subject.
 
 <HeaderAssertions />
 
-- `cy.wrap()`, when its argument is a promise, automatically waits until the
-  promise resolves. If the promise is rejected, `cy.wrap()` fails the test.
+- When its argument is a promise, `cy.wrap()` waits for the promise to resolve,
+  and fails the test if the promise rejects.
 - `cy.wrap()` automatically [retries](/app/core-concepts/retry-ability)
   until all chained assertions have passed.
 
@@ -327,7 +327,7 @@ it('counts the added item', () => {
 
 ## Command Log
 
-**_Make assertions about object_**
+**_Make assertions about an object_**
 
 ```javascript
 cy.wrap({ amount: 10 }).should('have.property', 'amount').and('eq', 10)
@@ -337,7 +337,7 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/wrap/wrapped-object-in-cypress-tests.png"
-  alt="Command Log wrap"
+  alt="Command Log showing wrap {amount: 10} followed by two passing assertions on its amount property"
 />
 
 Click `wrap` in the Command Log to print these details to the console:
