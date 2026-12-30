@@ -392,13 +392,15 @@ root.
 
 #### Type the element that `cy.getByLabelText()` yields
 
-Pass a type argument to type the yielded element.
+Pass a type argument to type the yielded element. The type carries through the
+chain: `.its(0)` yields an `HTMLInputElement`, so `.its('required')` yields a
+`boolean`.
 
 ```typescript
-cy.getByLabelText<HTMLInputElement>('Email').then(($input) => {
-  // $input is typed as JQuery<HTMLInputElement>
-  expect($input[0].required).to.eq(true)
-})
+cy.getByLabelText<HTMLInputElement>('Email')
+  .its(0)
+  .its('required')
+  .should('eq', true)
 ```
 
 ## Notes
