@@ -1,6 +1,6 @@
 ---
 title: 'cy.spy()'
-description: Wrap a method in a spy to record calls to and arguments of the function in Cypress.
+description: Spy on a function or method in Cypress to record its calls and arguments.
 sidebar_label: spy
 ---
 
@@ -8,16 +8,16 @@ sidebar_label: spy
 
 # spy
 
-Wrap a method in a spy to record calls to and arguments of the
-function.
+Create a spy that records each call to a function or method, with its
+arguments, while the original code keeps running.
 
-`cy.spy()` is a utility function, and is not a Cypress command, query, or
-assertion. `cy.spy()` is not retryable, chainable, or timeout-able.
+`cy.spy()` is a utility function, not a Cypress command, query, or assertion.
+`cy.spy()` runs synchronously and returns the spy right away.
 
 :::info
 
-**Note:** `.spy()` assumes you are already familiar with our guide:
-[Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks)
+For when to spy, stub, or control time, read
+[Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks).
 
 :::
 
@@ -40,6 +40,19 @@ const callback = cy.spy()
 const spiedAdd = cy.spy(add)
 ```
 
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.spy(user, 'addFriend').should('be.called') // Errors: a spy isn't a Cypress chain
+```
+
+To assert on a spy with retries, alias it and retrieve it with `cy.get()`:
+
+```javascript
+cy.spy(user, 'addFriend').as('addFriend')
+cy.get('@addFriend').should('be.called')
+```
+
 ### Arguments
 
 <Icon name="angle-right" /> **function _(Function)_**
@@ -49,19 +62,18 @@ records each call, and leaves `function` itself unchanged.
 
 <Icon name="angle-right" /> **object _(Object)_**
 
-The `object` that has the `method` to be wrapped.
+The `object` that has the `method` to wrap.
 
 <Icon name="angle-right" /> **method _(String)_**
 
-The name of the `method` on the `object` to be wrapped.
+The name of the `method` on the `object` to wrap.
 
 <HeaderYields />
 
 - `cy.spy()` is _synchronous_ and returns a value (the spy) instead of a
-  Promise-like chain-able object. You can alias the spy.
-- `cy.spy()` returns a
-  [Sinon.js spy](https://sinonjs.org/concepts/spies/). `cy.spy()` supports
-  all methods found on Sinon.JS spies.
+  Promise-like chainable object. You can alias the spy.
+- `cy.spy()` returns a [Sinon.JS spy](https://sinonjs.org/concepts/spies/).
+  `cy.spy()` supports all methods found on Sinon.JS spies.
 
 ## Examples
 
@@ -165,7 +177,7 @@ cy.contains('button', 'Sign up').click()
 cy.get('@trackSignup').should('have.been.calledOnce')
 ```
 
-#### Disable logging to Command Log
+#### Disable logging to the Command Log
 
 Chain `.log(false)` to stop the Command Log from logging each call to the spy.
 The spy itself still appears in the Command Log's spies and stubs list, along
@@ -193,13 +205,14 @@ const spy = cy.spy(obj, 'foo').snapshot(false)
 
 #### More `cy.spy()` examples
 
-:::info
-
-[Check out our example recipe testing spying, stubbing, and time](/app/references/recipes#Stubbing-and-spying)
-
-:::
+See the [stubbing and spying recipes](/app/references/recipes#Stubbing-and-spying)
+for complete examples.
 
 ### Spy assertions and arguments
+
+Cypress bundles [Sinon-Chai](/app/references/bundled-libraries#Sinon-Chai), so
+spies work with every
+[Sinon-Chai assertion](/app/references/assertions#Sinon-Chai) with no setup.
 
 #### Assert on a spy with retries
 
@@ -249,7 +262,8 @@ cy.get('@track').its('firstCall.args.1').should('deep.include', { plan: 'pro' })
 
 ### Aliases
 
-You can alias spies, similar to how [`.as()`](/api/commands/as) works. The alias
+Chain `.as()` to alias a spy, the same way [`.as()`](/api/commands/as) aliases
+a command's subject. The alias
 names the spy in the Command Log and in the failure message of assertions such
 as `have.been.called`, and `cy.get()` retrieves the spy by its alias for
 assertions that retry.
@@ -267,49 +281,34 @@ expect(spy).to.be.called
 cy.get('@withFoo').should('be.called') // purposefully failing assertion
 ```
 
-The command log shows the following:
+The Command Log shows the following:
 
 <DocsImage
   src="/img/api/spy/using-spy-with-alias.png"
-  alt="spies with aliases"
+  alt="Command Log listing the spy aliased anyArgs and its withArgs child aliased withFoo, with the failed withFoo assertion"
 />
 
 ## Notes
 
-### Restores
+### Spies reset and restore between tests
 
-#### Automatic reset/restore between tests
+`cy.spy()` creates each spy in a Sinon
+[sandbox](https://sinonjs.org/concepts/sandboxes/), and Cypress restores the
+sandbox before every test, so each test starts with fresh spies.
 
-`cy.spy()` creates spies in a
-[sandbox](https://sinonjs.org/concepts/sandboxes/), so all spies created
-are automatically reset/restored between tests without you having to explicitly
-reset/restore them.
+### Difference between cy.spy() and cy.stub()
 
-### Differences
+[`cy.stub()`](/api/commands/stub) replaces a method. `cy.spy()` wraps the
+method, so the original method still runs while the spy records each call. Use a
+spy when the test needs the real behavior, such as a native browser method, and
+still checks how your code called it.
 
-#### Difference between cy.spy() and cy.stub()
-
-The main difference between `cy.spy()` and [`cy.stub()`](/api/commands/stub) is
-that `cy.spy()` does not replace the method, it only wraps it. So, while
-the spy records invocations, the original method still runs. Wrapping can be very
-useful when testing methods on native browser objects. You can verify that your
-test calls a method and still have the original method action run.
-
-#### Spy on network requests with cy.intercept()
+### Spy on network requests with cy.intercept()
 
 To check the requests your app sends, use [`cy.intercept()`](/api/commands/intercept)
 rather than a spy on `fetch`. `cy.intercept()` records requests from both `fetch`
 and `XMLHttpRequest`, and [`cy.wait()`](/api/commands/wait) waits for a request
 by its alias.
-
-### Assertions
-
-#### Assertion Support
-
-Cypress also has built-in
-[Sinon-Chai](/app/references/bundled-libraries#Sinon-Chai) support, so you can use any
-[assertions supported by `Sinon-Chai`](/app/references/assertions#Sinon-Chai)
-without any configuration.
 
 ## Command Log
 
@@ -325,11 +324,11 @@ obj.foo('foo', 'bar')
 expect(spy).to.be.called
 ```
 
-The command above displays in the Command Log as:
+This code displays in the Command Log as:
 
 <DocsImage
   src="/img/api/spy/spying-shows-any-aliases-and-also-any-assertions-made.png"
-  alt="Command Log spy"
+  alt="Command Log showing the foo spy called with two arguments and the passing called assertion"
 />
 
 Click the `spy-1` event in the Command Log to print these details to the
@@ -337,7 +336,7 @@ console:
 
 <DocsImage
   src="/img/api/spy/console-shows-spy-arguments-calls-and-the-object-being-spied.png"
-  alt="Console Log spy"
+  alt="Browser console showing the spy's call number, alias, spied object, arguments, and context"
 />
 
 ## History
@@ -346,7 +345,7 @@ console:
 | ------------------------------------------ | ------------------------------ |
 | [5.0.0](/app/references/changelog#5-0-0)   | Added `.snapshot(bool)` method |
 | [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method      |
-| [0.18.8](/app/references/changelog#0-18-8) | `cy.spy()` command added       |
+| [0.18.8](/app/references/changelog#0-18-8) | `cy.spy()` added               |
 
 ## See also
 
