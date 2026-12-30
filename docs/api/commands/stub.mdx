@@ -74,7 +74,7 @@ the `method`: stubbing a property it doesn't have throws
 
 ## Examples
 
-### Method
+### No arguments
 
 #### Create a stub and manually replace a function
 
@@ -90,6 +90,25 @@ A stub you assign by hand stays on `util`, along with its call history, in the
 tests that follow. When later tests need the original method back, replace it
 with `cy.stub(util, 'addListeners')` instead, which Cypress restores before
 each test.
+
+#### Stub a callback prop in a component test
+
+Pass a stub as a component's callback prop to check how the component calls
+it. A stub also returns a value the component can use, such as a resolved
+promise for an async submit handler.
+
+```jsx
+const onSubmit = cy.stub().resolves({ ok: true }).as('onSubmit')
+cy.mount(<SignInForm onSubmit={onSubmit} />)
+
+cy.get('[data-cy="email"]').type('jane@cypress.io')
+cy.contains('button', 'Sign in').click()
+
+cy.get('@onSubmit').should('have.been.calledWith', { email: 'jane@cypress.io' })
+cy.contains('Welcome back').should('be.visible')
+```
+
+### Method
 
 #### Replace a method with a stub
 
@@ -149,6 +168,58 @@ App.stop()
 expect(removeStub).to.be.called
 ```
 
+#### Return different values for different arguments
+
+Set a default with `.returns()`, then chain `.withArgs()` to return something
+else for specific arguments. A call that matches `.withArgs()` uses its
+behavior, and every other call uses the default.
+
+```javascript
+// assume App.start calls flags.isEnabled(name) for each feature it shows
+const isEnabled = cy.stub(flags, 'isEnabled').returns(false)
+isEnabled.withArgs('new-checkout').returns(true)
+
+App.start()
+cy.contains('New checkout').should('be.visible')
+cy.contains('Beta search').should('not.exist')
+```
+
+#### Resolve or reject a stubbed async method
+
+`.resolves()` makes the stub return a promise that resolves with a value, and
+`.rejects()` returns one that rejects with an error. Use `.rejects()` to test an
+error state that's hard to reach with a real server.
+
+```javascript
+// assume App.start calls api.fetchUser() and shows the user's name
+cy.stub(api, 'fetchUser').resolves({ name: 'Jane Lane' })
+
+App.start()
+cy.contains('Jane Lane').should('be.visible')
+```
+
+```javascript
+// assume App.start shows the error message when api.fetchUser() fails
+cy.stub(api, 'fetchUser').rejects(new Error('Network error'))
+
+App.start()
+cy.contains('Network error').should('be.visible')
+```
+
+#### Fake one call and run the original method for the rest
+
+`.callThrough()` runs the original method for every call that no other behavior
+matches. Chain `.withArgs()` to fake only the calls you choose.
+
+```javascript
+// assume settings.get(key) reads a stored setting
+const get = cy.stub(settings, 'get').callThrough()
+get.withArgs('theme').returns('dark')
+
+expect(settings.get('theme')).to.equal('dark') // faked
+expect(settings.get('language')).to.equal('en') // runs the original method
+```
+
 #### Replace built-in window methods like prompt
 
 In end-to-end tests, stub built-in `window` methods in the
@@ -173,6 +244,54 @@ cy.mount(<NameForm />)}-
 
 cy.window().its('prompt').should('be.called')
 cy.get('.name').should('have.value', 'my custom message')
+```
+
+:::
+
+#### Choose Cancel in a window.confirm() dialog
+
+Cypress accepts `window.confirm()` dialogs for you, so a test of the "Cancel"
+path stubs `confirm` to return `false`. This example assumes the "Delete"
+button asks for confirmation before it removes the item.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('http://localhost:3000', {
+  onBeforeLoad(win) {
+    cy.stub(win, 'confirm').returns(false).as('confirm')
+  },
+})::cy.stub(window, 'confirm').returns(false).as('confirm')
+cy.mount(<TodoItem title="Buy milk" />)}-
+
+cy.contains('button', 'Delete').click()
+cy.get('@confirm').should('have.been.calledOnce')
+cy.contains('Buy milk').should('be.visible')
+```
+
+:::
+
+In end-to-end tests, returning `false` from a `window:confirm` event handler
+also chooses "Cancel". See
+[Control whether you accept or reject confirmations](/api/cypress-api/catalog-of-events#Control-whether-you-accept-or-reject-confirmations).
+
+#### Stub window.open() to keep the test in one tab
+
+Stub `window.open()` so a link or button that opens a new tab stays in the
+test, then assert on the URL it was called with.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('http://localhost:3000', {
+  onBeforeLoad(win) {
+    cy.stub(win, 'open').as('open')
+  },
+})::cy.stub(window, 'open').as('open')
+cy.mount(<HelpButton />)}-
+
+cy.contains('button', 'Open docs').click()
+cy.get('@open').should('have.been.calledWith', 'https://docs.cypress.io')
 ```
 
 :::
@@ -252,6 +371,21 @@ beforeEach(() => {
 the Bluebird promise Cypress bundles, rather than a native `Promise`. Code that
 awaits the result or calls `.then()` works the same, but a check such as
 `result instanceof Promise` returns `false`.
+
+### Assert on stubs the same way as spies
+
+A stub records its calls the same way a spy does, so every assertion pattern for
+spies applies: retrying through an alias, Sinon matchers for object arguments,
+and reading a call's arguments with `.its()`. See
+[Spy assertions and arguments](/api/commands/spy#Spy-assertions-and-arguments).
+
+### Stub network requests and time with cy.intercept() and cy.clock()
+
+To control the requests your app sends, use
+[`cy.intercept()`](/api/commands/intercept) rather than a stub on `fetch`.
+`cy.intercept()` handles requests from both `fetch` and `XMLHttpRequest`. To
+control `Date` and timers such as `setTimeout()`, use
+[`cy.clock()`](/api/commands/clock).
 
 ### Difference between cy.spy() and cy.stub()
 
