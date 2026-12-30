@@ -105,6 +105,81 @@ it('autocompletes search input when pressing Tab', () => {
 })
 ```
 
+### Close a dialog with Escape and return focus
+
+This test assumes your dialog closes on Escape and moves focus back to the button that opened it, which is the behavior an accessible modal dialog follows:
+
+```js
+it('closes the dialog and returns focus when pressing Escape', () => {
+  cy.get('[data-cy="open-dialog"]').click()
+  cy.get('[role="dialog"]').should('be.visible')
+  cy.press(Cypress.Keyboard.Keys.ESC)
+  cy.get('[role="dialog"]').should('not.exist')
+  cy.get('[data-cy="open-dialog"]').should('have.focus')
+})
+```
+
+### Check that a dialog traps focus when pressing Tab
+
+A modal dialog keeps focus inside itself. Focus the last focusable element in the dialog, press Tab, and assert that focus wraps to the first one:
+
+```js
+it('keeps focus inside the dialog when pressing Tab', () => {
+  cy.get('[data-cy="open-dialog"]').click()
+  cy.get('[data-cy="dialog-close"]').focus()
+  cy.press(Cypress.Keyboard.Keys.TAB)
+  cy.get('[data-cy="dialog-name"]').should('have.focus')
+})
+```
+
+### Move through a listbox with the arrow keys
+
+Menus, listboxes, and tab lists move their active item with the arrow keys. This listbox tracks its active option with `aria-activedescendant`:
+
+```js
+it('moves the active option with the arrow keys', () => {
+  cy.get('[role="listbox"]').focus()
+  cy.press(Cypress.Keyboard.Keys.DOWN)
+  cy.get('[role="listbox"]').should(
+    'have.attr',
+    'aria-activedescendant',
+    'option-2'
+  )
+  cy.press(Cypress.Keyboard.Keys.UP)
+  cy.get('[role="listbox"]').should(
+    'have.attr',
+    'aria-activedescendant',
+    'option-1'
+  )
+})
+```
+
+### Jump to the ends of a range input with Home and End
+
+A native `<input type="range">` moves to its maximum on End and its minimum on Home:
+
+```js
+it('moves the slider to its maximum and minimum with End and Home', () => {
+  cy.get('input[type="range"]').focus()
+  cy.press(Cypress.Keyboard.Keys.END)
+  cy.get('input[type="range"]').should('have.value', '100')
+  cy.press(Cypress.Keyboard.Keys.HOME)
+  cy.get('input[type="range"]').should('have.value', '0')
+})
+```
+
+### Activate a focused button with Space
+
+Pressing Space on a focused button fires the button's native `click` event, the same as a keyboard user pressing it. Pass either `Cypress.Keyboard.Keys.SPACE` or a literal `' '`:
+
+```js
+it('toggles the button when pressing Space', () => {
+  cy.get('[data-cy="like"]').focus()
+  cy.press(Cypress.Keyboard.Keys.SPACE)
+  cy.get('[data-cy="like"]').should('have.attr', 'aria-pressed', 'true')
+})
+```
+
 ### Type a single character
 
 Single character keys are supported, like `a`, `b`, `c`, etc. There is no need to reference `Cypress.Keyboard.Keys` record for these keys; type them normally as a string:
@@ -141,6 +216,14 @@ cy.press('́') // \u0301 (combining acute accent)
 ```
 
 ## Notes
+
+### Focus an element before calling cy.press()
+
+`cy.press()` is a parent command and takes no subject. The key events go to whichever element has focus in your application, so focus the target first with [`.focus()`](/api/commands/focus) or [`.click()`](/api/commands/click).
+
+### Modifier keys with cy.press()
+
+`cy.press()` dispatches one key at a time with no modifier keys held, so combinations such as Shift+Tab or Ctrl+C aren't available. For a modifier combination, use [`cy.type()`](/api/commands/type) with a modifier sequence such as `{ctrl}c`, which simulates the events rather than dispatching native ones.
 
 ### When to use cy.type()
 
