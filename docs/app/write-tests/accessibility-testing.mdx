@@ -40,7 +40,7 @@ The sections below discuss each of these.
 Automated scans are effective because many accessibility issues come from incorrect HTML structure or from missing data that assistive technologies need, such as screen readers, voice control systems, and Braille displays. Browsers transform the current HTML on the page into a standardized format that other technologies can hook into. Automated scans in your tests alert you if specific items needed for this process are missing.
 :::
 
-:::warning
+:::caution
 While automated scans do a good job at detecting violations of a known list of rules, no automated scan can prove that the interface is **fully** accessible and works well for users with disabilities. It is always necessary to understand the limitations and expected coverage provided by the library you choose, and then make a plan to cover the gaps with manual testing and/or traditional Cypress assertions about additional expected behavior, based on your knowledge of what your users need.
 :::
 

@@ -140,8 +140,8 @@ A custom control, such as a `<div role="combobox">`, gets its label from
 Give the `<label>` an `id`, and point the control's `aria-labelledby` at it.
 
 The `<li role="option">` elements get their role from a `role` attribute, so
-[`cy.getByRole()`](/api/commands/getbyrole#Native-elements-by-default) needs
-`native: false` to find them.
+[`cy.getByRole()`](/api/commands/getbyrole#Match-only-native-HTML-elements-by-default)
+needs `native: false` to find them.
 
 ```html title="index.html"
 <label id="country-label">Country</label>
