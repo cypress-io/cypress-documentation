@@ -12,7 +12,7 @@ componentSpecific: false
 
 Trigger native key events in your application to simulate keyboard interactions.
 
-`cy.press()` dispatches a `keydown` and `keyup` event directly to the browser window.
+`cy.press()` dispatches native `keydown` and `keyup` events through the browser's automation protocol: the Chrome DevTools Protocol in Chromium-based browsers and WebDriver BiDi in Firefox. When the application under test's window doesn't have focus, `cy.press()` focuses it first, so the events reach the element that has focus in your application.
 
 Unlike `cy.type()`, which is best for typing multiple character keys, `cy.press()` dispatches real keyboard events rather than simulated ones. This command is especially useful when testing focus management and keyboard navigation patterns which are critical for [accessibility testing](/app/guides/accessibility-testing) and great keyboard UX.
 
@@ -28,9 +28,9 @@ cy.press(key, options)
 ```typescript
 interface PressCommand {
   (
-    key: KeyPressSupportedKeys,
-    options?: Partial<Cypress.Loggable> & Partial<Cypress.Timeoutable>
-  ): void
+    key: SupportedKey,
+    options?: Partial<Cypress.Loggable & Cypress.Timeoutable>
+  ): Chainable<null>
 }
 ```
 
@@ -55,9 +55,9 @@ cy.press(Cypress.Keyboard.Keys.TAB)
 
 ### Arguments
 
-<Icon name="angle-right" /> **key _(String)_**
+<Icon name="angle-right" /> **key _(String, Number)_**
 
-The key to press. Values for non single character keys are available on [`Cypress.Keyboard.Keys`](/api/cypress-api/keyboard-api), and may change from time to time. It's recommended that you reference these values from `Cypress.Keyboard.Keys` rather than passing in a string when available.
+The key to press: a single character, a single-digit number from `0` to `9`, or a named key. Values for non single character keys are available on [`Cypress.Keyboard.Keys`](/api/cypress-api/keyboard-api), and may change from time to time. It's recommended that you reference these values from `Cypress.Keyboard.Keys` rather than passing in a string when available.
 
 #### Supported Keys
 
@@ -114,9 +114,19 @@ cy.get('input').focus()
 cy.press('a')
 ```
 
-### Type a multi-codepoint UTF-8 character
+### Press a number key with cy.press()
 
-Multi-codepoint UTF-8 characters are also supported, and you don't need to enter them as individual codepoints. For example, `é` can be either one single codepoint or two separate codepoints when the accent is pressed as a subsequent modifier key. You do not need to press each codepoint separately; type the entire character as a string.
+Single-digit numbers from `0` to `9` work as either a number or a string:
+
+```javascript
+cy.get('input').focus()
+cy.press(1)
+cy.press('1')
+```
+
+### Press a multi-codepoint Unicode character
+
+A character made of more than one codepoint is supported when it composes into a single character under Unicode NFC normalization. For example, `é` can be one codepoint or two separate codepoints, an `e` followed by a combining acute accent. Pass the entire character as one string, and `cy.press()` dispatches each of its codepoints in order.
 
 ```javascript
 // works
@@ -157,6 +167,10 @@ Strings with multiple characters are not supported. If you need to input longer 
 cy.get('input').type('Hello, World') // Type 'Hello, World' into the 'input'
 ```
 
+### Unsupported browsers for cy.press()
+
+`cy.press()` is not supported in WebKit. Calling it in WebKit fails the test with the error `cy.press() is not supported in webkit browsers.`
+
 ### Transient activation
 
 By dispatching native keyboard events to the browser, this command causes the browser to enter [Transient activation](https://developer.mozilla.org/en-US/docs/Glossary/Transient_activation) state.
@@ -165,11 +179,12 @@ If your application prevents the default behavior of the `beforeunload` event, t
 
 ## History
 
-| Version                             | Changes                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| [15.3.0](/app/references/changelog) | Added support for `{esc}` key.                                                      |
-| [15.1.0](/app/references/changelog) | Expanded support to include named keys and single+multi-codepoint UTF-8 characters. |
-| [14.3.0](/app/references/changelog) | Added the `.press()` command                                                        |
+| Version                                    | Changes                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [15.3.0](/app/references/changelog#15-3-0) | Added support for the `Escape` key                                                       |
+| [15.1.0](/app/references/changelog#15-1-0) | Expanded support to include named keys and single and multi-codepoint Unicode characters |
+| [14.4.0](/app/references/changelog#14-4-0) | Changed the return type from `void` to `Chainable<null>`                                 |
+| [14.3.0](/app/references/changelog#14-3-0) | Added the `cy.press()` command                                                           |
 
 ## See also
 
