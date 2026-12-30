@@ -33,7 +33,7 @@ likely to be accessible to users. These defaults follow the
 [first rule of ARIA](https://www.w3.org/TR/using-aria/#rule1), which advises
 using native browser elements over a custom re-implementation. To change the
 defaults for your project, [overwrite the query](#Change-the-native-default-for-your-project)
-or add a custom query of your own.
+or [add a custom command of your own](#Write-a-shortcut-command-for-a-role-you-use-often).
 
 ## Syntax
 
@@ -264,6 +264,106 @@ cy.getByRole('button', {
 }).should('have.text', 'Pay $120.00')
 ```
 
+#### Find controls with no accessible name
+
+A button or link with no accessible name gives a screen reader nothing to
+announce, which often happens to icon-only controls. Pass an empty string as
+the `name` to assert that no such control is on the page.
+
+```html title="index.html"
+<button aria-label="Close">×</button>
+<button aria-label="Search">
+  <svg aria-hidden="true" width="16" height="16"></svg>
+</button>
+<a href="/help" title="Help">
+  <svg aria-hidden="true" width="16" height="16"></svg>
+</a>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('button', { name: '' }).should('not.exist')
+cy.getByRole('link', { name: '' }).should('not.exist')
+```
+
+If the `aria-label` is removed from the "Search" button, the first assertion
+fails, since that button's accessible name is empty. Elements hidden from the
+accessibility tree aren't checked, since a screen reader doesn't reach them.
+For a broader check of a page, see
+[accessibility testing](/app/guides/accessibility-testing).
+
+### Forms and tables
+
+#### Fill out a form by role and accessible name
+
+Each form control has a role, and its `<label>` gives it an accessible name. A
+text `<input>` is a `textbox`, and a `<select>` is a `combobox`, or a `listbox`
+when it has the `multiple` attribute or a `size` greater than 1.
+
+```html title="index.html"
+<form>
+  <label>Full name <input name="fullName" /></label>
+  <label>
+    Country
+    <select name="country">
+      <option>Canada</option>
+      <option>Mexico</option>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Plan</legend>
+    <label><input type="radio" name="plan" value="free" /> Free</label>
+    <label><input type="radio" name="plan" value="pro" /> Pro</label>
+  </fieldset>
+  <label><input type="checkbox" name="terms" /> I accept the terms</label>
+  <button>Create account</button>
+</form>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('textbox', { name: 'Full name' }).type('Jane Lane')
+cy.getByRole('combobox', { name: 'Country' }).select('Mexico')
+cy.getByRole('radio', { name: 'Pro' }).check()
+cy.getByRole('checkbox', { name: 'I accept the terms' }).check()
+cy.getByRole('button', { name: 'Create account' }).click()
+```
+
+#### Act on one row of a table
+
+A table row takes its accessible name from the text of its cells, so a regular
+expression on the start of the name finds the row for one record. Chain
+[`.within()`](/api/commands/within) to act on a control in that row only.
+
+```html title="index.html"
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Access</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Jane Lane</td>
+      <td>Admin</td>
+      <td><button>Remove</button></td>
+    </tr>
+    <tr>
+      <td>Daria Morgendorffer</td>
+      <td>Viewer</td>
+      <td><button>Remove</button></td>
+    </tr>
+  </tbody>
+</table>
+```
+
+```javascript title="spec.cy.js"
+// The row's name is "Daria Morgendorffer Viewer Remove"
+cy.getByRole('row', { name: /^Daria Morgendorffer/ }).within(() => {
+  cy.getByRole('button', { name: 'Remove' }).click()
+})
+```
+
 ### Hidden elements
 
 #### Include elements hidden from the accessibility tree
@@ -349,6 +449,52 @@ authoring practices, because HTML has a different element for the role:
 When `cy.getByRole()` skips an element only because it has the role through a `role`
 attribute, the error says so and suggests passing `{ native: false }`.
 
+#### Choose an option from an autocomplete
+
+An autocomplete built with the
+[ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+gives its `combobox`, `listbox`, and `option` roles through `role` attributes.
+HTML has native elements for all three, so each query passes `native: false`.
+While the list is hidden, its options are hidden from the accessibility tree
+too, so the query for an option waits for the list to open.
+
+```html title="index.html"
+<label for="city">City</label>
+<input id="city" role="combobox" aria-controls="cities" aria-expanded="false" />
+<ul id="cities" role="listbox" hidden>
+  <li role="option">Lisbon</li>
+  <li role="option">London</li>
+</ul>
+<script>
+  const input = document.querySelector('#city')
+  const list = document.querySelector('#cities')
+
+  input.addEventListener('input', () => {
+    list.hidden = false
+    input.setAttribute('aria-expanded', 'true')
+  })
+
+  list.addEventListener('click', (event) => {
+    input.value = event.target.textContent
+    list.hidden = true
+    input.setAttribute('aria-expanded', 'false')
+  })
+</script>
+```
+
+```javascript title="spec.cy.js"
+cy.getByRole('combobox', { name: 'City', native: false }).type('Lo')
+cy.getByRole('option', { name: 'London', native: false }).click()
+cy.getByRole('combobox', { name: 'City', native: false }).should(
+  'have.value',
+  'London'
+)
+```
+
+If your component library builds most of its controls this way,
+[change the `native` default](#Change-the-native-default-for-your-project)
+instead of passing `native: false` to each query.
+
 #### Change the `native` default for your project
 
 If your project relies on a component library that re-implements browser roles
@@ -365,6 +511,23 @@ Cypress.Commands.overwriteQuery(
     return originalFn.call(this, role, { native: false, ...options })
   }
 )
+```
+
+#### Write a shortcut command for a role you use often
+
+To shorten a query you write often, add a
+[custom command](/api/cypress-api/custom-commands) that returns
+`cy.getByRole()`. Assertions chained off the command still retry the query.
+
+```javascript title="cypress/support/commands.js"
+Cypress.Commands.add('getButton', (name, options = {}) => {
+  return cy.getByRole('button', { name, ...options })
+})
+```
+
+```javascript title="spec.cy.js"
+cy.getButton('Save').click()
+cy.getButton('Cancel', { native: false }).should('be.visible')
 ```
 
 ### Scope
@@ -409,6 +572,19 @@ only the `.within()` subject.
 ```javascript title="spec.cy.js"
 cy.getByRole('dialog', { name: 'Delete user' }).within(() => {
   cy.getByRole('button', { name: 'Delete' }).click()
+})
+```
+
+#### Find elements on another origin with `cy.origin()`
+
+`cy.getByRole()` works inside a [`cy.origin()`](/api/commands/origin)
+callback, such as on a sign-in page hosted on a different origin.
+
+```javascript title="spec.cy.js"
+cy.origin('https://auth.cypress.io', () => {
+  cy.getByRole('textbox', { name: 'Email' }).type('jane@cypress.io')
+  cy.getByRole('button', { name: 'Continue' }).click()
+  cy.getByRole('heading', { name: 'Check your email' }).should('exist')
 })
 ```
 
@@ -463,6 +639,37 @@ cy.getByRole('alert').should('have.text', 'Changes saved')
 ```javascript
 cy.getByRole('dialog').should('not.exist')
 ```
+
+#### Wait for a request, then check the result
+
+When the result depends on a request, wait for the request with
+[`cy.intercept()`](/api/commands/intercept) and
+[`cy.wait()`](/api/commands/wait), then query the element it renders.
+
+```javascript title="spec.cy.js"
+cy.intercept('POST', '/api/settings').as('saveSettings')
+cy.getByRole('button', { name: 'Save' }).click()
+cy.wait('@saveSettings').its('response.statusCode').should('eq', 200)
+cy.getByRole('alert').should('have.text', 'Changes saved')
+```
+
+### Component tests
+
+#### Find elements in a mounted component
+
+`cy.getByRole()` works the same in component tests as in end-to-end tests,
+since it searches the page that holds the mounted component.
+
+:::visit-mount-example
+
+```jsx
+-{cy.visit('http://localhost:8080/settings')::cy.mount(<SettingsForm />)}-
+cy.getByRole('textbox', { name: 'Display name' }).type('Jane')
+cy.getByRole('button', { name: 'Save' }).click()
+cy.getByRole('alert').should('have.text', 'Changes saved')
+```
+
+:::
 
 ### Options
 
@@ -584,7 +791,9 @@ Keep these differences in mind as you migrate:
   use the native element, or whether the test should pass `native: false`. To
   keep your current behavior while you migrate,
   [overwrite the query](#Change-the-native-default-for-your-project) to default
-  to `native: false`, or wrap it in a custom query of your own.
+  to `native: false`, or
+  [add a shortcut command](#Write-a-shortcut-command-for-a-role-you-use-often)
+  that passes it.
 - **Every match, not one.** `cy.getByRole()` yields every match, like
   `findAllByRole()`, instead of failing when more than one element matches.
   Narrow the `name`, or chain [`.first()`](/api/commands/first), to act on one.
