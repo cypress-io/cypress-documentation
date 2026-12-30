@@ -37,32 +37,46 @@ cy.tick(500)
 <Icon name="angle-right" /> **milliseconds _(Number)_**
 
 The number of `milliseconds` to move the clock. Cypress calls any timers within
-the affected range of time.
+the affected range of time. `milliseconds` must be a number; any other type
+fails the test.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
 Pass in an options object to change the default behavior of `cy.tick()`.
 
-| Option | Default | Description                                                                         |
-| ------ | ------- | ----------------------------------------------------------------------------------- |
-| `log`  | `true`  | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
+| Option | Default                                         | Description                                                                         |
+| ------ | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `log`  | the `log` value passed to `cy.clock()` (`true`) | Displays the command in the [Command Log](/app/core-concepts/open-mode#Command-Log) |
+
+`cy.tick()` inherits its `log` default from [`cy.clock()`](/api/commands/clock),
+so `cy.clock({ log: false })` also hides every `cy.tick()` that follows it
+unless that `cy.tick()` passes `{ log: true }`.
 
 <HeaderYields />
 
-`cy.tick()` yields a `clock` object with the following methods:
+`cy.tick()` yields the same `clock` object that
+[`cy.clock()`](/api/commands/clock) yields, with the following methods:
 
 - **`clock.tick(milliseconds)`**
 
-  Move the clock a number of milliseconds. Cypress calls any timers within the
-  affected range of time.
+  Move the clock a number of milliseconds and return the clock's new time in
+  milliseconds. Cypress calls any timers within the affected range of time.
 
 - **`clock.restore()`**
 
   Restore all overridden native functions. Cypress automatically calls
   `clock.restore()` between tests, so you generally don't need to call it.
 
+- **`clock.setSystemTime(now)`**
+
+  Change the system time to the new `now`, a timestamp or `Date` object, which
+  defaults to 0. `clock.setSystemTime()` doesn't call any timers or change the
+  time left before they trigger.
+
 You can also access the `clock` object via `this.clock` in a
-[`.then()`](/api/commands/then) callback.
+[`.then()`](/api/commands/then) callback, as long as the test is written with a
+`function () {}` callback rather than an arrow function, so `this` refers to the
+test context.
 
 ## Examples
 
@@ -70,11 +84,15 @@ You can also access the `clock` object via `this.clock` in a
 
 #### Create a clock and move time to trigger a `setTimeout`
 
+```html title="index.html"
+<h1 id="header"></h1>
+<script src="app.js"></script>
+```
+
 ```javascript title="app.js"
-// app code loaded by index.html
 window.addIntro = () => {
   setTimeout(() => {
-    document.getElementById('#header').textContent = 'Hello, World'
+    document.getElementById('header').textContent = 'Hello, World'
   }, 500)
 }
 ```
@@ -97,9 +115,9 @@ cy.get('#header').should('have.text', 'Hello, World')
 
 ### Restore clock
 
-You can restore the clock and allow your application to resume normally without
-manipulating native global functions related to time. Cypress automatically
-restores the clock between tests.
+`clock.restore()` puts the native time functions back, so your application runs
+in real time again for the rest of the test. Cypress automatically restores the
+clock between tests.
 
 ```javascript
 cy.clock()
@@ -115,8 +133,8 @@ cy.clock().then((clock) => {
 // more test code here
 ```
 
-You could also restore by using [.invoke()](/api/commands/invoke) to invoke the
-`restore` function.
+You can also restore the clock by calling `restore` with
+[`.invoke()`](/api/commands/invoke).
 
 ```js
 cy.clock().invoke('restore')
@@ -128,6 +146,7 @@ cy.clock().invoke('restore')
 
 - `cy.tick()` must be chained off `cy`.
 - `cy.tick()` requires that `cy.clock()` be called before it.
+- `cy.tick()` requires `milliseconds` to be a number.
 
 <HeaderAssertions />
 
@@ -152,14 +171,17 @@ The command above displays in the Command Log as:
 
 <DocsImage
   src="/img/api/tick/tick-machine-clock-1-second-in-time.png"
-  alt="Console Log tick"
+  alt="Command Log listing a clock command followed by a tick command of 1000ms"
 />
 
-Click `tick` in the Command Log to print these details to the console:
+The `tick` log holds a before and an after snapshot, so you can compare the page
+before and after time moved. Click `tick` in the Command Log to print the
+clock's new time (`Now`), the functions it overrides (`Methods replaced`), and
+how far it moved (`Ticked`) to the console:
 
 <DocsImage
   src="/img/api/tick/console-shows-same-clock-object-as-clock-command.png"
-  alt="Console Log tick"
+  alt="Console output for tick showing the clock's new time, the replaced methods, and the milliseconds ticked"
 />
 
 ## History
