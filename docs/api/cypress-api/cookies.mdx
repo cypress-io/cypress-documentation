@@ -28,9 +28,9 @@ Whether cookie debugging should be enabled.
 
 Pass in an options object to control the behavior of `Cookies.debug()`.
 
-| option  | description                                         | default |
-| ------- | --------------------------------------------------- | ------- |
-| verbose | Whether or not to display the entire cookie object. | true    |
+| option  | description                              | default |
+| ------- | ---------------------------------------- | ------- |
+| verbose | Whether to log the entire cookie object. | true    |
 
 ## Examples
 
@@ -38,10 +38,13 @@ Pass in an options object to control the behavior of `Cookies.debug()`.
 
 #### Log when cookie values are created, modified, or deleted
 
-By turning on debugging, Cypress automatically generates logs to the console
-when it _sets_ or _clears_ cookie values. This logging is useful to help you understand
-how Cypress clears cookies before each test, and is useful to visualize how to
-handle preserving cookies in between tests.
+With debugging on, Cypress logs to the browser console whenever a cookie is set
+or removed. A set cookie logs as `Cookie Set: '<name>'` with `console.info()`,
+and a removed cookie logs as `Cookie Removed: '<name>'` with `console.warn()`.
+Cookies that Cypress creates for its own internal use are left out of the log.
+
+The log shows how Cypress clears cookies between tests, and helps you check
+which cookies [`cy.session()`](/api/commands/session) restores.
 
 ```javascript
 Cypress.Cookies.debug(true) // now Cypress will log when it alters cookies
@@ -57,14 +60,15 @@ cy.setCookie('foo', 'bar')
 
 #### Turn off verbose debugging output
 
-By default Cypress logs the cookie object with all of its properties.
-However you may not need that level of detail and you can turn this off.
+By default Cypress logs the cookie object, with all of its properties, after each
+message. Pass `verbose: false` to log the message alone.
 
 ```javascript
 Cypress.Cookies.debug(true, { verbose: false })
 ```
 
-Now when Cypress logs cookies the logs only include the `name` and `value`.
+Each log is now only the message, such as `Cookie Set: 'foo'`, without the
+cookie object.
 
 <DocsImage
   src="/img/api/cookies/debugger-console-log-of-cookies.png"
@@ -81,7 +85,7 @@ Cypress.Cookies.debug(false) // now debugging is turned off
 
 | Version                                    | Changes                                                                                        |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| [11.0.0](/app/references/changelog#11-0-0) | Removed `preserveOnce` and `defaults`                                                          |
+| [12.0.0](/app/references/changelog#12-0-0) | Removed `preserveOnce` and `defaults`                                                          |
 | [9.7.0](/app/references/changelog#9-7-0)   | Deprecated `preserveOnce` and `defaults`                                                       |
 | [5.0.0](/app/references/changelog#5-0-0)   | Renamed `whitelist` option to `preserve`                                                       |
 | [0.16.1](/app/references/changelog#0-16-1) | `{verbose: false}` option added                                                                |
