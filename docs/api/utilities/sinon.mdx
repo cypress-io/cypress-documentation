@@ -99,17 +99,21 @@ value outside an assertion.
 
 ## Matchers
 
-Every matcher in the bundled Sinon.JS 8.1.1, each on `Cypress.sinon.match`:
+Every matcher in the bundled Sinon.JS 8.1.1, each on `Cypress.sinon.match`.
+Apart from `match.array.deepEquals()`, the array, `Map`, and `Set` matchers
+compare items with `===`, so an object item matches only that same object. To
+find an item by its contents, use `match.some()` with an object matcher, as in
+[Assert on every item in an array argument](#Assert-on-every-item-in-an-array-argument).
 
 | Matcher                                    | Matches a value that is…                                                                              |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | [`match()`](#match)                        | described by `expectation`, or passes `test` (see [Arguments](#Arguments))                            |
 | `match.any`                                | anything, including `undefined`                                                                       |
 | `match.array`                              | an array                                                                                              |
-| `match.array.contains(array)`              | an array that includes every item of `array`, in any order                                            |
-| `match.array.deepEquals(array)`            | an array with the same items as `array`, in the same order                                            |
-| `match.array.endsWith(array)`              | an array whose last items are the items of `array`                                                    |
-| `match.array.startsWith(array)`            | an array whose first items are the items of `array`                                                   |
+| `match.array.contains(array)`              | an array that includes every item of `array` (`===`), in any order                                    |
+| `match.array.deepEquals(array)`            | an array whose items deeply equal those of `array`, in the same order                                 |
+| `match.array.endsWith(array)`              | an array whose last items are the items of `array` (`===`)                                            |
+| `match.array.startsWith(array)`            | an array whose first items are the items of `array` (`===`)                                           |
 | `match.bool`                               | a boolean                                                                                             |
 | `match.date`                               | a `Date`                                                                                              |
 | `match.defined`                            | anything other than `null` or `undefined`                                                             |
@@ -122,15 +126,15 @@ Every matcher in the bundled Sinon.JS 8.1.1, each on `Cypress.sinon.match`:
 | `match.in(array)`                          | strictly equal (`===`) to one of the items of `array`                                                 |
 | `match.instanceOf(type)`                   | an instance of the constructor `type`                                                                 |
 | `match.map`                                | a `Map`                                                                                               |
-| `match.map.contains(map)`                  | a `Map` with every entry of `map`                                                                     |
-| `match.map.deepEquals(map)`                | a `Map` with the same entries as `map`                                                                |
+| `match.map.contains(map)`                  | a `Map` with every entry of `map` (`===`)                                                             |
+| `match.map.deepEquals(map)`                | a `Map` with the same entries as `map` (`===`)                                                        |
 | `match.number`                             | a number                                                                                              |
 | `match.object`                             | an object                                                                                             |
 | `match.regexp`                             | a regular expression                                                                                  |
 | `match.same(ref)`                          | strictly equal (`===`) to `ref`                                                                       |
 | `match.set`                                | a `Set`                                                                                               |
-| `match.set.contains(set)`                  | a `Set` with every item of `set`                                                                      |
-| `match.set.deepEquals(set)`                | a `Set` with the same items as `set`                                                                  |
+| `match.set.contains(set)`                  | a `Set` with every item of `set` (`===`)                                                              |
+| `match.set.deepEquals(set)`                | a `Set` with the same items as `set` (`===`)                                                          |
 | `match.some(matcher)`                      | an array, `Map`, `Set`, or object with at least one item or value that matches `matcher`              |
 | `match.string`                             | a string                                                                                              |
 | `match.symbol`                             | a symbol                                                                                              |
@@ -150,15 +154,19 @@ Builds a matcher from a value or a function, for the arguments the named
 matchers don't describe on their own.
 
 - An object `expectation` checks only the properties it lists, so the argument
-  can have more. The property values in `expectation` can be matchers, which is how you check the
-  type of a value you can't predict, such as an order total.
+  can have more. The property values in `expectation` can be matchers, which
+  is how you check the type of a value you can't predict, such as an order
+  total.
 - A string `expectation` checks for a substring, not the whole string. Pass
   `Cypress.sinon.match.same('text')` to require the exact string.
 
 Used in:
+[Assert on a URL the app opens with window.open()](#Assert-on-a-URL-the-app-opens-with-windowopen),
 [Assert on part of an object argument with a matcher](#Assert-on-part-of-an-object-argument-with-a-matcher),
+[Assert on every item in an array argument](#Assert-on-every-item-in-an-array-argument),
+[Check an argument with a custom matcher function](#Check-an-argument-with-a-custom-matcher-function),
 [Return a stubbed value only for matching arguments](#Return-a-stubbed-value-only-for-matching-arguments),
-[Check an argument with a custom matcher function](#Check-an-argument-with-a-custom-matcher-function)
+[Assert on a component's callback prop in a component test](#Assert-on-a-components-callback-prop-in-a-component-test)
 
 ### and() and or()
 
@@ -212,6 +220,34 @@ cy.get('@setColor').should(
 )
 ```
 
+### Assert on a URL the app opens with window.open()
+
+The application opens a report in a new tab:
+
+```js title="app.js"
+document.querySelector('#export').addEventListener('click', () => {
+  window.open('/reports/2026-q4.pdf', '_blank')
+})
+```
+
+The test stubs `window.open`, so no tab opens, and checks the URL with a string
+matcher. A string matcher matches any string that contains it, so the assertion
+passes whichever report the application opens:
+
+```javascript title="spec.cy.js"
+cy.window().then((win) => {
+  cy.stub(win, 'open').as('open')
+})
+
+cy.get('#export').click()
+
+cy.get('@open').should(
+  'have.been.calledWith',
+  Cypress.sinon.match('/reports/'),
+  '_blank'
+)
+```
+
 ### Assert on part of an object argument with a matcher
 
 The application reports each checkout to an analytics library, with a
@@ -253,28 +289,115 @@ cy.get('@track').should(
 )
 ```
 
-### Return a stubbed value only for matching arguments
+### Shorten object matchers with calledWithMatch
 
-A matcher passed to `.withArgs()` decides which calls get the stubbed behavior.
-The application asks for the visitor's name and greets them:
+The Sinon-Chai assertion `have.been.calledWithMatch` wraps each expected
+argument in `Cypress.sinon.match()` for you. Against the checkout application
+in the previous example, these two assertions check the same thing:
 
-```js title="app.js"
-document.querySelector('#greet').addEventListener('click', () => {
-  const name = window.prompt('What is your name?')
+```javascript title="spec.cy.js"
+cy.get('@track').should(
+  'have.been.calledWith',
+  Cypress.sinon.match('checkout'),
+  Cypress.sinon.match({ cartId: 'cart-81' })
+)
 
-  document.querySelector('#greeting').textContent = `Hello, ${name}!`
+cy.get('@track').should('have.been.calledWithMatch', 'checkout', {
+  cartId: 'cart-81',
 })
 ```
 
-The test answers any prompt that mentions a name, whatever its exact wording:
+Because `calledWithMatch` turns `'checkout'` into a string matcher, it also
+passes for an event named `'checkout-started'`. Pass
+`Cypress.sinon.match.same('checkout')` as the first argument to require the
+exact name.
+
+When a matcher grows hard to read, read the argument with
+[`.its()`](/api/commands/its) and assert on it with ordinary assertions instead:
 
 ```javascript title="spec.cy.js"
-cy.window().then((win) => {
-  cy.stub(win, 'prompt').withArgs(Cypress.sinon.match(/name/i)).returns('Jane')
-})
+cy.get('@track')
+  .its('lastCall.args.1')
+  .should('include', { cartId: 'cart-81' })
+  .its('total')
+  .should('be.greaterThan', 40)
+```
 
-cy.get('#greet').click()
-cy.get('#greeting').should('have.text', 'Hello, Jane!')
+### Assert on every item in an array argument
+
+The application sends its queued events to the server in one batch:
+
+```js title="app.js"
+document.querySelector('#flush').addEventListener('click', () => {
+  window.api.sendBatch([
+    { id: 1, type: 'view' },
+    { id: 2, type: 'click' },
+  ])
+})
+```
+
+The test checks that every event in the batch has a numeric `id`, and that at
+least one event in the batch is a click. `match.some()` with an object matcher
+finds an item by its contents:
+
+```javascript title="spec.cy.js"
+const { match } = Cypress.sinon
+
+cy.window()
+  .its('api')
+  .then((api) => {
+    cy.stub(api, 'sendBatch').as('sendBatch')
+  })
+
+cy.get('#flush').click()
+
+cy.get('@sendBatch').should(
+  'have.been.calledWith',
+  match.every(match.has('id', match.number))
+)
+cy.get('@sendBatch').should(
+  'have.been.calledWith',
+  match.some(match({ type: 'click' }))
+)
+```
+
+### Assert that analytics calls never include an email
+
+The application sends the visitor's email to its own API on sign-up, and only
+the chosen plan to its analytics library:
+
+```js title="app.js"
+document.querySelector('#signup').addEventListener('submit', (e) => {
+  e.preventDefault()
+
+  window.analytics.track('signup', { plan: e.target.plan.value })
+})
+```
+
+The test checks that the application tracked the sign-up, then that no call to
+`track` had an `email` property in its second argument, whatever the event
+name. The first assertion matters: `not.have.been.calledWith` also passes when
+the stub was never called.
+
+```javascript title="spec.cy.js"
+const { match } = Cypress.sinon
+
+cy.window()
+  .its('analytics')
+  .then((analytics) => {
+    cy.stub(analytics, 'track').as('track')
+  })
+
+cy.get('#email').type('jane@cypress.io')
+cy.get('#plan').select('pro')
+cy.get('#signup').submit()
+
+cy.get('@track').should('have.been.calledWith', 'signup')
+cy.get('@track').should(
+  'not.have.been.calledWith',
+  match.any,
+  match.has('email')
+)
 ```
 
 ### Check an argument with a custom matcher function
@@ -305,6 +428,156 @@ cy.get('@saveUser').should(
 
 If the assertion fails, the message `a valid email address` appears in the
 error in place of the function.
+
+### Count only the calls that match with a withArgs alias
+
+The application tracks a `view` event when the page loads and an `add_to_cart`
+event for each product added:
+
+```js title="app.js"
+window.analytics.track('view', { page: 'products' })
+
+document.querySelectorAll('.add-to-cart').forEach((button) => {
+  button.addEventListener('click', () => {
+    window.analytics.track('add_to_cart', { sku: button.dataset.sku })
+  })
+})
+```
+
+`.withArgs()` with a matcher creates a child stub that counts only the calls
+the matcher matches. Give the child its own alias and assert on its call count:
+
+```javascript title="spec.cy.js"
+const { match } = Cypress.sinon
+
+cy.window()
+  .its('analytics')
+  .then((analytics) => {
+    cy.stub(analytics, 'track')
+      .as('track')
+      .withArgs('add_to_cart', match.has('sku'))
+      .as('addToCart')
+  })
+
+cy.get('.add-to-cart').eq(0).click()
+cy.get('.add-to-cart').eq(1).click()
+
+cy.get('@addToCart').should('have.callCount', 2)
+```
+
+### Return a stubbed value only for matching arguments
+
+A matcher passed to `.withArgs()` decides which calls get the stubbed behavior.
+The application asks for the visitor's name and greets them:
+
+```js title="app.js"
+document.querySelector('#greet').addEventListener('click', () => {
+  const name = window.prompt('What is your name?')
+
+  document.querySelector('#greeting').textContent = `Hello, ${name}!`
+})
+```
+
+The test answers any prompt that mentions a name, whatever its exact wording:
+
+```javascript title="spec.cy.js"
+cy.window().then((win) => {
+  cy.stub(win, 'prompt').withArgs(Cypress.sinon.match(/name/i)).returns('Jane')
+})
+
+cy.get('#greet').click()
+cy.get('#greeting').should('have.text', 'Hello, Jane!')
+```
+
+### Resolve or reject a stub based on its argument
+
+The application loads a user by ID. The application passes a numeric ID as a
+number and anything else as the string the visitor typed:
+
+```js title="app.js"
+document.querySelector('#load').addEventListener('click', () => {
+  const raw = document.querySelector('#user-id').value
+  const id = /^\d+$/.test(raw) ? Number(raw) : raw
+  const result = document.querySelector('#result')
+
+  window.api.fetchUser(id).then(
+    (user) => (result.textContent = user.name),
+    (error) => (result.textContent = error.message)
+  )
+})
+```
+
+The test resolves the stub for a number and rejects it for a string, then
+checks both outcomes in the UI:
+
+```javascript title="spec.cy.js"
+const { match } = Cypress.sinon
+
+cy.window()
+  .its('api')
+  .then((api) => {
+    const fetchUser = cy.stub(api, 'fetchUser')
+
+    fetchUser.withArgs(match.number).resolves({ name: 'Jane' })
+    fetchUser.withArgs(match.string).rejects(new Error('Invalid user ID'))
+  })
+
+cy.get('#user-id').type('42')
+cy.get('#load').click()
+cy.get('#result').should('have.text', 'Jane')
+
+cy.get('#user-id').clear().type('abc')
+cy.get('#load').click()
+cy.get('#result').should('have.text', 'Invalid user ID')
+```
+
+### Assert on a component's callback prop in a component test
+
+In a [component test](/app/core-concepts/testing-types#What-is-Component-Testing),
+pass a stub as the callback prop and check what the component calls it with.
+This React form reports its values when the visitor submits it:
+
+```jsx title="SignupForm.jsx"
+export function SignupForm({ onSubmit }) {
+  const handleSubmit = (e) => {
+    e.preventDefault()
+
+    const data = new FormData(e.target)
+
+    onSubmit({
+      name: data.get('name'),
+      newsletter: data.get('newsletter') === 'on',
+    })
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input id="name" name="name" />
+      <input id="newsletter" name="newsletter" type="checkbox" />
+      <button type="submit">Sign up</button>
+    </form>
+  )
+}
+```
+
+The test checks the name exactly and only the type of `newsletter`, which the
+visitor may or may not check:
+
+```jsx title="SignupForm.cy.jsx"
+import { SignupForm } from './SignupForm'
+
+it('submits the form values', () => {
+  cy.mount(<SignupForm onSubmit={cy.stub().as('submit')} />)
+
+  cy.get('#name').type('Jane')
+  cy.get('button[type=submit]').click()
+
+  cy.get('@submit').should(
+    'have.been.calledWith',
+    Cypress.sinon.match({ name: 'Jane', newsletter: Cypress.sinon.match.bool })
+  )
+})
+```
 
 ## Notes
 
