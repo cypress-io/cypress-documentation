@@ -24,6 +24,7 @@ For when to spy, stub, or control time, read
 
 ```javascript
 cy.stub()
+cy.stub(object)
 cy.stub(object, method)
 ```
 
@@ -34,6 +35,8 @@ cy.stub(object, method)
 ```javascript
 cy.stub(user, 'addFriend')
 cy.stub(user, 'addFriend').as('addFriend')
+const callback = cy.stub()
+cy.stub(user)
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -53,7 +56,8 @@ cy.get('@addFriend').should('be.called')
 
 <Icon name="angle-right" /> **object _(Object)_**
 
-The `object` that has the `method` to replace.
+The `object` that has the `method` to replace. Without a `method`,
+`cy.stub()` replaces every method on `object` with a stub.
 
 <Icon name="angle-right" /> **method _(String)_**
 
@@ -104,6 +108,26 @@ App.start()
 expect(listenersAdded).to.be.true
 ```
 
+#### Replace every method on an object
+
+`cy.stub(object)` replaces every method on `object` with a stub and returns
+`object`. Each method then records its calls and returns `undefined` until you
+give it a behavior.
+
+```javascript
+// assume App.start calls util.addListeners and util.loadConfig
+cy.stub(util)
+util.loadConfig.returns({ theme: 'dark' })
+
+App.start()
+expect(util.addListeners).to.be.called
+expect(util.loadConfig).to.be.called
+```
+
+The Command Log lists the object as one stub and doesn't log each call. To
+alias a stub or turn off its logging, stub that method by name with
+`cy.stub(object, method)` and chain `.as()` or `.log()` off it.
+
 #### Specify the return value of a stubbed method
 
 ```javascript
@@ -120,30 +144,25 @@ expect(removeStub).to.be.called
 
 #### Replace built-in window methods like prompt
 
-In end-to-end tests, replacing built-in `window` methods needs to happen _after_
-Cypress visits the page, but _before_ the application under test loads. You can
-do this by stubbing functions inside the [`cy.visit()`](/api/commands/visit)
-command `onBeforeLoad` function.
+In end-to-end tests, stub built-in `window` methods in the
+[`cy.visit()`](/api/commands/visit) `onBeforeLoad` function. Cypress calls
+`onBeforeLoad` after it creates the page's `window` and before your
+application's code runs, so the application calls the stub. In component tests,
+Cypress doesn't reload the page, so stub the method before you mount the
+component.
 
-In Component tests, because Cypress doesn't reload the page, all you need to do is
-stub functions before mounting your component.
+This example assumes the application calls `window.prompt()` as it loads and
+puts the answer in a `.name` input.
 
 :::visit-mount-example
 
 ```js
 -{cy.visit('http://localhost:3000', {
   onBeforeLoad(win) {
-    // Stub your functions here
     cy.stub(win, 'prompt').returns('my custom message')
   },
-})
-
-App.start()::// Stub your functions here
-cy.mount()
-cy.stub(window, 'prompt').returns('my custom message')
-
-// After that, mount your component
-cy.mount(<MyComponent />)}-
+})::cy.stub(window, 'prompt').returns('my custom message')
+cy.mount(<NameForm />)}-
 
 cy.window().its('prompt').should('be.called')
 cy.get('.name').should('have.value', 'my custom message')
@@ -163,6 +182,18 @@ const obj = {
   foo() {},
 }
 const stub = cy.stub(obj, 'foo').log(false)
+```
+
+#### Disable DOM snapshots for stub calls
+
+Chain `.snapshot(false)` to log each call to the stub without taking a DOM
+snapshot. The calls still appear in the Command Log.
+
+```javascript
+const obj = {
+  foo() {},
+}
+const stub = cy.stub(obj, 'foo').snapshot(false)
 ```
 
 #### More `cy.stub()` examples
@@ -232,7 +263,7 @@ This code displays in the Command Log as:
 
 <DocsImage
   src="/img/api/stub/stub-in-command-log.png"
-  alt="Command Log showing the foo stub called with two arguments and the passing called assertion"
+  alt="Command Log listing the stub aliased foo in the Spies / Stubs table, its call with foo and bar, and the passing called assertion"
 />
 
 Click the `(stub-1)` event in the Command Log to print these details to the
@@ -240,15 +271,16 @@ console:
 
 <DocsImage
   src="/img/api/stub/inspect-the-stubbed-object-and-any-calls-or-arguments-made.png"
-  alt="Browser console showing the stub's call number, alias, stubbed object, arguments, and context"
+  alt="Browser console showing the stub-1 called event with the stub's call number, alias, stubbed object, arguments, and context"
 />
 
 ## History
 
-| Version                                    | Changes                   |
-| ------------------------------------------ | ------------------------- |
-| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method |
-| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` added         |
+| Version                                    | Changes                        |
+| ------------------------------------------ | ------------------------------ |
+| [5.0.0](/app/references/changelog#5-0-0)   | Added `.snapshot(bool)` method |
+| [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method      |
+| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` added              |
 
 ## See also
 
@@ -257,4 +289,3 @@ console:
 - [`cy.spy()`](/api/commands/spy)
 - [Guide: Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks)
 - [Recipe: Stubbing, Spying](/app/references/recipes#Stubbing-and-spying)
-- [Recipe: Unit Test - Stubbing Dependencies](/app/references/recipes)
