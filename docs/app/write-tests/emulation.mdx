@@ -1,0 +1,641 @@
+---
+title: 'Emulate devices, locales, and network conditions in Cypress'
+description: 'Test how your app behaves on mobile devices, in other locales and timezones, in dark mode, offline, and on slow networks by emulating them in Cypress.'
+sidebar_label: Emulation
+sidebar_position: 67
+slug: /app/guides/emulation
+e2eSpecific: true
+---
+
+<ProductHeading product="app" />
+
+# Emulation
+
+Your users don't all see your app the way your development machine does. Some
+are on a phone with a high-density touch screen, some read dates in German and
+live in Tokyo, some prefer dark mode or reduced motion, and some lose their
+connection halfway through a form. Emulation recreates those conditions in the
+browser that runs your tests, so a test checks what those users actually get
+without a lab full of devices.
+
+This guide covers each condition and the tool for it:
+
+| Condition                                                                                 | How to emulate it                                                       | Browsers                |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------- |
+| [CPU speed](#Emulate-slow-networks-and-slower-CPUs)                                       | CDP `Emulation.setCPUThrottlingRate`                                    | Chromium family         |
+| [Color scheme, reduced motion, print](#Emulate-dark-mode-reduced-motion-and-print-styles) | CDP `Emulation.setEmulatedMedia`                                        | Chromium family         |
+| [Date and time](#Freeze-the-date-and-time-with-cyclock)                                   | [`cy.clock()`](/api/commands/clock)                                     | All                     |
+| [Geolocation](#Emulate-geolocation-in-Cypress-tests)                                      | Stub `navigator.geolocation`, or CDP `Emulation.setGeolocationOverride` | All, or Chromium family |
+| [Language](#Emulate-the-browser-language-in-every-browser)                                | Stub `navigator.language` and set `Accept-Language`                     | All                     |
+| [Locale formatting and timezone](#Emulate-a-locale-and-timezone-in-Chromium)              | CDP `Emulation.setLocaleOverride` and `Emulation.setTimezoneOverride`   | Chromium family         |
+| [Mobile device](#Emulate-a-mobile-device-in-Chromium-based-browsers)                      | `cy.viewport()` plus CDP device metrics, touch, and user agent          | Chromium family         |
+| [Network speed](#Emulate-slow-networks-and-slower-CPUs)                                   | [`cy.intercept()`](/api/commands/intercept) throttling, or CDP          | All, or Chromium family |
+| [Offline mode](#Emulate-offline-mode-and-dropped-connections)                             | Stub `navigator.onLine`, or CDP `Network.emulateNetworkConditions`      | All, or Chromium family |
+| [User agent](#Match-a-server-that-checks-the-user-agent)                                  | The [`userAgent`](/app/references/configuration#Browser) option         | All                     |
+| [Viewport size](#Set-the-viewport-size-for-responsive-layouts)                            | [`cy.viewport()`](/api/commands/viewport)                               | All                     |
+
+The Chromium family is Chrome, Chromium, Edge, and Electron.
+
+## Set the viewport size for responsive layouts
+
+[`cy.viewport()`](/api/commands/viewport) sets the width and height of your
+app, by pixel count or by a preset such as `'iphone-x'`. The viewport is the
+first thing to emulate for a responsive layout, and it works in every browser:
+
+```ts copyTsToJs title="cypress/e2e/responsive-header.cy.ts"
+describe('Header on small screens', () => {
+  beforeEach(() => {
+    cy.viewport('iphone-x')
+    cy.visit('/')
+  })
+
+  it('collapses the navigation into a menu button', () => {
+    cy.get('[data-cy="menu-button"]').should('be.visible')
+    cy.get('[data-cy="nav-links"]').should('not.be.visible')
+  })
+})
+```
+
+To set a size for every test, use the `viewportWidth` and `viewportHeight`
+[configuration options](/app/references/configuration#Viewport).
+
+`cy.viewport()` changes the size of your app and nothing else. Your app still
+sees a desktop browser: a pixel density of `1`, no touch input, and a desktop
+user agent. To emulate more of a phone, see
+[Emulate a mobile device](#Emulate-a-mobile-device-in-Chromium-based-browsers).
+
+## Send Chrome DevTools Protocol commands from a test
+
+Most emulation beyond the viewport happens in the browser itself, through the
+[Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
+(CDP). Chromium-based browsers accept CDP commands for device metrics, touch,
+media features, locale, timezone, geolocation, and network conditions. Cypress
+forwards a CDP command to the browser with
+`Cypress.automation('remote:debugger:protocol')`.
+
+:::caution
+
+**This guide uses an internal API**
+
+`Cypress.automation()` is meant for internal use, so its behavior could change
+in a future release without notice. CDP commands work only in Chromium-based
+browsers.
+
+:::
+
+Wrap the call in a `cy.cdp()` custom command, so each CDP command runs in
+order with the rest of your test and shows in the Command Log:
+
+```ts copyTsToJs title="cypress/support/cdp.ts"
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      cdp(command: string, params?: object): Chainable<unknown>
+    }
+  }
+}
+
+Cypress.Commands.add('cdp', (command: string, params: object = {}) => {
+  Cypress.log({ name: 'cdp', message: command })
+
+  return cy.then(() =>
+    Cypress.automation('remote:debugger:protocol', { command, params })
+  )
+})
+
+export {}
+```
+
+Then import the file from your support file:
+
+```ts copyTsToJs title="cypress/support/e2e.ts"
+import './cdp'
+```
+
+Every CDP example in this guide follows the same three rules:
+
+- Filter by browser. `{ browser: { family: 'chromium' } }` runs a suite in the
+  Chromium family and skips it in Firefox and WebKit, where CDP isn't
+  available. See
+  [test configuration](/app/references/configuration#Test-Configuration).
+- Emulate before you visit. Your app reads many of these values once, when
+  the page loads. Send the CDP command before `cy.visit()`, or the page keeps the
+  values it loaded with until its next load.
+- Reset after each test. Emulation applies to the browser tab, not to a single
+  test. Without a reset in `afterEach()`, emulation carries into later tests in
+  the same spec file.
+
+## Emulate a mobile device in Chromium-based browsers
+
+If your app behaves differently on phones, emulate more of the device than its
+size. The commands in this section emulate:
+
+- Pixel density, so `window.devicePixelRatio` and `srcset` images match the
+  device
+- Touch input, so the `(pointer: coarse)` and `(hover: none)` media queries
+  match, and `navigator.maxTouchPoints` and `ontouchstart` are present
+- The user agent, so `navigator.userAgent`, `navigator.userAgentData`, and the
+  requests your page makes report the device
+
+You add two custom commands, `cy.emulateDevice()` and
+`cy.resetDeviceEmulation()`, and call them around `cy.visit()`. The commands use the
+[`cy.cdp()` command](#Send-Chrome-DevTools-Protocol-commands-from-a-test).
+
+### Step 1: Describe your devices
+
+Create a file that holds the devices you want to test. Use values for the
+devices your users actually have. The device toolbar in Chrome DevTools lists
+the CSS size, pixel density, and user agent for many common phones.
+
+```ts copyTsToJs title="cypress/support/devices.ts"
+export interface DeviceProfile {
+  width: number
+  height: number
+  deviceScaleFactor: number
+  maxTouchPoints: number
+  userAgent: string
+  // Only needed if your app reads navigator.userAgentData (user agent client hints)
+  userAgentMetadata?: {
+    platform: string
+    platformVersion: string
+    architecture: string
+    model: string
+    mobile: boolean
+  }
+}
+
+export const devices = {
+  'pixel-7': {
+    width: 412,
+    height: 839,
+    deviceScaleFactor: 2.625,
+    maxTouchPoints: 5,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    userAgentMetadata: {
+      platform: 'Android',
+      platformVersion: '14.0.0',
+      architecture: '',
+      model: 'Pixel 7',
+      mobile: true,
+    },
+  },
+  'iphone-15': {
+    width: 393,
+    height: 659,
+    deviceScaleFactor: 3,
+    maxTouchPoints: 5,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  },
+} satisfies Record<string, DeviceProfile>
+
+export type DeviceName = keyof typeof devices
+```
+
+### Step 2: Add the device commands
+
+Add the commands in their own support file:
+
+```ts copyTsToJs title="cypress/support/device-emulation.ts"
+import { devices, type DeviceName, type DeviceProfile } from './devices'
+
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      emulateDevice(name: DeviceName): Chainable<void>
+      resetDeviceEmulation(): Chainable<void>
+    }
+  }
+}
+
+Cypress.Commands.add('emulateDevice', (name: DeviceName) => {
+  const device: DeviceProfile = devices[name]
+
+  cy.viewport(device.width, device.height)
+  cy.cdp('Emulation.setDeviceMetricsOverride', {
+    // 0 keeps the current size, so cy.viewport() stays in charge of it
+    width: 0,
+    height: 0,
+    deviceScaleFactor: device.deviceScaleFactor,
+    // true applies mobile rules to the top-level page, the Cypress App, not your app
+    mobile: false,
+  })
+  cy.cdp('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: device.maxTouchPoints,
+  })
+  cy.cdp('Network.setUserAgentOverride', {
+    userAgent: device.userAgent,
+    ...(device.userAgentMetadata && {
+      userAgentMetadata: {
+        brands: [],
+        fullVersion: '',
+        ...device.userAgentMetadata,
+      },
+    }),
+  })
+})
+
+Cypress.Commands.add('resetDeviceEmulation', () => {
+  cy.cdp('Emulation.clearDeviceMetricsOverride')
+  cy.cdp('Emulation.setTouchEmulationEnabled', { enabled: false })
+  cy.cdp('Network.setUserAgentOverride', { userAgent: '' })
+})
+```
+
+Then import it from your support file, after `cdp`:
+
+```ts copyTsToJs title="cypress/support/e2e.ts"
+import './cdp'
+import './device-emulation'
+```
+
+The reset restores the user agent your browser started with, including one you
+set with the [`userAgent` option](#Match-a-server-that-checks-the-user-agent).
+
+### Step 3: Use the device commands in your tests
+
+Call `cy.emulateDevice()` before `cy.visit()`, and reset emulation after each
+test:
+
+```ts copyTsToJs title="cypress/e2e/mobile-navigation.cy.ts"
+describe('Mobile navigation', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.emulateDevice('pixel-7')
+    cy.visit('/')
+  })
+
+  afterEach(() => {
+    cy.resetDeviceEmulation()
+  })
+
+  it('treats the browser as a touch device', () => {
+    cy.window().its('devicePixelRatio').should('eq', 2.625)
+    cy.window().should('have.property', 'ontouchstart')
+    cy.window()
+      .invoke('matchMedia', '(pointer: coarse)')
+      .its('matches')
+      .should('be.true')
+    cy.window().its('navigator.userAgent').should('include', 'Pixel 7')
+  })
+
+  it('opens the menu on touch', () => {
+    cy.get('[data-cy="menu-button"]').trigger('touchstart')
+    cy.get('[data-cy="menu"]').should('be.visible')
+  })
+})
+```
+
+The order matters most for touch input. Your app checks for touch support when
+the page loads, so if you turn on emulation after `cy.visit()`,
+`'ontouchstart' in window` stays `false` until the next page load.
+
+### Match a server that checks the user agent
+
+`Network.setUserAgentOverride` changes `navigator.userAgent` and the requests
+your page makes after it loads, such as `fetch()` calls, images, and reloads. The
+override doesn't change the request `cy.visit()` makes for the page itself.
+
+If your server returns a different page for mobile user agents, set the
+[`userAgent` configuration option](/app/references/configuration#Browser)
+instead. The option applies to every request, including `cy.visit()`, and it
+works in every browser Cypress supports. Because it applies for the whole run, a
+separate run for each device works well:
+
+```shell
+npx cypress run --config "userAgent=Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+```
+
+### Expect larger screenshots from emulated devices
+
+Screenshots capture at the emulated pixel density. With the `pixel-7` profile, a
+screenshot of a 412-pixel-wide viewport is about 1,082 pixels wide. If you
+compare screenshots against stored baselines, keep separate baselines for each
+device profile.
+
+### Limits of mobile device emulation in Cypress
+
+Device emulation runs your app in desktop Chromium, with these differences from
+a real phone:
+
+- Layout follows the viewport width. Your app runs in an iframe inside the
+  Cypress App, and browsers ignore `<meta name="viewport">` inside iframes.
+  Layout follows the width you set, not the rules a real mobile browser
+  applies.
+- Clicks stay mouse clicks. `cy.click()` sends mouse and pointer events. To
+  fire touch events, use [`.trigger()`](/api/commands/trigger), for example
+  `.trigger('touchstart')`.
+- Firefox and WebKit skip these tests. CDP is only available in
+  Chromium-based browsers, so the examples skip their tests in other browsers.
+- Mobile browser bugs stay hidden. Emulation doesn't catch bugs specific to
+  iOS Safari or a particular phone's browser. Test on real devices for those.
+
+## Emulate dark mode, reduced motion, and print styles
+
+`Emulation.setEmulatedMedia` sets the CSS media type and media features your
+app's stylesheets and `matchMedia()` calls see. Media emulation takes effect
+right away, so it works before or after `cy.visit()`:
+
+```ts copyTsToJs title="cypress/e2e/dark-mode.cy.ts"
+describe('Dark mode', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.cdp('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+    })
+    cy.visit('/')
+  })
+
+  afterEach(() => {
+    cy.cdp('Emulation.setEmulatedMedia', { media: '', features: [] })
+  })
+
+  it('uses the dark theme', () => {
+    cy.get('body').should('have.css', 'background-color', 'rgb(18, 18, 18)')
+  })
+
+  it('hides the navigation when printed', () => {
+    cy.cdp('Emulation.setEmulatedMedia', { media: 'print' })
+    cy.get('[data-cy="nav-links"]').should('not.be.visible')
+  })
+})
+```
+
+Each call replaces the media emulation set before it, so the print test above
+prints in the default color scheme. Pass `media` and `features` together to
+combine them.
+
+The `features` array takes these media features:
+
+| Feature                  | Values                                |
+| ------------------------ | ------------------------------------- |
+| `forced-colors`          | `'active'`, `'none'`                  |
+| `prefers-color-scheme`   | `'dark'`, `'light'`                   |
+| `prefers-contrast`       | `'less'`, `'more'`, `'no-preference'` |
+| `prefers-reduced-motion` | `'no-preference'`, `'reduce'`         |
+
+`media` takes `'print'` or `'screen'`. An empty string for `media` and an empty
+`features` array turn media emulation off.
+
+## Emulate a locale and timezone in Chromium
+
+`Emulation.setLocaleOverride` sets the default locale for the `Intl` APIs, so
+`Intl.NumberFormat`, `Intl.DateTimeFormat`, and `toLocaleString()` format
+numbers and dates the way that locale does. `Emulation.setTimezoneOverride` sets
+the timezone `Date` and `Intl` use:
+
+```ts copyTsToJs title="cypress/e2e/german-locale.cy.ts"
+describe('German locale', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.cdp('Emulation.setLocaleOverride', { locale: 'de-DE' })
+    cy.cdp('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Berlin' })
+    cy.visit('/')
+  })
+
+  afterEach(() => {
+    cy.cdp('Emulation.setLocaleOverride', {})
+    cy.cdp('Emulation.setTimezoneOverride', { timezoneId: '' })
+  })
+
+  it('formats prices and times for Germany', () => {
+    cy.get('[data-cy="price"]').should('contain', '1.234,50')
+    cy.get('[data-cy="event-time"]').should('have.text', '13:00')
+  })
+})
+```
+
+The locale override covers formatting only. `navigator.language`,
+`navigator.languages`, and the `Accept-Language` header your app sends keep the
+browser's own language. If your app picks its language from those, also follow
+[Emulate the browser language](#Emulate-the-browser-language-in-every-browser).
+
+To run a whole suite in one timezone instead, set the `TZ` environment variable
+when you start Cypress. On Linux and macOS, the browser Cypress launches uses
+that timezone, in every browser and for every test:
+
+```shell
+TZ=Asia/Tokyo npx cypress run
+```
+
+## Emulate the browser language in every browser
+
+An app that picks its language reads `navigator.language` in the browser, the
+`Accept-Language` request header on the server, or both. Stub the first and set
+the second, and the app picks the language you test:
+
+```ts copyTsToJs title="cypress/e2e/german-language.cy.ts"
+it('greets the user in German', () => {
+  cy.intercept('*', (req) => {
+    req.headers['accept-language'] = 'de-DE,de;q=0.9'
+  })
+  cy.visit('/', {
+    onBeforeLoad(win) {
+      cy.stub(win.navigator, 'language').value('de-DE')
+      cy.stub(win.navigator, 'languages').value(['de-DE', 'de'])
+    },
+  })
+
+  cy.contains('h1', 'Willkommen')
+})
+```
+
+[`cy.intercept()`](/api/commands/intercept) sets the header on every request,
+including the one `cy.visit()` makes for the page. The stubs go in
+`onBeforeLoad`, so they're in place before your app's code runs.
+
+## Emulate geolocation in Cypress tests
+
+To give your app a location in every browser, stub
+`navigator.geolocation.getCurrentPosition()` before the page loads. The stub
+calls your app's success callback with the coordinates you choose, or its error
+callback to test a denied permission:
+
+```ts copyTsToJs title="cypress/e2e/store-finder.cy.ts"
+describe('Store finder', () => {
+  it('shows the user location', () => {
+    cy.visit('/stores', {
+      onBeforeLoad(win) {
+        cy.stub(win.navigator.geolocation, 'getCurrentPosition').callsFake(
+          (success) => {
+            success({ coords: { latitude: 52.52, longitude: 13.405 } })
+          }
+        )
+      },
+    })
+
+    cy.contains('button', 'Use my location').click()
+    cy.get('[data-cy="location"]').should('have.text', '52.52, 13.405')
+  })
+
+  it('explains when location access is denied', () => {
+    cy.visit('/stores', {
+      onBeforeLoad(win) {
+        cy.stub(win.navigator.geolocation, 'getCurrentPosition').callsFake(
+          (success, error) => {
+            error({ code: 1, message: 'User denied Geolocation' })
+          }
+        )
+      },
+    })
+
+    cy.contains('button', 'Use my location').click()
+    cy.contains('Allow location access to see stores near you')
+  })
+})
+```
+
+If your app calls `watchPosition()` instead, stub that method the same way.
+
+In Chromium-based browsers, CDP emulates the location in the browser itself, so
+the real geolocation API answers every call your app makes. Grant the
+`geolocation` permission too. Without the grant, Chrome and Edge deny the
+location request:
+
+```ts copyTsToJs title="cypress/e2e/store-finder-cdp.cy.ts"
+describe('Store finder', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.cdp('Browser.grantPermissions', { permissions: ['geolocation'] })
+    cy.cdp('Emulation.setGeolocationOverride', {
+      latitude: 52.52,
+      longitude: 13.405,
+      accuracy: 10,
+    })
+    cy.visit('/stores')
+  })
+
+  afterEach(() => {
+    cy.cdp('Emulation.clearGeolocationOverride')
+    cy.cdp('Browser.resetPermissions')
+  })
+
+  it('shows the user location', () => {
+    cy.contains('button', 'Use my location').click()
+    cy.get('[data-cy="location"]').should('have.text', '52.52, 13.405')
+  })
+})
+```
+
+## Emulate offline mode and dropped connections
+
+An app that works offline listens for the `offline` and `online` events, reads
+`navigator.onLine`, and handles requests that fail. In Chromium-based browsers,
+`Network.emulateNetworkConditions` takes the page offline for real: the browser
+fires the `offline` event, `navigator.onLine` turns `false`, and every request
+fails until you turn the network back on.
+
+```ts copyTsToJs title="cypress/e2e/offline.cy.ts"
+const online = {
+  offline: false,
+  latency: 0,
+  downloadThroughput: -1,
+  uploadThroughput: -1,
+}
+
+describe('Offline mode', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.visit('/')
+  })
+
+  afterEach(() => {
+    cy.cdp('Network.emulateNetworkConditions', online)
+  })
+
+  it('saves the comment until the connection returns', () => {
+    cy.cdp('Network.emulateNetworkConditions', { ...online, offline: true })
+    cy.contains('You are offline')
+
+    cy.get('[data-cy="comment"]').type('Great article')
+    cy.contains('button', 'Send').click()
+    cy.contains('Comment saved. It sends when you are back online.')
+
+    cy.cdp('Network.emulateNetworkConditions', online)
+    cy.contains('You are offline').should('not.exist')
+  })
+})
+```
+
+Go offline after `cy.visit()`, so the page loads before the network drops.
+
+In every browser, stub `navigator.onLine`, fire the `offline` event on the
+window, and make the requests fail with
+[`forceNetworkError`](/api/commands/intercept#Stubbing-a-server-error-or-a-network-failure):
+
+```ts copyTsToJs title="cypress/e2e/offline-stubbed.cy.ts"
+it('saves the comment until the connection returns', () => {
+  cy.intercept('POST', '/api/comments', { forceNetworkError: true })
+  cy.visit('/', {
+    onBeforeLoad(win) {
+      cy.stub(win.navigator, 'onLine').as('onLine').value(true)
+    },
+  })
+
+  cy.get('@onLine').invoke('value', false)
+  cy.window().trigger('offline')
+  cy.contains('You are offline')
+
+  cy.get('[data-cy="comment"]').type('Great article')
+  cy.contains('button', 'Send').click()
+  cy.contains('Comment saved. It sends when you are back online.')
+})
+```
+
+## Emulate slow networks and slower CPUs
+
+To slow down the responses your app depends on, in every browser, throttle or
+delay them with `cy.intercept()`. See
+[Throttle or delay all incoming responses](/api/commands/intercept#Throttle-or-delay-all-incoming-responses).
+
+In Chromium-based browsers, `Network.emulateNetworkConditions` slows every
+request the page makes, scripts and images included. Throughput is in bytes per
+second and latency in milliseconds.
+`Emulation.setCPUThrottlingRate` slows the page's JavaScript by the factor you
+pass, so a rate of `4` runs it about four times slower:
+
+```ts copyTsToJs title="cypress/e2e/slow-device.cy.ts"
+describe('On a slow phone', { browser: { family: 'chromium' } }, () => {
+  beforeEach(() => {
+    cy.cdp('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 150,
+      downloadThroughput: (1.6 * 1024 * 1024) / 8,
+      uploadThroughput: (750 * 1024) / 8,
+    })
+    cy.cdp('Emulation.setCPUThrottlingRate', { rate: 4 })
+    cy.visit('/')
+  })
+
+  afterEach(() => {
+    cy.cdp('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    })
+    cy.cdp('Emulation.setCPUThrottlingRate', { rate: 1 })
+  })
+
+  it('loads the whole feed', () => {
+    cy.get('[data-cy="feed-item"]').should('have.length', 10)
+  })
+})
+```
+
+A slower network or CPU also slows each command that waits on your app. Raise
+[`defaultCommandTimeout`](/app/references/configuration#Timeouts) for these
+tests if assertions time out.
+
+## Freeze the date and time with cy.clock()
+
+To test your app on a particular date, or to move time forward without waiting,
+use [`cy.clock()`](/api/commands/clock) and [`cy.tick()`](/api/commands/tick).
+Both commands work in every browser. Combine `cy.clock()` with a timezone override to
+test what a user in another timezone sees at a given moment. See
+[Stubs, spies, and clocks](/app/guides/stubs-spies-and-clocks).
+
+## See also
+
+- [`cy.clock()`](/api/commands/clock)
+- [`cy.intercept()`](/api/commands/intercept)
+- [`cy.stub()`](/api/commands/stub)
+- [`cy.viewport()`](/api/commands/viewport)
+- [Launching browsers](/app/references/launching-browsers)
