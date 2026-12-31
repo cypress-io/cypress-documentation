@@ -20,6 +20,14 @@ override the native time functions that `cy.tick()` moves.
 cy.tick(milliseconds, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  tick(milliseconds: number, options?: Partial<Loggable>): Chainable<Clock>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

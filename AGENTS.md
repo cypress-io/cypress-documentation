@@ -247,6 +247,10 @@ Each rule is a hard convention. See the linked section for the how and why.
   `npm run api:source -- <command>` syncs a pinned, sparse checkout of it into
   `.cypress-source/` and resolves the command to its implementation, published
   types, error messages, and driver specs.
+- Every page that documents one API shows its published TypeScript declaration
+  in a `### Signature` block after the `javascript` syntax block, copied from
+  the source, never written by hand
+  ([details](./AGENTS_REFERENCE.md#signature-blocks)).
 - Where the source contradicts the page, flag the conflict rather than rewriting
   the page to match. The fix may belong in `cypress-io/cypress`.
 

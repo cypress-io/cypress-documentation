@@ -25,6 +25,24 @@ name, use [`.prevUntil()`](/api/commands/prevuntil).
 .prevAll(selector, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  prevAll<K extends keyof HTMLElementTagNameMap>(
+    selector: K,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
+  prevAll<E extends Node = HTMLElement>(
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+  prevAll<E extends Node = HTMLElement>(
+    selector: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

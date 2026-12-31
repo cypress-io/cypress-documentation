@@ -49,6 +49,20 @@ Cypress.config(name, value)
 Cypress.config(object)
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  config(): Config
+  config<K extends keyof Config>(key: K): Config[K]
+  config<K extends keyof TestConfigOverrides>(
+    key: K,
+    value: TestConfigOverrides[K]
+  ): void
+  config(Object: TestConfigOverrides): void
+}
+```
+
 ### Arguments
 
 <Icon name="angle-right" /> **name _(String)_**

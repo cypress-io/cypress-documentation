@@ -25,6 +25,25 @@ If you want to call a `function` on the previously yielded subject, use
 .its(propertyName, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  its<K extends keyof Subject>(
+    propertyName: K,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<NonNullable<Subject[K]>>
+  its(
+    propertyPath: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable
+  its<T, Subject extends T[]>(
+    index: number,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<T>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

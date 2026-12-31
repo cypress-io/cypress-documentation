@@ -93,6 +93,27 @@ cy.intercept<CustomRequest, CustomResponse>(url, (req) => {
 })
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  intercept<TRequest = any, TResponse = any>(
+    url: RouteMatcher,
+    response?: RouteHandler<TRequest, TResponse>
+  ): Chainable<null>
+  intercept<TRequest = any, TResponse = any>(
+    method: Method,
+    url: RouteMatcher,
+    response?: RouteHandler<TRequest, TResponse>
+  ): Chainable<null>
+  intercept<TRequest = any, TResponse = any>(
+    url: StringMatcher,
+    mergeRouteMatcher: Omit<RouteMatcherOptions, 'url'>,
+    response: RouteHandler<TRequest, TResponse>
+  ): Chainable<null>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

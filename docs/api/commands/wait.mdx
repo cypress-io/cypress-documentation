@@ -61,6 +61,25 @@ cy.wait(['@getUsers', 'getActivities']).then(
 )
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  wait(
+    ms: number,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<Subject>
+  wait<TRequest = any, TResponse = any>(
+    alias: `@${string}`,
+    options?: Partial<WaitOptions>
+  ): Chainable<Interception<TRequest, TResponse>>
+  wait(
+    aliases: `@${string}`[],
+    options?: Partial<WaitOptions>
+  ): Chainable<Interception[]>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

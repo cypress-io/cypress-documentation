@@ -25,6 +25,20 @@ cy.request(method, url, body)
 cy.request(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  request<T = any>(url: string, body?: RequestBody): Chainable<Response<T>>
+  request<T = any>(
+    method: HttpMethod,
+    url: string,
+    body?: RequestBody
+  ): Chainable<Response<T>>
+  request<T = any>(options: Partial<RequestOptions>): Chainable<Response<T>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

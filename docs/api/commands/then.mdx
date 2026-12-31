@@ -32,6 +32,65 @@ throw within it but be aware of [differences](/api/commands/should#Differences).
 .then(options, callbackFn)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  then<S>(
+    fn: (this: ObjectLike, currentSubject: Subject) => Chainable<S>
+  ): Chainable<S>
+  then<S>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => Chainable<S>
+  ): Chainable<S>
+  then<S>(
+    fn: (this: ObjectLike, currentSubject: Subject) => PromiseLike<S>
+  ): Chainable<S>
+  then<S>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => PromiseLike<S>
+  ): Chainable<S>
+  then<S extends string | number | boolean>(
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<S>
+  then<S extends HTMLElement>(
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<JQuery<S>>
+  then<S extends ArrayLike<HTMLElement>>(
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<JQuery<S extends ArrayLike<infer T> ? T : never>>
+  then<S extends any[] | object>(
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<S>
+  then<S>(
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): ThenReturn<Subject, S>
+  then<S extends HTMLElement>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<JQuery<S>>
+  then<S extends ArrayLike<HTMLElement>>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<JQuery<S extends ArrayLike<infer T> ? T : never>>
+  then<S extends object | any[] | string | number | boolean>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): Chainable<S>
+  then<S>(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => S
+  ): ThenReturn<Subject, S>
+  then(
+    fn: (this: ObjectLike, currentSubject: Subject) => void
+  ): Chainable<Subject>
+  then(
+    options: Partial<Timeoutable>,
+    fn: (this: ObjectLike, currentSubject: Subject) => void
+  ): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

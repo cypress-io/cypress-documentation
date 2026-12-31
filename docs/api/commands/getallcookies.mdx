@@ -17,6 +17,14 @@ cy.getAllCookies()
 cy.getAllCookies(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  getAllCookies(options?: Partial<Loggable & Timeoutable>): Chainable<Cookie[]>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

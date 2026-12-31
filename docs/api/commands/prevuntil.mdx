@@ -29,6 +29,40 @@ use [`.prev()`](/api/commands/prev). To get every preceding sibling, use
 .prevUntil(element, filter, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  prevUntil<K extends keyof HTMLElementTagNameMap>(
+    selector: K,
+    filter?: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
+  prevUntil<E extends Node = HTMLElement>(
+    selector: string,
+    filter?: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+  prevUntil<E extends Node = HTMLElement>(
+    element: E | JQuery<E>,
+    filter?: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+  prevUntil<K extends keyof HTMLElementTagNameMap>(
+    selector: K,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
+  prevUntil<E extends Node = HTMLElement>(
+    selector: string,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+  prevUntil<E extends Node = HTMLElement>(
+    element: E | JQuery<E>,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

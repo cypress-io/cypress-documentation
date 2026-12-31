@@ -22,6 +22,22 @@ Uncheck checkbox(es).
 .uncheck(values, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  uncheck(options?: Partial<CheckClearOptions>): Chainable<Subject>
+  uncheck(
+    value: string,
+    options?: Partial<CheckClearOptions>
+  ): Chainable<Subject>
+  uncheck(
+    values: string[],
+    options?: Partial<CheckClearOptions>
+  ): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

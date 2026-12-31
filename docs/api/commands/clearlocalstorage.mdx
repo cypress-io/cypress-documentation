@@ -29,6 +29,17 @@ cy.clearLocalStorage(options)
 cy.clearLocalStorage(keys, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  clearLocalStorage(key?: string): Chainable<Storage>
+  clearLocalStorage(re: RegExp): Chainable<Storage>
+  clearLocalStorage(options: Partial<Loggable>): Chainable<Storage>
+  clearLocalStorage(key: string, options: Partial<Loggable>): Chainable<Storage>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

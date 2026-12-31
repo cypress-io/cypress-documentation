@@ -18,6 +18,14 @@ cy.title()
 cy.title(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  title(options?: Partial<Loggable & Timeoutable>): Chainable<string>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

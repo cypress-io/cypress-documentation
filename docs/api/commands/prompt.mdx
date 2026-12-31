@@ -21,16 +21,16 @@ New to `cy.prompt`? Start with the [**AI Test Generation** guide](/app/guides/ai
 
 ## Syntax
 
+```javascript
+cy.prompt(steps)
+cy.prompt(steps, options)
+```
+
+### Signature
+
 ```typescript
-interface PromptCommand {
-  (
-    // array of steps to execute
-    steps: string[],
-    options?: {
-      // redacted dynamic inputs that are ignored for cache identity
-      placeholders?: { [key: string]: string }
-    }
-  ): void
+interface Chainable<Subject = any> {
+  prompt<T>(steps: string[], options?: PromptOptions): Chainable<T>
 }
 ```
 

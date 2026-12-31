@@ -17,6 +17,14 @@ cy.getCookies()
 cy.getCookies(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  getCookies(options?: CookieOptions): Chainable<Cookie[]>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

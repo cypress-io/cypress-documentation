@@ -18,6 +18,16 @@ Get the last DOM element within a set of DOM elements.
 .last(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  last<E extends Node = HTMLElement>(
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

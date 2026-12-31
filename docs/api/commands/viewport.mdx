@@ -27,6 +27,23 @@ cy.viewport(width, height, options)
 cy.viewport(preset, orientation, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  viewport(
+    preset: ViewportPreset,
+    orientation?: ViewportOrientation,
+    options?: Partial<Loggable>
+  ): Chainable<null>
+  viewport(
+    width: number,
+    height: number,
+    options?: Partial<Loggable>
+  ): Chainable<null>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

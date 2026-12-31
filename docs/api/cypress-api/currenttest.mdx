@@ -33,6 +33,17 @@ Cypress.currentTest.title
 Cypress.currentTest.titlePath
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  currentTest: {
+    title: string
+    titlePath: string[]
+  }
+}
+```
+
 ## Examples
 
 ### Get current test title

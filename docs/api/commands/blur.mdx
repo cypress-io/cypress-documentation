@@ -25,6 +25,14 @@ The element must have focus. Call [`.focus()`](/api/commands/focus) or
 .blur(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  blur(options?: Partial<BlurOptions>): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

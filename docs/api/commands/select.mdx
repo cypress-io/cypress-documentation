@@ -20,6 +20,17 @@ Select an `<option>` within a `<select>` by its value, text, or index.
 .select(values, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  select(
+    valueOrTextOrIndex: string | number | Array<string | number>,
+    options?: Partial<SelectOptions>
+  ): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

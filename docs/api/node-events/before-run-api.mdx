@@ -40,6 +40,17 @@ on('before:run', (details) => {
 
 :::
 
+### Signature
+
+```typescript
+interface PluginEvents {
+  (
+    action: 'before:run',
+    fn: (runDetails: BeforeRunDetails) => void | Promise<void>
+  ): void
+}
+```
+
 <Icon name="angle-right" /> **details _(Object)_**
 
 Details of the run, including the project config, system information, and the

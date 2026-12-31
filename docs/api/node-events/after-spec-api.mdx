@@ -33,6 +33,20 @@ on('after:spec', (spec, results) => {
 
 :::
 
+### Signature
+
+```typescript
+interface PluginEvents {
+  (
+    action: 'after:spec',
+    fn: (
+      spec: Spec,
+      results: CypressCommandLine.RunResult
+    ) => void | Promise<void>
+  ): void
+}
+```
+
 <Icon name="angle-right" /> **spec _(Object)_**
 
 Details of the spec file, including the following properties:

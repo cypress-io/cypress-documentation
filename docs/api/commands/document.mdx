@@ -18,6 +18,14 @@ cy.document()
 cy.document(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  document(options?: Partial<Loggable & Timeoutable>): Chainable<Document>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

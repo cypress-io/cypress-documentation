@@ -21,6 +21,15 @@ for Cypress and you want to determine if a value is a valid Cypress chainable.
 Cypress.isCy(obj)
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  isCy<TSubject = any>(obj: Chainable<TSubject>): obj is Chainable<TSubject>
+  isCy(obj: any): obj is Chainable
+}
+```
+
 ### Arguments
 
 <Icon name="angle-right" /> **obj _(Object)_**

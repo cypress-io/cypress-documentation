@@ -25,6 +25,14 @@ Cypress.session.getCurrentSessionData()
 Cypress.session.getSession(id)
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  session: Session
+}
+```
+
 You can also clear all sessions and automatically re-run the spec
 (`Cypress.session.clearAllSavedSessions()`) by clicking the "Clear All Sessions"
 button in the

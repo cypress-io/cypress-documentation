@@ -18,6 +18,14 @@ cy.log(message)
 cy.log(message, args...)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  log(message: string, ...args: any[]): Chainable<null>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

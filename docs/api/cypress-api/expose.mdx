@@ -33,6 +33,17 @@ Cypress.expose(key, value)
 Cypress.expose(object)
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  expose<T extends object = ObjectLike>(): T
+  expose(key: string): any
+  expose(key: string, value: any): void
+  expose(object: ObjectLike): void
+}
+```
+
 ### Arguments
 
 <Icon name="angle-right" /> **key _(String)_**

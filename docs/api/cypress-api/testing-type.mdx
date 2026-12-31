@@ -26,6 +26,14 @@ option, `cypress run` and `cypress.run()` run end-to-end tests, so
 Cypress.testingType // returns 'e2e' or 'component'
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  testingType: TestingType
+}
+```
+
 ## Examples
 
 ### Run setup code for one testing type

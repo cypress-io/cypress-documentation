@@ -362,6 +362,17 @@ on('file:preprocessor', (file) => {
 
 :::
 
+### Signature
+
+```typescript
+interface PluginEvents {
+  (
+    action: 'file:preprocessor',
+    fn: (file: FileObject) => string | Promise<string>
+  ): void
+}
+```
+
 ### The callback function should return one of the following:
 
 - A promise\* that eventually resolves the path to the **built file**\*\*.

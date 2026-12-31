@@ -19,6 +19,16 @@ cy.getAllSessionStorage()
 cy.getAllSessionStorage(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  getAllSessionStorage(
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<StorageByOrigin>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

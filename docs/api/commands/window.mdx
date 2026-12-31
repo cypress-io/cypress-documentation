@@ -18,6 +18,14 @@ cy.window()
 cy.window(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  window(options?: Partial<Loggable & Timeoutable>): Chainable<AUTWindow>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

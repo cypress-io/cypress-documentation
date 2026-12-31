@@ -25,6 +25,22 @@ cy.readFile(filePath, options)
 cy.readFile(filePath, encoding, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  readFile<Contents = any>(
+    filePath: string,
+    options?: Partial<ReadFileOptions & Loggable & Timeoutable>
+  ): Chainable<Contents>
+  readFile<Contents = any>(
+    filePath: string,
+    encoding: Encodings,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<Contents>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

@@ -21,6 +21,21 @@ Get the descendant DOM elements that match a selector.
 .find(selector, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  find<K extends keyof HTMLElementTagNameMap>(
+    selector: K,
+    options?: Partial<Loggable & Timeoutable & Shadow>
+  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
+  find<E extends Node = HTMLElement>(
+    selector: string,
+    options?: Partial<Loggable & Timeoutable & Shadow>
+  ): Chainable<JQuery<E>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

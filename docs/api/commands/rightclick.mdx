@@ -31,6 +31,23 @@ your app suppresses the browser's own menu, see
 .rightclick(x, y, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  rightclick(options?: Partial<ClickOptions>): Chainable<Subject>
+  rightclick(
+    position: PositionType,
+    options?: Partial<ClickOptions>
+  ): Chainable<Subject>
+  rightclick(
+    x: number,
+    y: number,
+    options?: Partial<ClickOptions>
+  ): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

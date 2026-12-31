@@ -42,6 +42,17 @@ cy.getByRole(role)
 cy.getByRole(role, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  getByRole<E extends Node = HTMLElement>(
+    role: import('./aria-query').ARIARole | (string & {}),
+    options?: Partial<GetByRoleOptions>
+  ): Chainable<JQuery<E>>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

@@ -19,6 +19,33 @@ Cypress.Keyboard.Keys(key)
 Cypress.Keyboard.defaults(options)
 ```
 
+### Signature
+
+```typescript
+interface Cypress {
+  Keyboard: {
+    defaults(options: Partial<KeyboardDefaultsOptions>): void
+    Keys: {
+      DOWN: 'ArrowDown'
+      LEFT: 'ArrowLeft'
+      RIGHT: 'ArrowRight'
+      UP: 'ArrowUp'
+      END: 'End'
+      HOME: 'Home'
+      PAGEDOWN: 'PageDown'
+      PAGEUP: 'PageUp'
+      ENTER: 'Enter'
+      TAB: 'Tab'
+      BACKSPACE: 'Backspace'
+      SPACE: 'Space'
+      DELETE: 'Delete'
+      INSERT: 'Insert'
+      ESC: 'Escape'
+    }
+  }
+}
+```
+
 ### Keys Arguments
 
 <Icon name="angle-right" /> **key _(String)_**

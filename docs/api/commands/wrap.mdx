@@ -18,6 +18,22 @@ cy.wrap(subject)
 cy.wrap(subject, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  wrap<E extends Node = HTMLElement>(
+    element: E | JQuery<E>,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<JQuery<E>>
+  wrap<F extends Promise<S>, S>(
+    promise: F,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<S>
+  wrap<S>(object: S, options?: Partial<Loggable & Timeoutable>): Chainable<S>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

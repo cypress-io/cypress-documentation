@@ -17,6 +17,18 @@ cy.setCookie(name, value)
 cy.setCookie(name, value, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  setCookie(
+    name: string,
+    value: string,
+    options?: Partial<SetCookieOptions>
+  ): Chainable<Cookie>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

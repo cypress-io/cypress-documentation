@@ -30,6 +30,20 @@ on('after:screenshot', (details) => {
 
 :::
 
+### Signature
+
+```typescript
+interface PluginEvents {
+  (
+    action: 'after:screenshot',
+    fn: (
+      details: ScreenshotDetails
+    ) =>
+      void | AfterScreenshotReturnObject | Promise<AfterScreenshotReturnObject>
+  ): void
+}
+```
+
 <Icon name="angle-right" /> **details _(object)_**
 
 An object describing the screenshot that was taken, with the following

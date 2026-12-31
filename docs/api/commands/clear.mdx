@@ -26,6 +26,14 @@ single element.
 .clear(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  clear(options?: Partial<CheckClearOptions>): Chainable<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

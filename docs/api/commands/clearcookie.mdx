@@ -27,6 +27,14 @@ cy.clearCookie(name)
 cy.clearCookie(name, options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  clearCookie(name: string, options?: CookieOptions): Chainable<null>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

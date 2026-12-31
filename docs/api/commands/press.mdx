@@ -11,7 +11,7 @@ slug: /api/commands/press
 
 Dispatch a native key press to the element that has focus in your application.
 
-`cy.press()` dispatches native `keydown` and `keyup` events through the browser's automation protocol: the Chrome DevTools Protocol in Chromium-based browsers and WebDriver BiDi in Firefox. When the application under test's window doesn't have focus, `cy.press()` focuses it first, so the events reach the element that has focus in your application.
+`cy.press()` dispatches native `keydown` and `keyup` events through the browser's automation protocol. When the application under test's window doesn't have focus, `cy.press()` focuses it first, so the events reach the element that has focus in your application.
 
 [`cy.type()`](/api/commands/type) simulates keyboard events in JavaScript, while `cy.press()` sends real ones, so your application receives the same trusted events a user's keyboard produces. Use `cy.press()` to test focus management and keyboard navigation, which are central to [accessibility testing](/app/guides/accessibility-testing).
 
@@ -20,6 +20,17 @@ Dispatch a native key press to the element that has focus in your application.
 ```javascript
 cy.press(key)
 cy.press(key, options)
+```
+
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  press(
+    key: SupportedKey,
+    options?: Partial<Loggable & Timeoutable>
+  ): Chainable<null>
+}
 ```
 
 ### Usage

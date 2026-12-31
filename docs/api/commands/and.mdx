@@ -34,6 +34,14 @@ An alias of [`.should()`](/api/commands/should)
 .and(callbackFn)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  and: Chainer<Subject>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

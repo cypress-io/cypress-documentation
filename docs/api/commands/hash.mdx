@@ -26,6 +26,14 @@ cy.hash()
 cy.hash(options)
 ```
 
+### Signature
+
+```typescript
+interface Chainable<Subject = any> {
+  hash(options?: Partial<Loggable & Timeoutable>): Chainable<string>
+}
+```
+
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**
