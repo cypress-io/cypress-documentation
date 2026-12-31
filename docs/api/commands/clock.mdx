@@ -36,21 +36,6 @@ cy.clock(now, options)
 cy.clock(now, functionNames, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  clock(): Chainable<Clock>
-  clock(now: number | Date, options?: Loggable): Chainable<Clock>
-  clock(
-    now: number | Date | null,
-    functions?: ClockFunction[],
-    options?: Loggable
-  ): Chainable<Clock>
-  clock(options: Loggable): Chainable<Clock>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

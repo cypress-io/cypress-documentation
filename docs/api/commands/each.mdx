@@ -18,25 +18,6 @@ property).
 .each(options, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  each<E extends Node = HTMLElement>(
-    fn: (element: JQuery<E>, index: number, $list: JQuery<E>) => void
-  ): Chainable<JQuery<E>>
-  each(fn: (item: any, index: number, $list: any) => void): Chainable<Subject>
-  each<E extends Node = HTMLElement>(
-    options: Partial<Timeoutable>,
-    fn: (element: JQuery<E>, index: number, $list: JQuery<E>) => void
-  ): Chainable<JQuery<E>>
-  each(
-    options: Partial<Timeoutable>,
-    fn: (item: any, index: number, $list: any) => void
-  ): Chainable<Subject>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

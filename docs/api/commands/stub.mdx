@@ -27,16 +27,6 @@ cy.stub()
 cy.stub(object, method)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  stub(): Agent<sinon.SinonStub>
-  stub(obj: any): Agent<sinon.SinonStub>
-  stub<T>(obj: T, method: keyof T): Agent<sinon.SinonStub>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

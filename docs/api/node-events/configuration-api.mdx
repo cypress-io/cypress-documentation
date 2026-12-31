@@ -63,17 +63,6 @@ Resolved values show up in the "Settings" tab.
   alt="Resolved configuration in the Desktop app"
 />
 
-### Signature
-
-```typescript
-interface ResolvedConfigOptions<ComponentDevServerOpts = any> {
-  setupNodeEvents: (
-    on: PluginEvents,
-    config: PluginConfigOptions
-  ) => Promise<PluginConfigOptions | void> | PluginConfigOptions | void
-}
-```
-
 ### Promises
 
 Additionally, Cypress respects and awaits promises you return. Awaiting promises enables

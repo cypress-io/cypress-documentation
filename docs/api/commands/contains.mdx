@@ -46,30 +46,6 @@ cy.contains(selector, content)
 cy.contains(selector, content, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  contains(
-    content: string | number | RegExp,
-    options?: Partial<Loggable & Timeoutable & CaseMatchable & Shadow>
-  ): Chainable<Subject>
-  contains<E extends Node = HTMLElement>(
-    content: string | number | RegExp
-  ): Chainable<JQuery<E>>
-  contains<K extends keyof HTMLElementTagNameMap>(
-    selector: K,
-    text: string | number | RegExp,
-    options?: Partial<Loggable & Timeoutable & CaseMatchable & Shadow>
-  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
-  contains<E extends Node = HTMLElement>(
-    selector: string,
-    text: string | number | RegExp,
-    options?: Partial<Loggable & Timeoutable & CaseMatchable & Shadow>
-  ): Chainable<JQuery<E>>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

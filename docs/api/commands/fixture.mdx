@@ -37,22 +37,6 @@ cy.fixture(filePath, options)
 cy.fixture(filePath, encoding, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  fixture<Contents = any>(
-    path: string,
-    options?: Partial<Timeoutable>
-  ): Chainable<Contents>
-  fixture<Contents = any>(
-    path: string,
-    encoding: Encodings,
-    options?: Partial<Timeoutable>
-  ): Chainable<Contents>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

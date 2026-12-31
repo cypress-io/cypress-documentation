@@ -41,15 +41,15 @@ slug: /api/commands/click
 `<ProductHeading product="app" />` goes above the H1. Then these sections, in
 this order, using only the ones the page needs:
 
-| Section          | Contents                                                                                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `## Syntax`      | signatures in a `javascript` block, then [`### Signature`](../../AGENTS_REFERENCE.md#signature-blocks), `### Usage` (correct/incorrect), `### Arguments`, `<HeaderYields />` |
-| `## Examples`    | grouped under `###` headings, usually by argument shape; option or workflow groups are fine where they help                                                                  |
-| `## Notes`       | behavior worth calling out                                                                                                                                                   |
-| `## Rules`       | `<HeaderRequirements />`, `<HeaderAssertions />`, `<HeaderTimeouts />`, each followed by bullets                                                                             |
-| `## Command Log` | a snippet, the rendered log as `<DocsImage>`, then the console output                                                                                                        |
-| `## History`     | version table, newest first                                                                                                                                                  |
-| `## See also`    | 2 to 5 sibling commands                                                                                                                                                      |
+| Section          | Contents                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `## Syntax`      | signatures in a `javascript` block, then `### Usage` (correct/incorrect), `### Arguments`, `<HeaderYields />` |
+| `## Examples`    | grouped under `###` headings, usually by argument shape; option or workflow groups are fine where they help   |
+| `## Notes`       | behavior worth calling out                                                                                    |
+| `## Rules`       | `<HeaderRequirements />`, `<HeaderAssertions />`, `<HeaderTimeouts />`, each followed by bullets              |
+| `## Command Log` | a snippet, the rendered log as `<DocsImage>`, then the console output                                         |
+| `## History`     | version table, newest first                                                                                   |
+| `## See also`    | 2 to 5 sibling commands                                                                                       |
 
 A **namespace page** (an object with several functions, like `Cypress.ensure`)
 adds `## Functions` before `## Examples`, one `### name()` entry per function,

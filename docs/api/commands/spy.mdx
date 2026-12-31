@@ -27,16 +27,6 @@ assertion. `cy.spy()` is not retryable, chainable, or timeout-able.
 cy.spy(object, method)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  spy(): Agent<sinon.SinonSpy>
-  spy(func: (...args: any[]) => any): Agent<sinon.SinonSpy>
-  spy<T>(obj: T, method: keyof T): Agent<sinon.SinonSpy>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

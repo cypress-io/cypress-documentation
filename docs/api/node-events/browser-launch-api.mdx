@@ -27,24 +27,6 @@ on('before:browser:launch', (browser = {}, launchOptions) => {
 
 :::
 
-### Signature
-
-```typescript
-interface PluginEvents {
-  (
-    action: 'before:browser:launch',
-    fn: (
-      browser: Browser,
-      afterBrowserLaunchOptions: BeforeBrowserLaunchOptions
-    ) =>
-      | void
-      | Promise<void>
-      | BeforeBrowserLaunchOptions
-      | Promise<BeforeBrowserLaunchOptions>
-  ): void
-}
-```
-
 <Icon name="angle-right" /> **browser _(object)_**
 
 An object describing the browser being launched, with the following properties:

@@ -21,18 +21,6 @@ callback finishes, the scope returns to what it was before `.within()`.
 .within(options, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  within(fn: (currentSubject: Subject) => void): Chainable<Subject>
-  within(
-    options: Partial<Loggable>,
-    fn: (currentSubject: Subject) => void
-  ): Chainable<Subject>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

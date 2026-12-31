@@ -28,18 +28,6 @@ cy.session(id, setup)
 cy.session(id, setup, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  session(
-    id: string | object,
-    setup: () => void,
-    options?: SessionOptions
-  ): Chainable<'created' | 'restored' | 'recreated'>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

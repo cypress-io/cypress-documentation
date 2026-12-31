@@ -21,25 +21,6 @@ name, such as [`cy.wait()`](/api/commands/wait) with multiple aliases.
 .spread(options, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  spread<S extends object | any[] | string | number | boolean>(
-    fn: (...args: any[]) => S
-  ): Chainable<S>
-  spread(fn: (...args: any[]) => void): Chainable<Subject>
-  spread<S extends object | any[] | string | number | boolean>(
-    options: Partial<Timeoutable>,
-    fn: (...args: any[]) => S
-  ): Chainable<S>
-  spread(
-    options: Partial<Timeoutable>,
-    fn: (...args: any[]) => void
-  ): Chainable<Subject>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

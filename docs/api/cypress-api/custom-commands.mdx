@@ -50,50 +50,6 @@ Cypress.Commands.addAll(options, callbackObj)
 Cypress.Commands.overwrite(name, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Commands {
-  add<T extends keyof Chainable>(name: T, fn: CommandFn<T>): void
-  add<T extends keyof Chainable>(
-    name: T,
-    options: CommandOptions & {
-      prevSubject: false
-    },
-    fn: CommandFn<T>
-  ): void
-  add<T extends keyof Chainable, S = any>(
-    name: T,
-    options: CommandOptions & {
-      prevSubject: true
-    },
-    fn: CommandFnWithSubject<T, S>
-  ): void
-  add<T extends keyof Chainable, S extends PrevSubject>(
-    name: T,
-    options: CommandOptions & {
-      prevSubject: S | ['optional']
-    },
-    fn: CommandFnWithSubject<T, PrevSubjectMap[S]>
-  ): void
-  add<T extends keyof Chainable, S extends PrevSubject>(
-    name: T,
-    options: CommandOptions & {
-      prevSubject: S[]
-    },
-    fn: CommandFnWithSubject<T, PrevSubjectMap<void>[S]>
-  ): void
-  overwrite<T extends keyof Chainable>(
-    name: T,
-    fn: CommandFnWithOriginalFn<T>
-  ): void
-  overwrite<T extends keyof Chainable, S extends PrevSubject>(
-    name: T,
-    fn: CommandFnWithOriginalFnAndSubject<T, PrevSubjectMap[S]>
-  ): void
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

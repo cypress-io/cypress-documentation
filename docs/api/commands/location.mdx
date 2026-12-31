@@ -21,18 +21,6 @@ cy.location(options)
 cy.location(key, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  location(options?: Partial<Loggable & Timeoutable>): Chainable<AUTLocation>
-  location<K extends keyof AUTLocation>(
-    key: K,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<AUTLocation[K]>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

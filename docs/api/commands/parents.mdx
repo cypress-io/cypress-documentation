@@ -24,24 +24,6 @@ up the DOM tree.
 .parents(selector, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  parents<K extends keyof HTMLElementTagNameMap>(
-    selector: K,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
-  parents<E extends Node = HTMLElement>(
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<E>>
-  parents<E extends Node = HTMLElement>(
-    selector: string,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<E>>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

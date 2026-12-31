@@ -27,19 +27,6 @@ cy.visit(url, options)
 cy.visit(options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  visit(url: string, options?: Partial<VisitOptions>): Chainable<AUTWindow>
-  visit(
-    options: Partial<VisitOptions> & {
-      url: string
-    }
-  ): Chainable<AUTWindow>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

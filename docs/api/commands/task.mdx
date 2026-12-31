@@ -46,18 +46,6 @@ cy.task(event, arg)
 cy.task(event, arg, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  task<S = unknown>(
-    event: string,
-    arg?: any,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<S>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

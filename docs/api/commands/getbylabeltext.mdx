@@ -38,21 +38,6 @@ cy.getByLabelText(text)
 cy.getByLabelText(text, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  getByLabelText<E extends Node = HTMLElement>(
-    text:
-      | string
-      | number
-      | RegExp
-      | ((text: string, element: Element | null) => boolean),
-    options?: Partial<GetByLabelTextOptions>
-  ): Chainable<JQuery<E>>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

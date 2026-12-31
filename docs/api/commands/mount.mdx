@@ -28,53 +28,6 @@ cy.mount(component)
 cy.mount(component, options)
 ```
 
-### Signature
-
-<Tabs groupId="frameworks">
-<TabItem value="React" active>
-
-```typescript
-export function mount(
-  jsx: React.ReactNode,
-  options?: MountOptions,
-  rerenderKey?: string
-): Cypress.Chainable<MountReturn>
-```
-
-</TabItem>
-<TabItem value="Angular">
-
-```typescript
-export function mount<T>(
-  component: Type<T> | string,
-  config?: MountConfig<T>
-): Cypress.Chainable<MountResponse<T>>
-```
-
-</TabItem>
-<TabItem value="Vue">
-
-:::info
-
-`mount()` from `cypress/vue` declares one overload for each kind of Vue component: class components, functional components, and components declared with `defineComponent`. See the [`cypress/vue` mount declarations](https://github.com/cypress-io/cypress/blob/v16.7.0/npm/vue/src/index.ts) for the full list.
-
-:::
-
-</TabItem>
-<TabItem value="Svelte">
-
-```typescript
-export function mount(
-  Component: Component<Record<string, any>, Record<string, any>, any>,
-  options?: Omit<MountOptions, 'target'> & {
-    log?: boolean
-  }
-): Cypress.Chainable<MountReturn>
-```
-
-</TabItem>
-</Tabs>
-
 ### Arguments
 
 <Icon name="angle-right" /> **component**

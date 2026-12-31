@@ -25,24 +25,6 @@ Get the previous sibling of each DOM element in a set. With a selector,
 .prev(selector, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  prev<K extends keyof HTMLElementTagNameMap>(
-    selector: K,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<HTMLElementTagNameMap[K]>>
-  prev<E extends Node = HTMLElement>(
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<E>>
-  prev<E extends Node = HTMLElement>(
-    selector: string,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<JQuery<E>>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

@@ -29,21 +29,6 @@ cy.origin(url, callbackFn)
 cy.origin(url, options, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  origin<T>(urlOrDomain: string, fn: () => void): Chainable<T>
-  origin<T, S>(
-    urlOrDomain: string,
-    options: {
-      args: T
-    },
-    fn: (args: T) => void
-  ): Chainable<S>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

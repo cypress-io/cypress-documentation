@@ -26,43 +26,6 @@ fire.
 .trigger(eventName, x, y, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  trigger<K extends keyof DocumentEventMap>(
-    eventName: K,
-    options?: Partial<TriggerOptions & ObjectLike & DocumentEventMap[K]>
-  ): Chainable<Subject>
-  trigger<K extends keyof DocumentEventMap>(
-    eventName: K,
-    position?: PositionType,
-    options?: Partial<TriggerOptions & ObjectLike & DocumentEventMap[K]>
-  ): Chainable<Subject>
-  trigger<K extends keyof DocumentEventMap>(
-    eventName: K,
-    x: number,
-    y: number,
-    options?: Partial<TriggerOptions & ObjectLike & DocumentEventMap[K]>
-  ): Chainable<Subject>
-  trigger(
-    eventName: string,
-    position?: PositionType,
-    options?: Partial<TriggerOptions & ObjectLike>
-  ): Chainable<Subject>
-  trigger(
-    eventName: string,
-    options?: Partial<TriggerOptions & ObjectLike>
-  ): Chainable<Subject>
-  trigger(
-    eventName: string,
-    x: number,
-    y: number,
-    options?: Partial<TriggerOptions & ObjectLike>
-  ): Chainable<Subject>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

@@ -1768,7 +1768,6 @@ packages. Guessing the path wastes a search; the resolver hands you the line.
 | Page section             | Source of truth                                                                                          |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |
 | `## Syntax`              | the command's declaration in the type definitions — the signature a reader autocompletes                 |
-| `### Signature`          | the same declaration, copied verbatim (see [Signature blocks](#signature-blocks))                        |
 | Usage, correct           | `prevSubject` in the `Commands.addAll` call — it lists every subject the command accepts                 |
 | `### Arguments`          | the options interface in the type definitions, plus the `_.defaults({...})` call that sets each default  |
 | `<HeaderYields />`       | what the command function returns, and whether it is registered with `addQuery` (retried) or `add` (not) |
@@ -1782,48 +1781,6 @@ Commands are one surface of three. `Cypress.*` APIs are implemented in
 siblings), and configuration is defined in `packages/config/src/`. Node events
 live in `packages/server/lib/plugins/`, which the checkout does not include —
 read those on GitHub.
-
-### Signature blocks
-
-Every `/api` page that documents one API shows its published TypeScript
-declaration in a `### Signature` block, right after the `javascript` syntax
-block in `## Syntax`. The `javascript` block shows how a reader calls the API;
-the signature shows the exact types their editor checks against.
-
-```typescript
-interface Chainable<Subject = any> {
-  press(
-    key: SupportedKey,
-    options?: Partial<Loggable & Timeoutable>
-  ): Chainable<null>
-}
-```
-
-- **Copy the declaration, never write it.** Take it from the published types in
-  `.cypress-source/`: `cli/types/*.d.ts` for most APIs,
-  `packages/network-interception/lib/types/` for `cy.intercept()` and the alias
-  forms of `cy.wait()`, and `npm/<framework>/src/` for `cy.mount()`. Never
-  simplify a type or drop an overload. A hand-written signature drifts, which is
-  how `cy.press()` and `cy.prompt()` came to document `void` returns their
-  types never had.
-- **Wrap it in the interface that declares it**, with the interface's own type
-  parameters: `interface Chainable<Subject = any>` for commands,
-  `interface Cypress` for `Cypress.*` APIs, `interface Commands` for custom
-  commands and queries, and `interface PluginEvents` for node events. The block
-  stays valid TypeScript, and the interface names where the member lives.
-- **Keep every overload, in source order, and strip the comments.** JSDoc
-  duplicates the page and drifts from it. Let Prettier format the block.
-- **Tag it `typescript`, with no `title`.** It isn't a file the reader creates.
-- **On a page with no `## Syntax`**, such as the Preprocessors API, put the
-  block in `## Usage`, before its first `###` heading.
-- **For `cy.mount()`**, show each framework's declaration in framework tabs.
-  Where a framework's overloads would run to hundreds of lines (`cypress/vue`),
-  the tab links to the declarations instead.
-- **Skip pages that document no single API**: overviews, the catalog of
-  events, and workaround pages such as `hover`.
-
-When the declaration disagrees with the page's Arguments or Yields, flag it as
-a conflict, like any other source disagreement below.
 
 ### Using what you find
 
@@ -1853,15 +1810,15 @@ The namespace layout gives each function one place.
 [`docs/api/cypress-api/ensure.mdx`](./docs/api/cypress-api/ensure.mdx) is the
 model page. The sections, in order:
 
-| Section        | Contents                                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Intro          | the value: what the object gives the reader, then a pointer to `## Functions` and `## Examples`                   |
-| `## Syntax`    | every signature in one `javascript` block, then `### Signature`, `### Usage`, `### Arguments`, `### Return value` |
-| `## Functions` | an index table (function linked to its entry, one-line summary), then one `### name()` per function               |
-| `## Examples`  | complete, runnable recipes that combine functions, under task headings                                            |
-| `## Notes`     | only behavior that applies across functions                                                                       |
-| `## History`   | version table, newest first                                                                                       |
-| `## See also`  | related pages                                                                                                     |
+| Section        | Contents                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Intro          | the value: what the object gives the reader, then a pointer to `## Functions` and `## Examples`     |
+| `## Syntax`    | every signature in one `javascript` block, then `### Usage`, `### Arguments`, `### Return value`    |
+| `## Functions` | an index table (function linked to its entry, one-line summary), then one `### name()` per function |
+| `## Examples`  | complete, runnable recipes that combine functions, under task headings                              |
+| `## Notes`     | only behavior that applies across functions                                                         |
+| `## History`   | version table, newest first                                                                         |
+| `## See also`  | related pages                                                                                       |
 
 - **Alphabetical order, everywhere.** The Syntax block, the index table, and the
   `### name()` entries list functions in the same alphabetical order, so a

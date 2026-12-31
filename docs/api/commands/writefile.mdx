@@ -38,29 +38,6 @@ cy.writeFile(filePath, contents, options)
 cy.writeFile(filePath, contents, encoding, options)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  writeFile(
-    filePath: string,
-    contents: FileContents,
-    encoding: Encodings
-  ): Chainable<null>
-  writeFile(
-    filePath: string,
-    contents: FileContents,
-    options?: Partial<WriteFileOptions & Timeoutable>
-  ): Chainable<null>
-  writeFile(
-    filePath: string,
-    contents: FileContents,
-    encoding: Encodings,
-    options?: Partial<WriteFileOptions & Timeoutable>
-  ): Chainable<null>
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

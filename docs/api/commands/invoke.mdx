@@ -27,38 +27,6 @@ subject, use [`.its()`](/api/commands/its).
 .invoke(options, functionName, args...)
 ```
 
-### Signature
-
-```typescript
-interface Chainable<Subject = any> {
-  invoke<
-    K extends keyof Subject,
-    F extends ((...args: any[]) => any) & Subject[K],
-    R = ReturnType<F>,
-  >(
-    functionName: K,
-    ...args: any[]
-  ): Chainable<R>
-  invoke<
-    K extends keyof Subject,
-    F extends ((...args: any[]) => any) & Subject[K],
-    R = ReturnType<F>,
-  >(
-    options: Partial<Loggable & Timeoutable>,
-    functionName: K,
-    ...args: any[]
-  ): Chainable<R>
-  invoke<T extends (...args: any[]) => any, Subject extends T[]>(
-    index: number
-  ): Chainable<ReturnType<T>>
-  invoke<T extends (...args: any[]) => any, Subject extends T[]>(
-    options: Partial<Loggable & Timeoutable>,
-    index: number
-  ): Chainable<ReturnType<T>>
-  invoke(propertyPath: string, ...args: any[]): Chainable
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**

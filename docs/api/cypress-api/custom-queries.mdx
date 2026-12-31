@@ -56,18 +56,6 @@ Cypress.Commands.addQuery(name, callbackFn)
 Cypress.Commands.overwriteQuery(name, callbackFn)
 ```
 
-### Signature
-
-```typescript
-interface Commands {
-  addQuery<T extends keyof Chainable>(name: T, fn: QueryFn<T>): void
-  overwriteQuery<T extends keyof Chainable>(
-    name: T,
-    fn: QueryFnWithOriginalFn<T>
-  ): void
-}
-```
-
 ### Usage
 
 <Icon name="check-circle" color="green" /> **Correct Usage**
