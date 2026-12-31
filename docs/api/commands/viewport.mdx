@@ -318,8 +318,8 @@ scales the application down and centers it in the preview pane. The application
 still renders at the full viewport size, so scaling changes neither its layout
 nor any value your tests read, such as `window.innerWidth`.
 
-Because the viewport is the same size on every machine, tests pass or fail the
-same way on any screen, including in continuous integration.
+Because the viewport is the same size on every machine, the layout your tests
+see is the same on any screen, including in continuous integration.
 
 ### `cy.viewport()` sizes the application, not the browser window
 
@@ -360,7 +360,8 @@ the viewport size in effect when that command ran.
 
 <HeaderTimeouts />
 
-- `cy.viewport()` cannot time out.
+- `cy.viewport()` can time out waiting for the Cypress App to resize the
+  viewport.
 
 ## Command Log
 
@@ -382,7 +383,7 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/viewport/viewport-size-width-and-height-changes-and-is-shown-in-the-commands.png"
-  alt="Command Log with a VIEWPORT 320, 480 row between the navbar assertions"
+  alt="Command Log with a viewport 320, 480 row between the navbar assertions"
 />
 
 Click `viewport` in the Command Log to print these details to the console:
