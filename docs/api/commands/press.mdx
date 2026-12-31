@@ -258,6 +258,29 @@ Native key events put the browser into a state of [transient activation](https:/
 
 - `cy.press()` can time out waiting for the browser to dispatch the key events. The command waits up to the [`defaultCommandTimeout`](/app/references/configuration#Timeouts) (or the `timeout` option, when passed) before failing.
 
+## Command Log
+
+**_Press Tab to move focus to the next input_**
+
+```javascript
+cy.get('input.first').focus()
+cy.press(Cypress.Keyboard.Keys.TAB)
+```
+
+The commands above display in the Command Log as:
+
+<DocsImage
+  src="/img/api/press/command-log-press-tab.png"
+  alt="Command Log showing the get command, the focus command, and the press command with the Tab key"
+/>
+
+Click `press` in the Command Log to print these details to the console:
+
+<DocsImage
+  src="/img/api/press/console-press-tab.png"
+  alt="Browser console showing the press command and the Tab key it dispatched"
+/>
+
 ## History
 
 | Version                                    | Changes                                                                                  |
