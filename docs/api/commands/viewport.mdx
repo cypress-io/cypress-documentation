@@ -124,11 +124,11 @@ describe('Nav Menus', () => {
     })
   })
 
-  context('iphone-5 resolution', () => {
+  context('mobile resolution', () => {
     beforeEach(() => {
       // run these tests as if in a mobile browser
       // and ensure our responsive UI is correct
-      cy.viewport('iphone-5')
+      cy.viewport(375, 667)
     })
 
     it('displays mobile menu on click', () => {
@@ -191,11 +191,14 @@ cy.viewport('iphone-6') // viewport is now 375 × 667 px
 cy.viewport('iphone-6', 'landscape')
 ```
 
-#### Test a tablet in landscape
+#### Set landscape dimensions with width and height
+
+Orientation applies to presets. With numbers, pass the width and height in
+landscape order:
 
 ```javascript
-// viewport is now 1024 × 768 px
-cy.viewport('ipad-2', 'landscape')
+// a 768 × 1024 px tablet held in landscape
+cy.viewport(1024, 768)
 ```
 
 ### Media queries
@@ -209,13 +212,13 @@ assertion waits for the resize to finish.
 ```javascript
 cy.visit('https://example.cypress.io')
 
-cy.viewport('iphone-6')
+cy.viewport(375, 667)
 cy.window()
   .invoke('matchMedia', '(max-width: 767px)')
   .its('matches')
   .should('be.true')
 
-cy.viewport('macbook-15')
+cy.viewport(1280, 720)
 cy.window()
   .invoke('matchMedia', '(max-width: 767px)')
   .its('matches')
