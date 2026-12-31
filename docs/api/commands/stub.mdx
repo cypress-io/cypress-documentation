@@ -1,6 +1,6 @@
 ---
 title: 'cy.stub()'
-description: Replace a function, record its usage, and control its behavior in Cypress.
+description: Stub a function or method in Cypress to control what it returns and record its calls.
 sidebar_label: stub
 ---
 
@@ -8,15 +8,14 @@ sidebar_label: stub
 
 # stub
 
-Replace a function, record its usage, and control its behavior.
+Stub a function or method to control what it returns and record its calls.
 
-`cy.stub()` is a utility function, and is not a Cypress command, query, or
-assertion. `cy.stub()` is not retryable, chainable, or timeout-able.
+`cy.stub()` runs synchronously and returns the stub right away.
 
 :::info
 
-**Note:** `.stub()` assumes you are already familiar with our guide:
-[Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks)
+For when to spy, stub, or control time, read
+[Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks).
 
 :::
 
@@ -24,6 +23,7 @@ assertion. `cy.stub()` is not retryable, chainable, or timeout-able.
 
 ```javascript
 cy.stub()
+cy.stub(object)
 cy.stub(object, method)
 ```
 
@@ -34,28 +34,52 @@ cy.stub(object, method)
 ```javascript
 cy.stub(user, 'addFriend')
 cy.stub(user, 'addFriend').as('addFriend')
+const callback = cy.stub()
+cy.stub(user)
 ```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.stub(user, 'addFriend').should('be.called') // Errors: a stub isn't a Cypress chain
+```
+
+To assert on a stub with retries, alias it and retrieve it with `cy.get()`:
+
+```javascript
+cy.stub(user, 'addFriend').as('addFriend')
+cy.get('@addFriend').should('be.called')
+```
+
+Stubs record calls the same way spies do, so every assertion pattern on the
+`cy.spy()` page works on stubs too, including Sinon matchers and reading a
+call's arguments. See
+[Spy assertions and arguments](/api/commands/spy#Spy-assertions-and-arguments).
 
 ### Arguments
 
 <Icon name="angle-right" /> **object _(Object)_**
 
-The `object` that has the `method` to be replaced.
+The `object` that has the `method` to replace. Without a `method`,
+`cy.stub()` replaces every method on `object` with a stub.
 
 <Icon name="angle-right" /> **method _(String)_**
 
-The name of the `method` on the `object` to be wrapped.
+The name of the `method` on the `object` to replace. The `object` needs to have
+the `method`: stubbing a property it doesn't have throws
+`TypeError: Cannot stub non-existent own property <method>`.
 
 <HeaderYields />
 
-- `cy.stub()` is _synchronous_ and returns a value (the stub) instead of a
-  Promise-like chain-able object. You can alias the stub.
-- `cy.stub()` returns a [Sinon.js stub](http://sinonjs.org). `cy.stub()` supports all
-  methods found on [Sinon.js](http://sinonjs.org) spies and stubs.
+- `cy.stub()` and `cy.stub(object, method)` return a
+  [Sinon.JS stub](https://sinonjs.org/concepts/stubs/), which supports every
+  Sinon.JS spy and stub method, plus `.as()` and `.log()`.
+- `cy.stub(object)` returns `object`, with each of its methods replaced by a
+  stub.
 
 ## Examples
 
-### Method
+### No arguments
 
 #### Create a stub and manually replace a function
 
@@ -67,6 +91,52 @@ App.start()
 expect(util.addListeners).to.be.called
 ```
 
+A stub you assign by hand stays on `util`, along with its call history, in the
+tests that follow. When later tests need the original method back, replace it
+with `cy.stub(util, 'addListeners')` instead, which Cypress restores before
+each test.
+
+#### Stub a callback prop in a component test
+
+Pass a stub as a component's callback prop to check how the component calls
+it. A stub also returns a value the component can use, such as a resolved
+promise for an async submit handler.
+
+```jsx
+const onSubmit = cy.stub().resolves({ ok: true }).as('onSubmit')
+cy.mount(<SignInForm onSubmit={onSubmit} />)
+
+cy.get('[data-cy="email"]').type('jane@cypress.io')
+cy.contains('button', 'Sign in').click()
+
+cy.get('@onSubmit').should('have.been.calledWith', { email: 'jane@cypress.io' })
+cy.contains('Welcome back').should('be.visible')
+```
+
+### Object
+
+#### Replace every method on an object
+
+`cy.stub(object)` replaces every method on `object` with a stub and returns
+`object`. Each method then records its calls and returns `undefined` until you
+give it a behavior.
+
+```javascript title="spec.cy.js"
+// assume App.start calls util.addListeners and util.loadConfig
+cy.stub(util)
+util.loadConfig.returns({ theme: 'dark' })
+
+App.start()
+expect(util.addListeners).to.be.called
+expect(util.loadConfig).to.be.called
+```
+
+The Command Log lists the object as one stub and doesn't log each call. To
+alias a stub or turn off its logging, stub that method by name with
+`cy.stub(object, method)` and chain `.as()` or `.log()` off it.
+
+### Method
+
 #### Replace a method with a stub
 
 ```javascript
@@ -75,6 +145,27 @@ cy.stub(util, 'addListeners')
 
 App.start()
 expect(util.addListeners).to.be.called
+```
+
+#### More `cy.stub()` examples
+
+See the [stubbing and spying recipes](/app/references/recipes#Stubbing-and-spying)
+for complete examples.
+
+### Control what a Cypress stub returns
+
+#### Return a value from a stubbed method
+
+```javascript
+// assume App.start calls util.addListeners, which returns a function
+// that removes the listeners
+const removeStub = cy.stub()
+
+cy.stub(util, 'addListeners').returns(removeStub)
+
+App.start()
+App.stop()
+expect(removeStub).to.be.called
 ```
 
 #### Replace a method with a function
@@ -91,145 +182,223 @@ App.start()
 expect(listenersAdded).to.be.true
 ```
 
-#### Specify the return value of a stubbed method
+#### Return different values for different arguments
+
+Set a default with `.returns()`, then chain `.withArgs()` to return something
+else for specific arguments. A call that matches `.withArgs()` uses its
+behavior, and every other call uses the default.
 
 ```javascript
-// assume App.start calls util.addListeners, which returns a function
-// that removes the listeners
-const removeStub = cy.stub()
-
-cy.stub(util, 'addListeners').returns(removeStub)
+// assume App.start calls flags.isEnabled(name) for each feature it shows
+const isEnabled = cy.stub(flags, 'isEnabled').returns(false)
+isEnabled.withArgs('new-checkout').returns(true)
 
 App.start()
-App.stop()
-expect(removeStub).to.be.called
+cy.contains('New checkout').should('be.visible')
+cy.contains('Beta search').should('not.exist')
 ```
+
+#### Resolve or reject a stubbed async method
+
+`.resolves()` makes the stub return a promise that resolves with a value, and
+`.rejects()` returns one that rejects with an error. Use `.rejects()` to test an
+error state that's hard to reach with a real server.
+
+```javascript
+// assume App.start calls api.fetchUser() and shows the user's name
+cy.stub(api, 'fetchUser').resolves({ name: 'Jane Lane' })
+
+App.start()
+cy.contains('Jane Lane').should('be.visible')
+```
+
+```javascript
+// assume App.start shows the error message when api.fetchUser() fails
+cy.stub(api, 'fetchUser').rejects(new Error('Network error'))
+
+App.start()
+cy.contains('Network error').should('be.visible')
+```
+
+`.resolves()` and `.rejects()` return a [`Cypress.Promise`](/api/utilities/promise),
+the Bluebird promise Cypress bundles, rather than a native `Promise`. Code that
+awaits the result or calls `.then()` works the same, but a check such as
+`result instanceof Promise` returns `false`.
+
+#### Fake one call and run the original method for the rest
+
+`.callThrough()` runs the original method for every call that no other behavior
+matches. Chain `.withArgs()` to fake only the calls you choose.
+
+```javascript
+// assume settings.get(key) reads a stored setting
+const get = cy.stub(settings, 'get').callThrough()
+get.withArgs('theme').returns('dark')
+
+expect(settings.get('theme')).to.equal('dark') // faked
+expect(settings.get('language')).to.equal('en') // runs the original method
+```
+
+### Stub built-in browser window methods
 
 #### Replace built-in window methods like prompt
 
-In end-to-end tests, replacing built-in `window` methods needs to happen _after_
-Cypress visits the page, but _before_ the application under test loads. You can
-do this by stubbing functions inside the [`cy.visit()`](/api/commands/visit)
-command `onBeforeLoad` function.
+In end-to-end tests, stub built-in `window` methods in the
+[`cy.visit()`](/api/commands/visit) `onBeforeLoad` function. Cypress calls
+`onBeforeLoad` after it creates the page's `window` and before your
+application's code runs, so the application calls the stub. In component tests,
+Cypress doesn't reload the page, so stub the method before you mount the
+component.
 
-In Component tests, because Cypress doesn't reload the page, all you need to do is
-stub functions before mounting your component.
+This example assumes the application calls `window.prompt()` as it loads and
+puts the answer in a `.name` input.
 
 :::visit-mount-example
 
 ```js
 -{cy.visit('http://localhost:3000', {
   onBeforeLoad(win) {
-    // Stub your functions here
-    cy.stub(win, 'prompt').returns('my custom message')
+    cy.stub(win, 'prompt').returns('my custom message').as('prompt')
   },
-})
+})::cy.stub(window, 'prompt').returns('my custom message').as('prompt')
+cy.mount(<NameForm />)}-
 
-App.start()::// Stub your functions here
-cy.mount()
-cy.stub(window, 'prompt').returns('my custom message')
-
-// After that, mount your component
-cy.mount(<MyComponent />)}-
-
-cy.window().its('prompt').should('be.called')
+cy.get('@prompt').should('be.called')
 cy.get('.name').should('have.value', 'my custom message')
 ```
 
 :::
 
-#### Disable logging to Command Log
+#### Choose Cancel in a window.confirm() dialog
 
-You can chain a `.log(bool)` method to disable `cy.stub()` calls from being
-shown in the Command Log. Disabling the log may be useful when your application calls your stubs an
-excessive number of times.
+Cypress accepts `window.confirm()` dialogs for you, so a test of the "Cancel"
+path stubs `confirm` to return `false`. This example assumes the "Delete"
+button asks for confirmation before it removes the item.
 
-```javascript
-const obj = {
-  foo() {},
-}
-const stub = cy.stub(obj, 'foo').log(false)
+:::visit-mount-example
+
+```js
+-{cy.visit('http://localhost:3000', {
+  onBeforeLoad(win) {
+    cy.stub(win, 'confirm').returns(false).as('confirm')
+  },
+})::cy.stub(window, 'confirm').returns(false).as('confirm')
+cy.mount(<TodoItem title="Buy milk" />)}-
+
+cy.contains('button', 'Delete').click()
+cy.get('@confirm').should('have.been.calledOnce')
+cy.contains('Buy milk').should('be.visible')
 ```
 
-#### More `cy.stub()` examples
+:::
 
-:::info
+In end-to-end tests, returning `false` from a `window:confirm` event handler
+also chooses "Cancel". See
+[Control whether you accept or reject confirmations](/api/cypress-api/catalog-of-events#Control-whether-you-accept-or-reject-confirmations).
 
-[Check out our example recipe testing spying, stubbing, and time](/app/references/recipes#Stubbing-and-spying)
+#### Stub window.open() to keep the test in one tab
+
+Stub `window.open()` so a link or button that opens a new tab stays in the
+test, then assert on the URL it was called with.
+
+:::visit-mount-example
+
+```js
+-{cy.visit('http://localhost:3000', {
+  onBeforeLoad(win) {
+    cy.stub(win, 'open').as('open')
+  },
+})::cy.stub(window, 'open').as('open')
+cy.mount(<HelpButton />)}-
+
+cy.contains('button', 'Open docs').click()
+cy.get('@open').should('have.been.calledWith', 'https://docs.cypress.io')
+```
 
 :::
 
 ### Aliases
 
-You can alias stubs, similar to how [`.as()`](/api/commands/as) works. Aliasing can
-make your stubs easier to identify in error messages and Cypress's command log,
-and retrieve them later for assertions using `cy.get()`.
+Chain `.as()` to alias a stub, the same way [`.as()`](/api/commands/as) aliases
+a command's subject. The alias names the stub in the Command Log and in the
+failure message of assertions such as `have.been.called`, and `cy.get()`
+retrieves the stub by its alias for assertions that retry.
 
 ```javascript
-const obj = {
-  foo() {},
+const user = {
+  addFriend() {},
 }
-const stub = cy.stub(obj, 'foo').as('anyArgs')
-const withFoo = stub.withArgs('foo').as('withFoo')
+const addFriend = cy.stub(user, 'addFriend').as('addFriend')
+const addJane = addFriend.withArgs('jane').as('addJane')
 
-obj.foo()
+user.addFriend('joe')
 
-expect(stub).to.be.called
-cy.get('@withFoo').should('be.called') // purposefully failing assertion
+expect(addFriend).to.be.called
+cy.get('@addJane').should('be.called') // purposefully failing assertion
 ```
 
-The command log shows the following:
+In the Command Log, each alias labels its stub, and the failed assertion names
+`addJane`:
 
 <DocsImage
   src="/img/api/stub/stubs-with-aliases-and-error-in-command-log.png"
-  alt="stubs with aliases"
+  alt="Command Log listing the addFriend stub and its withArgs child aliased addJane, with the failed addJane assertion"
 />
 
 ## Notes
 
-### Restores
+### Difference between cy.spy() and cy.stub()
 
-#### Automatic reset/restore between tests
+<SpyVsStub />
 
-`cy.stub()` creates stubs in a
-[sandbox](https://sinonjs.org/concepts/sandboxes/), so all stubs created are
-automatically reset/restored between tests without you having to explicitly
-reset/restore them.
+### Stubs reset and restore between tests
 
-### Differences
+`cy.stub()` creates each stub in a Sinon
+[sandbox](https://sinonjs.org/concepts/sandboxes/), and Cypress restores the
+sandbox before every test. Every method that `cy.stub(object, method)` or
+`cy.stub(object)` replaced has its original back when the next test starts. A
+stub you assign to a property yourself, such as `util.addListeners = cy.stub()`,
+stays in place.
 
-#### Difference between cy.spy() and cy.stub()
+### Create stubs in beforeEach() so every test gets them
 
-The main difference between `cy.spy()` and [`cy.stub()`](/api/commands/stub) is
-that `cy.spy()` does not replace the method, it only wraps it. So, while
-`cy.spy()` records invocations, it still calls the original method. Wrapping can be very
-useful when testing methods on native browser objects. You can verify your test
-calls a method and still have the original method action invoked.
+Cypress restores the sandbox before each test, including stubs created in a
+`before()` hook, so those stubs apply only to the first test. Create stubs that
+every test needs in `beforeEach()`:
+
+```javascript
+beforeEach(() => {
+  cy.stub(util, 'loadConfig').returns({ theme: 'dark' })
+})
+```
 
 ## Command Log
 
 **_Create a stub, alias it, and call it_**
 
 ```javascript
-const obj = {
-  foo() {},
+const cart = {
+  addItem() {},
 }
-const stub = cy.stub(obj, 'foo').as('foo')
+const addItem = cy.stub(cart, 'addItem').as('addItem')
 
-obj.foo('foo', 'bar')
-expect(stub).to.be.called
+cart.addItem('sku-123', 2)
+expect(addItem).to.be.called
 ```
 
-The command above displays in the Command Log as:
+This code displays in the Command Log as:
 
-<DocsImage src="/img/api/stub/stub-in-command-log.png" alt="Command Log stub" />
+<DocsImage
+  src="/img/api/stub/stub-in-command-log.png"
+  alt="Command Log listing the stub aliased addItem in the Spies / Stubs table, its call with sku-123 and 2, and the passing called assertion"
+/>
 
 Click the `(stub-1)` event in the Command Log to print these details to the
 console:
 
 <DocsImage
   src="/img/api/stub/inspect-the-stubbed-object-and-any-calls-or-arguments-made.png"
-  alt="Console Log stub"
+  alt="Browser console showing the stub-1 called event with the stub's call number, alias, stubbed object, arguments, and context"
 />
 
 ## History
@@ -237,7 +406,7 @@ console:
 | Version                                    | Changes                   |
 | ------------------------------------------ | ------------------------- |
 | [0.20.0](/app/references/changelog#0-20-0) | Added `.log(bool)` method |
-| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` command added |
+| [0.18.8](/app/references/changelog#0-18-8) | `cy.stub()` added         |
 
 ## See also
 
@@ -246,4 +415,3 @@ console:
 - [`cy.spy()`](/api/commands/spy)
 - [Guide: Stubs, Spies, and Clocks](/app/guides/stubs-spies-and-clocks)
 - [Recipe: Stubbing, Spying](/app/references/recipes#Stubbing-and-spying)
-- [Recipe: Unit Test - Stubbing Dependencies](/app/references/recipes)
