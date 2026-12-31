@@ -199,22 +199,6 @@ and finds the match.
 cy.get('li').last().prevAll('.active')
 ```
 
-#### Check the label right before a form field
-
-When a form places each `<label>` directly before its input, `.prev('label')`
-reaches the label a user reads next to the field.
-
-```html title="index.html"
-<form>
-  <label for="email">Email</label>
-  <input id="email" type="email" />
-</form>
-```
-
-```javascript title="spec.cy.js"
-cy.get('#email').prev('label').should('have.text', 'Email')
-```
-
 ### Assertions
 
 #### Assert that an element is the first sibling
@@ -279,42 +263,6 @@ the user came from.
 
 ```javascript title="spec.cy.js"
 cy.get('.step.current').prev().should('have.class', 'complete')
-```
-
-#### Wait for a message the app inserts before an element
-
-The test waits for the app to add a status message before the form, and later
-waits for the app to remove it.
-
-```html title="index.html"
-<form>
-  <input name="name" value="Jane" />
-  <button type="submit">Save</button>
-</form>
-<script>
-  const form = document.querySelector('form')
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault()
-    setTimeout(() => {
-      form.insertAdjacentHTML(
-        'beforebegin',
-        '<p class="alert" role="status">Settings saved</p>'
-      )
-    }, 500)
-  })
-
-  form.querySelector('input').addEventListener('input', () => {
-    document.querySelector('.alert')?.remove()
-  })
-</script>
-```
-
-```javascript title="spec.cy.js"
-cy.contains('button', 'Save').click()
-cy.get('form').prev('.alert').should('contain', 'Settings saved')
-cy.get('input[name="name"]').type(' Doe')
-cy.get('form').prev('.alert').should('not.exist')
 ```
 
 ## Notes
