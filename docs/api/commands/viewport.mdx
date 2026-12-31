@@ -1,6 +1,6 @@
 ---
 title: 'cy.viewport()'
-description: Control the size and orientation of the screen for your application in Cypress.
+description: Set the width and height of your application's viewport in Cypress, in pixels or with a device preset.
 sidebar_label: viewport
 ---
 
@@ -8,13 +8,14 @@ sidebar_label: viewport
 
 # viewport
 
-Control the size and orientation of the screen for your application.
+Set the width and height of your application's viewport, in pixels or with a
+device preset, to test how your app responds to different screen sizes.
 
 :::info
 
-You can set the viewport's width and height globally by defining `viewportWidth`
-and `viewportHeight` in the
-[Cypress configuration](/app/references/configuration).
+To set the default viewport size for every test, define `viewportWidth` and
+`viewportHeight` in the
+[Cypress configuration](/app/references/configuration#Viewport).
 
 :::
 
@@ -32,8 +33,16 @@ cy.viewport(preset, orientation, options)
 <Icon name="check-circle" color="green" /> **Correct Usage**
 
 ```javascript
-cy.viewport(550, 750) // Set viewport to 550px x 750px
-cy.viewport('iphone-6') // Set viewport to 375px x 667px
+cy.viewport(550, 750) // Set viewport to 550 × 750 px
+cy.viewport('iphone-6') // Set viewport to 375 × 667 px
+```
+
+<Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
+
+```javascript
+cy.viewport(320) // Errors, needs both a width and a height
+cy.viewport('iphone-6', 'sideways') // Errors, orientation must be 'portrait' or 'landscape'
+cy.viewport('320', '480') // Errors, strings are read as a preset name
 ```
 
 ### Arguments
@@ -73,8 +82,8 @@ A preset dimension to set the viewport. Preset supports the following options:
 
 <Icon name="angle-right" /> **orientation _(String)_**
 
-The orientation of the screen. The _default orientation_ is `portrait`. Pass
-`landscape` as the orientation to reverse the width/height.
+The orientation of the screen: `portrait` (the default) or `landscape`. Pass
+`landscape` to swap the preset's width and height.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -92,7 +101,7 @@ Pass in an options object to change the default behavior of `cy.viewport()`.
 
 ### Width, Height
 
-#### Resize the viewport to 1024px x 768px
+#### Resize the viewport to 1024 × 768 px
 
 ```javascript
 cy.viewport(1024, 768)
@@ -138,7 +147,9 @@ describe('Nav Menus', () => {
 #### Run the same test at each of your app's breakpoints
 
 Name each breakpoint after the layout it targets, so the Command Log shows which
-size a failing test ran at.
+size a failing test ran at. The blog post
+[Use meaningful smoke tests](https://www.cypress.io/blog/2019/12/06/use-meaningful-smoke-tests/?utm_source=docs.cypress.io&utm_medium=api-viewport)
+walks through this pattern.
 
 :::visit-mount-example
 
@@ -167,7 +178,7 @@ describe('Brand logo', () => {
 #### Resize the viewport to iPhone 6 width and height
 
 ```javascript
-cy.viewport('iphone-6') // viewport will change to 375px x 667px
+cy.viewport('iphone-6') // viewport is now 375 × 667 px
 ```
 
 ### Orientation
@@ -175,15 +186,15 @@ cy.viewport('iphone-6') // viewport will change to 375px x 667px
 #### Change the orientation to landscape
 
 ```javascript
-// the viewport will now be changed to 667px x 375px
-// and simulates the user holding the iPhone in landscape
+// viewport is now 667 × 375 px,
+// as if the user holds the iPhone in landscape
 cy.viewport('iphone-6', 'landscape')
 ```
 
 #### Test a tablet in landscape
 
 ```javascript
-// the viewport will now be changed to 1024px x 768px
+// viewport is now 1024 × 768 px
 cy.viewport('ipad-2', 'landscape')
 ```
 
@@ -213,51 +224,21 @@ cy.window()
 
 ## Notes
 
-### devicePixelRatio
+### Default viewport size for end-to-end and component tests
 
-#### `devicePixelRatio` is not simulated
+Until a test calls `cy.viewport()`, Cypress uses these default sizes:
 
-Follow [#7075](https://github.com/cypress-io/cypress/issues/7075) if you need
-this supported.
+- End-to-end tests: 1000 × 660 px
+- Component tests: 500 × 500 px
 
-### Restores
+Cypress returns the viewport to its default size before each test, so a
+`cy.viewport()` call never carries over into the next test.
 
-#### Cypress restores the viewport in the snapshot
-
-When hovering over each command, Cypress automatically displays the snapshot
-in the viewport dimensions that existed when that command ran.
-
-### Defaults
-
-#### Default sizing
-
-Until you issue a `cy.viewport()` command, Cypress sets the viewport to these
-default dimensions:
-
-- End-to-end tests: `1000px` wide and `660px` high
-- Component tests: `500px` wide and `500px` high
-
-You can
-[change these default dimensions](/app/references/configuration#Viewport) by
-adding the following to your Cypress configuration:
-
-:::cypress-config-example
-
-```ts
-{
-  viewportWidth: 1000,
-  viewportHeight: 660,
-}
-```
-
-:::
-
-Additionally, Cypress automatically sets the viewport to its default size
-between each test.
-
-To give end-to-end and component tests different defaults, set the values inside
-the `e2e` and `component` objects. In the `component` object, keep your existing
-`devServer` alongside them:
+To [change the defaults](/app/references/configuration#Viewport), set
+`viewportWidth` and `viewportHeight` in your Cypress configuration. Set them at
+the top level to apply to both testing types, or inside the `e2e` and
+`component` objects to give each its own size. In the `component` object, keep
+your existing `devServer` alongside them:
 
 :::cypress-config-example
 
@@ -277,52 +258,12 @@ the `e2e` and `component` objects. In the `component` object, keep your existing
 
 :::
 
-### Scaling
-
-#### Auto Scaling
-
-By default, if your screen is not large enough to display all of the current
-dimension's pixels, Cypress scales and centers your application within the
-preview pane to accommodate.
-
-Scaling the app should not affect any calculations or behavior of your
-application (in fact the application doesn't even know Cypress is scaling it).
-
-The upsides to this are that tests should consistently pass or fail regardless
-of a developers' screen size. Tests also consistently run in `CI` because
-all of the viewports are the same no matter what machine Cypress runs on.
-
-### Viewport size and browser window size
-
-#### `cy.viewport()` sizes the application, not the browser window
-
-`cy.viewport()` sets the size of the application under test inside the Cypress
-App. The browser window is a separate size, and it sets the size of screenshots
-and videos. A screenshot taken with `capture: 'viewport'` is no larger than the
-browser window, even when the viewport is.
-
-To capture larger screenshots and videos in a headless run,
-[set the screen size in the `before:browser:launch` event](/api/node-events/browser-launch-api#Set-screen-size-when-running-headless).
-
-### `Cypress.config()` cannot change the viewport during a test
-
-Starting in Cypress [16.0.0](/app/references/changelog#16-0-0), you cannot set
-`viewportHeight` and `viewportWidth` with
-[`Cypress.config()`](/api/cypress-api/config) while a test is executing. Setting
-them this way applied to the _next_ test rather than the current one, so Cypress
-now throws instead.
-
-Use `cy.viewport()` to change the viewport during a test, or set the values in
-the [test configuration](#Set-viewport-in-the-test-configuration) of a
-`describe`, `context`, or `it` block.
-
 ### Set viewport in the test configuration
 
-You can configure the size of the viewport height and width within a suite or
-test by passing the new configuration value within the
-[test configuration](/app/references/configuration#Test-Configuration).
-
-The test configuration sets the height and width throughout the duration of the tests, then returns them to the default `viewportHeight` and `viewportWidth` when complete.
+Pass `viewportWidth` and `viewportHeight` in the
+[test configuration](/app/references/configuration#Test-Configuration) of a
+`describe`, `context`, or `it` block. Cypress applies the size for the tests in
+that block, then returns to the default size.
 
 ```js
 describe(
@@ -358,6 +299,55 @@ it(
 )
 ```
 
+### `Cypress.config()` cannot change the viewport during a test
+
+Starting in Cypress [16.0.0](/app/references/changelog#16-0-0), you cannot set
+`viewportHeight` and `viewportWidth` with
+[`Cypress.config()`](/api/cypress-api/config) while a test is executing. Setting
+them this way applied to the _next_ test rather than the current one, so Cypress
+now throws instead.
+
+Use `cy.viewport()` to change the viewport during a test, or set the values in
+the [test configuration](#Set-viewport-in-the-test-configuration) of a
+`describe`, `context`, or `it` block.
+
+### Cypress scales large viewports to fit the screen
+
+When the viewport is larger than the space available in the Cypress App, Cypress
+scales the application down and centers it in the preview pane. The application
+still renders at the full viewport size, so scaling changes neither its layout
+nor any value your tests read, such as `window.innerWidth`.
+
+Because the viewport is the same size on every machine, tests pass or fail the
+same way on any screen, including in continuous integration.
+
+### `cy.viewport()` sizes the application, not the browser window
+
+`cy.viewport()` sets the size of the application under test inside the Cypress
+App. The browser window is a separate size, and it sets the size of screenshots
+and videos. A screenshot taken with `capture: 'viewport'` is no larger than the
+browser window, even when the viewport is.
+
+To capture larger screenshots and videos in a headless run,
+[set the screen size in the `before:browser:launch` event](/api/node-events/browser-launch-api#Set-screen-size-when-running-headless).
+The blog post
+[Generate High-Resolution Videos and Screenshots](https://www.cypress.io/blog/2021/03/01/generate-high-resolution-videos-and-screenshots/?utm_source=docs.cypress.io&utm_medium=api-viewport)
+covers the full setup.
+
+### Set the device pixel ratio with a browser launch flag
+
+`cy.viewport()` sets the width and height only, and the application keeps the
+browser's own `devicePixelRatio`. To test at a different pixel ratio in Chrome,
+such as a high-density display,
+[pass `--force-device-scale-factor` in the `before:browser:launch` event](/api/node-events/browser-launch-api#Override-the-device-pixel-ratio).
+Follow [#7075](https://github.com/cypress-io/cypress/issues/7075) for pixel ratio
+support in `cy.viewport()` itself.
+
+### Command snapshots keep the viewport size they ran at
+
+When you hover over a command in the Command Log, Cypress shows its snapshot at
+the viewport size in effect when that command ran.
+
 ## Rules
 
 <HeaderRequirements />
@@ -381,7 +371,7 @@ cy.get('#navbar').should('be.visible')
 
 cy.viewport(320, 480)
 
-// the navbar should have collapse since our screen is smaller
+// the navbar collapses at the smaller screen size
 cy.get('#navbar').should('not.be.visible')
 cy.get('.navbar-toggle').should('be.visible')
 cy.get('.navbar-toggle').click()
@@ -392,37 +382,32 @@ The commands above display in the Command Log as:
 
 <DocsImage
   src="/img/api/viewport/viewport-size-width-and-height-changes-and-is-shown-in-the-commands.png"
-  alt="Command Log viewport"
+  alt="Command Log with a VIEWPORT 320, 480 row between the navbar assertions"
 />
 
 Click `viewport` in the Command Log to print these details to the console:
 
 <DocsImage
   src="/img/api/viewport/console-log-shows-width-and-height-of-tested-viewport.png"
-  alt="Console Log viewport"
+  alt="DevTools console showing the viewport command with Width 320 and Height 480"
 />
 
 ## History
 
-| Version                                    | Changes                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| [16.0.0](/app/references/changelog#16-0-0) | You can no longer set `viewportHeight` and `viewportWidth` with `Cypress.config()` during test execution. |
-| [5.5.0](/app/references/changelog#5-5-0)   | Added support for `macbook-16` preset.                                                                    |
-| [5.4.0](/app/references/changelog#5-4-0)   | Added support for presets `iphone-7`, `iphone-8`, and `iphone-se2`.                                       |
-| [3.8.0](/app/references/changelog#3-8-0)   | Removed max viewport size and lowered min viewport size to `0`.                                           |
-| [3.5.0](/app/references/changelog#3-5-0)   | Added support for presets `iphone-xr`, `iphone-x`, `samsung-s10`, and `samsung-note9`                     |
-| [3.5.0](/app/references/changelog#3-5-0)   | Increased max viewport size to `4000`                                                                     |
-| [0.9.1](/app/references/changelog#0-9-1)   | Added `orientation` argument for presets.                                                                 |
-| [0.9.0](/app/references/changelog#0-9-0)   | `cy.viewport()` command added                                                                             |
+| Version                                    | Changes                                                                                                  |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| [16.0.0](/app/references/changelog#16-0-0) | You can no longer set `viewportHeight` and `viewportWidth` with `Cypress.config()` during test execution |
+| [5.5.0](/app/references/changelog#5-5-0)   | Added support for `macbook-16` preset                                                                    |
+| [5.4.0](/app/references/changelog#5-4-0)   | Added support for presets `iphone-7`, `iphone-8`, and `iphone-se2`                                       |
+| [3.8.0](/app/references/changelog#3-8-0)   | Removed max viewport size and lowered min viewport size to `0`                                           |
+| [3.5.0](/app/references/changelog#3-5-0)   | Added support for presets `iphone-xr`, `iphone-x`, `samsung-s10`, and `samsung-note9`                    |
+| [3.5.0](/app/references/changelog#3-5-0)   | Increased max viewport size to `4000`                                                                    |
+| [0.9.1](/app/references/changelog#0-9-1)   | Added `orientation` argument for presets                                                                 |
+| [0.9.0](/app/references/changelog#0-9-0)   | `cy.viewport()` command added                                                                            |
 
 ## See also
 
-- Read blog post
-  [Use meaningful smoke tests](https://www.cypress.io/blog/2019/12/06/use-meaningful-smoke-tests/?utm_source=docs.cypress.io&utm_medium=api-viewport)
-  where we run the same test with different viewport resolutions
-- Read blog post
-  [Generate High-Resolution Videos and Screenshots](https://www.cypress.io/blog/2021/03/01/generate-high-resolution-videos-and-screenshots/?utm_source=docs.cypress.io&utm_medium=api-viewport)
-  to learn how to change the browser's window size to capture screenshots and
-  videos with more detail
-- [Configuration](/app/references/configuration)
-- [Cypress.config()](/api/cypress-api/config)
+- [`before:browser:launch`](/api/node-events/browser-launch-api) - set the browser window size and device pixel ratio
+- [Configuration](/app/references/configuration#Viewport) - set the default viewport size
+- [`Cypress.config()`](/api/cypress-api/config)
+- [`cy.screenshot()`](/api/commands/screenshot)
