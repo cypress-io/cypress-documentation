@@ -155,21 +155,6 @@ cy.clearLocalStorage(/^cart-/)
   .should('eq', 'dark')
 ```
 
-## Notes
-
-### cy.clearLocalStorage() keeps keys that contain `debug`
-
-`cy.clearLocalStorage()` skips every key whose name contains `debug` in
-lowercase, such as the `debug` key that the
-[debug](https://www.npmjs.com/package/debug) library reads to turn on its logs.
-The key stays in localStorage even when you pass its name, as in
-`cy.clearLocalStorage('debug')`. To remove it, call
-`localStorage.removeItem()` through `.invoke()`:
-
-```javascript
-cy.window().its('localStorage').invoke('removeItem', 'debug')
-```
-
 ## Rules
 
 <HeaderRequirements />
