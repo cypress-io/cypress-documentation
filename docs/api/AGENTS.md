@@ -54,9 +54,8 @@ this order, using only the ones the page needs:
 A **namespace page** (an object with several functions, like `Cypress.ensure`)
 adds `## Functions` before `## Examples`, one `### name()` entry per function,
 in **alphabetical order** everywhere functions are listed. See
-[Namespace API pages](../../AGENTS_REFERENCE.md#namespace-api-pages). The
-`utilities/` pages, which expose bundled libraries, adapt it as described in
-[Bundled library pages](../../AGENTS_REFERENCE.md#bundled-library-pages).
+[Namespace API pages](../../AGENTS_REFERENCE.md#namespace-api-pages);
+`utilities/` adapts it ([Bundled library pages](../../AGENTS_REFERENCE.md#bundled-library-pages)).
 
 Never hand-write the `Yields`, `Requirements`, `Assertions`, or `Timeouts`
 headings. The four `Header*` partials render them (registered globally in
