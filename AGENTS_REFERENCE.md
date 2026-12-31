@@ -1844,6 +1844,33 @@ functions share a page. Leave single-function configuration APIs, such as
 `Cypress.Keyboard.defaults()` and `Cypress.Screenshot.defaults()`, on the
 single-command skeleton.
 
+### Bundled library pages
+
+The pages under `docs/api/utilities/` (`Cypress._`, `Cypress.$`,
+`Cypress.Blob`, `Cypress.Buffer`, `Cypress.minimatch`, `Cypress.Promise`, and
+`Cypress.sinon`) each expose a third-party library. They use the namespace
+layout, adjusted for a library whose full reference lives upstream.
+[`docs/api/utilities/sinon.mdx`](./docs/api/utilities/sinon.mdx) is the model
+page.
+
+- **Name the bundled version in the intro**, read from
+  `packages/driver/package.json` in the Cypress source, and link the upstream
+  docs. Upstream docs describe the library's latest release, which can be
+  several majors ahead of the copy Cypress ships. This is a version of a tool
+  outside Cypress, so the keep-body-text-current rule doesn't forbid it. Update
+  it, with a `## History` row, when Cypress upgrades the library.
+- **The members section is named for what readers use** (`## Matchers`,
+  `## Methods`), not `## Functions`. Its index table lists the members of the
+  bundled version, checked against the running library rather than upstream
+  docs. For a large library such as Lodash, list the members Cypress tests
+  commonly reach for and link upstream for the rest.
+- **Give a member its own `### name()` entry only when the row can't carry
+  it**: it takes arguments with non-obvious semantics, or behaves differently
+  inside Cypress. The rest stay as table rows.
+- **`## Notes` covers how the library meets Cypress**: what Cypress logs,
+  restores, or retries, which window the library acts on, and the Cypress
+  command to use instead where one exists.
+
 ## Code comments
 
 These rules cover comments in the code that builds and runs this site: `src/`,

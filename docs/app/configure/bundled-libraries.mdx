@@ -147,9 +147,14 @@ When you need to verify or control how functions behave, Cypress provides
 - [`cy.clock()`](/api/commands/clock) and [`cy.tick()`](/api/commands/tick)
   control time in your application using Sinon's fake timers.
 
-Cypress also exposes the full library as
-[`Cypress.sinon`](/api/utilities/sinon), so Sinon's matchers and other APIs are
-available anywhere in your tests.
+Cypress also exposes the bundled Sinon.JS 8.1.1 as
+[`Cypress.sinon`](/api/utilities/sinon). The Sinon.JS matchers, such as
+`Cypress.sinon.match.string`, check the arguments of a spy or stub by type or
+shape instead of exact value. Create spies, stubs, and fake timers with the
+commands above, which Cypress logs in the Command Log and restores between
+tests. The `Cypress.sinon` page explains
+[why to prefer these commands](/api/utilities/sinon#Create-spies-and-stubs-with-cyspy-and-cystub)
+over the library's own `spy()` and `stub()`.
 
 Read our guide on
 [stubs, spies, and clocks](/app/guides/stubs-spies-and-clocks) for patterns and
