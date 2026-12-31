@@ -15,8 +15,7 @@ Your users don't all see your app the way your development machine does. Some
 are on a phone with a high-density touch screen, some read dates in German and
 live in Tokyo, some prefer dark mode or reduced motion, and some lose their
 connection halfway through a form. Emulation recreates those conditions in the
-browser that runs your tests, so a test checks what those users get
-without a lab full of devices.
+browser that runs your tests, so a test checks what those users get.
 
 This guide covers each condition and the tool for it:
 
@@ -40,13 +39,13 @@ accept Chrome DevTools Protocol (CDP) commands.
 ## Set the viewport size for responsive layouts
 
 [`cy.viewport()`](/api/commands/viewport) sets the width and height of your
-app, by pixel count or by a preset such as `'iphone-x'`. The viewport is the
-first thing to emulate for a responsive layout, and it works in every browser:
+app in pixels. The viewport is the first thing to emulate for a responsive
+layout, and it works in every browser:
 
 ```ts copyTsToJs title="cypress/e2e/responsive-header.cy.ts"
 describe('Header on small screens', () => {
   beforeEach(() => {
-    cy.viewport('iphone-x')
+    cy.viewport(375, 812)
     cy.visit('/')
   })
 
@@ -73,15 +72,6 @@ Most emulation beyond the viewport happens in the browser itself, through the
 media features, locale, timezone, geolocation, and network conditions. Cypress
 forwards a CDP command to the browser with
 `Cypress.automation('remote:debugger:protocol')`.
-
-:::caution
-
-**This guide uses an internal API**
-
-`Cypress.automation()` is meant for internal use, so its behavior could change
-in a future release without notice.
-
-:::
 
 Wrap the call in a `cy.cdp()` custom command, so each CDP command runs in
 order with the rest of your test and shows in the Command Log:
