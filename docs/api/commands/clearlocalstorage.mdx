@@ -28,7 +28,7 @@ clear localStorage inside a single test or test isolation is disabled.
 cy.clearLocalStorage()
 cy.clearLocalStorage(key)
 cy.clearLocalStorage(options)
-cy.clearLocalStorage(keys, options)
+cy.clearLocalStorage(key, options)
 ```
 
 ### Usage
@@ -37,7 +37,6 @@ cy.clearLocalStorage(keys, options)
 
 ```javascript
 cy.clearLocalStorage() // clear all local storage
-cy.clearLocalStorage(/^(authToken|refreshToken)$/) // clear two keys
 ```
 
 <Icon name="exclamation-triangle" color="red" /> **Incorrect Usage**
@@ -48,11 +47,11 @@ cy.clearLocalStorage(['authToken', 'refreshToken']) // Errors, pass a RegExp to 
 
 ### Arguments
 
-<Icon name="angle-right" /> **keys _(String, RegExp)_**
+<Icon name="angle-right" /> **key _(String, RegExp)_**
 
 The key to clear from localStorage. A string clears the key with exactly that
 name. A RegExp clears every key it matches anywhere in the key's name. Any other
-type throws an error.
+type, such as a number or an array, throws an error.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -121,7 +120,7 @@ cy.clearLocalStorage(/^(authToken|refreshToken)$/)
 cy.clearLocalStorage('appName', { log: false })
 ```
 
-### Workflows
+### Common cy.clearLocalStorage() workflows
 
 #### Show a first-visit experience again in the same test
 
@@ -161,10 +160,11 @@ cy.clearLocalStorage(/^cart-/)
 
 ### cy.clearLocalStorage() keeps keys that contain `debug`
 
-`cy.clearLocalStorage()` skips every key whose name contains `debug`, such as
-the `debug` key that the [debug](https://www.npmjs.com/package/debug) library
-reads to turn on its logs. The key stays in localStorage even when you pass its
-name, as in `cy.clearLocalStorage('debug')`. To remove it, call
+`cy.clearLocalStorage()` skips every key whose name contains `debug` in
+lowercase, such as the `debug` key that the
+[debug](https://www.npmjs.com/package/debug) library reads to turn on its logs.
+The key stays in localStorage even when you pass its name, as in
+`cy.clearLocalStorage('debug')`. To remove it, call
 `localStorage.removeItem()` through `.invoke()`:
 
 ```javascript
