@@ -15,26 +15,27 @@ Your users don't all see your app the way your development machine does. Some
 are on a phone with a high-density touch screen, some read dates in German and
 live in Tokyo, some prefer dark mode or reduced motion, and some lose their
 connection halfway through a form. Emulation recreates those conditions in the
-browser that runs your tests, so a test checks what those users actually get
+browser that runs your tests, so a test checks what those users get
 without a lab full of devices.
 
 This guide covers each condition and the tool for it:
 
-| Condition                                                                                 | How to emulate it                                                       | Browsers                |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------- |
-| [CPU speed](#Emulate-slow-networks-and-slower-CPUs)                                       | CDP `Emulation.setCPUThrottlingRate`                                    | Chromium family         |
-| [Color scheme, reduced motion, print](#Emulate-dark-mode-reduced-motion-and-print-styles) | CDP `Emulation.setEmulatedMedia`                                        | Chromium family         |
-| [Date and time](#Freeze-the-date-and-time-with-cyclock)                                   | [`cy.clock()`](/api/commands/clock)                                     | All                     |
-| [Geolocation](#Emulate-geolocation-in-Cypress-tests)                                      | Stub `navigator.geolocation`, or CDP `Emulation.setGeolocationOverride` | All, or Chromium family |
-| [Language](#Emulate-the-browser-language-in-every-browser)                                | Stub `navigator.language` and set `Accept-Language`                     | All                     |
-| [Locale formatting and timezone](#Emulate-a-locale-and-timezone-in-Chromium)              | CDP `Emulation.setLocaleOverride` and `Emulation.setTimezoneOverride`   | Chromium family         |
-| [Mobile device](#Emulate-a-mobile-device-in-Chromium-based-browsers)                      | `cy.viewport()` plus CDP device metrics, touch, and user agent          | Chromium family         |
-| [Network speed](#Emulate-slow-networks-and-slower-CPUs)                                   | [`cy.intercept()`](/api/commands/intercept) throttling, or CDP          | All, or Chromium family |
-| [Offline mode](#Emulate-offline-mode-and-dropped-connections)                             | Stub `navigator.onLine`, or CDP `Network.emulateNetworkConditions`      | All, or Chromium family |
-| [User agent](#Match-a-server-that-checks-the-user-agent)                                  | The [`userAgent`](/app/references/configuration#Browser) option         | All                     |
-| [Viewport size](#Set-the-viewport-size-for-responsive-layouts)                            | [`cy.viewport()`](/api/commands/viewport)                               | All                     |
+| Condition                                                                                     | How to emulate it                                                       | Browsers                |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------- |
+| [CPU speed](#Emulate-slow-network-speeds-and-slower-CPUs)                                     | CDP `Emulation.setCPUThrottlingRate`                                    | Chromium family         |
+| [Color scheme, reduced motion, and print](#Emulate-dark-mode-reduced-motion-and-print-styles) | CDP `Emulation.setEmulatedMedia`                                        | Chromium family         |
+| [Date and time](#Freeze-the-date-and-time-with-cyclock)                                       | [`cy.clock()`](/api/commands/clock)                                     | All                     |
+| [Geolocation](#Emulate-geolocation-and-location-permissions)                                  | Stub `navigator.geolocation`, or CDP `Emulation.setGeolocationOverride` | All, or Chromium family |
+| [Language](#Emulate-the-browser-language-in-every-browser)                                    | Stub `navigator.language` and set `Accept-Language`                     | All                     |
+| [Locale formatting and timezone](#Emulate-a-locale-and-timezone-in-the-Chromium-family)       | CDP `Emulation.setLocaleOverride` and `Emulation.setTimezoneOverride`   | Chromium family         |
+| [Mobile device](#Emulate-a-mobile-device-in-the-Chromium-family)                              | `cy.viewport()` plus CDP device metrics, touch, and user agent          | Chromium family         |
+| [Network speed](#Emulate-slow-network-speeds-and-slower-CPUs)                                 | [`cy.intercept()`](/api/commands/intercept) throttling, or CDP          | All, or Chromium family |
+| [Offline mode](#Emulate-offline-mode-and-dropped-connections)                                 | Stub `navigator.onLine`, or CDP `Network.emulateNetworkConditions`      | All, or Chromium family |
+| [User agent](#Match-a-server-that-checks-the-user-agent)                                      | The [`userAgent`](/app/references/configuration#Browser) option         | All                     |
+| [Viewport size](#Set-the-viewport-size-for-responsive-layouts)                                | [`cy.viewport()`](/api/commands/viewport)                               | All                     |
 
-The Chromium family is Chrome, Chromium, Edge, and Electron.
+The Chromium family is Chrome, Chromium, Edge, and Electron, the browsers that
+accept Chrome DevTools Protocol (CDP) commands.
 
 ## Set the viewport size for responsive layouts
 
@@ -62,13 +63,13 @@ To set a size for every test, use the `viewportWidth` and `viewportHeight`
 `cy.viewport()` changes the size of your app and nothing else. Your app still
 sees a desktop browser: a pixel density of `1`, no touch input, and a desktop
 user agent. To emulate more of a phone, see
-[Emulate a mobile device](#Emulate-a-mobile-device-in-Chromium-based-browsers).
+[Emulate a mobile device](#Emulate-a-mobile-device-in-the-Chromium-family).
 
 ## Send Chrome DevTools Protocol commands from a test
 
 Most emulation beyond the viewport happens in the browser itself, through the
 [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
-(CDP). Chromium-based browsers accept CDP commands for device metrics, touch,
+(CDP). The Chromium family accepts CDP commands for device metrics, touch,
 media features, locale, timezone, geolocation, and network conditions. Cypress
 forwards a CDP command to the browser with
 `Cypress.automation('remote:debugger:protocol')`.
@@ -78,8 +79,7 @@ forwards a CDP command to the browser with
 **This guide uses an internal API**
 
 `Cypress.automation()` is meant for internal use, so its behavior could change
-in a future release without notice. CDP commands work only in Chromium-based
-browsers.
+in a future release without notice.
 
 :::
 
@@ -125,7 +125,7 @@ Every CDP example in this guide follows the same three rules:
   test. Without a reset in `afterEach()`, emulation carries into later tests in
   the same spec file.
 
-## Emulate a mobile device in Chromium-based browsers
+## Emulate a mobile device in the Chromium family
 
 If your app behaves differently on phones, emulate more of the device than its
 size. The commands in this section emulate:
@@ -137,14 +137,14 @@ size. The commands in this section emulate:
 - The user agent, so `navigator.userAgent`, `navigator.userAgentData`, and the
   requests your page makes report the device
 
-You add two custom commands, `cy.emulateDevice()` and
+Add two custom commands, `cy.emulateDevice()` and
 `cy.resetDeviceEmulation()`, and call them around `cy.visit()`. The commands use the
 [`cy.cdp()` command](#Send-Chrome-DevTools-Protocol-commands-from-a-test).
 
-### Step 1: Describe your devices
+### Step 1: Describe the mobile devices you test
 
 Create a file that holds the devices you want to test. Use values for the
-devices your users actually have. The device toolbar in Chrome DevTools lists
+devices your users have. The device toolbar in Chrome DevTools lists
 the CSS size, pixel density, and user agent for many common phones.
 
 ```ts copyTsToJs title="cypress/support/devices.ts"
@@ -193,7 +193,7 @@ export const devices = {
 export type DeviceName = keyof typeof devices
 ```
 
-### Step 2: Add the device commands
+### Step 2: Add the device emulation commands
 
 Add the commands in their own support file:
 
@@ -214,7 +214,7 @@ Cypress.Commands.add('emulateDevice', (name: DeviceName) => {
 
   cy.viewport(device.width, device.height)
   cy.cdp('Emulation.setDeviceMetricsOverride', {
-    // 0 keeps the current size, so cy.viewport() stays in charge of it
+    // 0 keeps the current size, so cy.viewport() keeps controlling the size
     width: 0,
     height: 0,
     deviceScaleFactor: device.deviceScaleFactor,
@@ -326,8 +326,6 @@ a real phone:
 - Clicks stay mouse clicks. `cy.click()` sends mouse and pointer events. To
   fire touch events, use [`.trigger()`](/api/commands/trigger), for example
   `.trigger('touchstart')`.
-- Firefox and WebKit skip these tests. CDP is only available in
-  Chromium-based browsers, so the examples skip their tests in other browsers.
 - Mobile browser bugs stay hidden. Emulation doesn't catch bugs specific to
   iOS Safari or a particular phone's browser. Test on real devices for those.
 
@@ -377,7 +375,7 @@ The `features` array takes these media features:
 `media` takes `'print'` or `'screen'`. An empty string for `media` and an empty
 `features` array turn media emulation off.
 
-## Emulate a locale and timezone in Chromium
+## Emulate a locale and timezone in the Chromium family
 
 `Emulation.setLocaleOverride` sets the default locale for the `Intl` APIs, so
 `Intl.NumberFormat`, `Intl.DateTimeFormat`, and `toLocaleString()` format
@@ -406,7 +404,8 @@ describe('German locale', { browser: { family: 'chromium' } }, () => {
 
 The locale override covers formatting only. `navigator.language`,
 `navigator.languages`, and the `Accept-Language` header your app sends keep the
-browser's own language. If your app picks its language from those, also follow
+browser's own language. If your app picks its language from `navigator.language`
+or `Accept-Language`, also follow
 [Emulate the browser language](#Emulate-the-browser-language-in-every-browser).
 
 To run a whole suite in one timezone instead, set the `TZ` environment variable
@@ -420,8 +419,8 @@ TZ=Asia/Tokyo npx cypress run
 ## Emulate the browser language in every browser
 
 An app that picks its language reads `navigator.language` in the browser, the
-`Accept-Language` request header on the server, or both. Stub the first and set
-the second, and the app picks the language you test:
+`Accept-Language` request header on the server, or both. Stub `navigator.language`
+and set the header, and the app picks the language you test:
 
 ```ts copyTsToJs title="cypress/e2e/german-language.cy.ts"
 it('greets the user in German', () => {
@@ -443,7 +442,7 @@ it('greets the user in German', () => {
 including the one `cy.visit()` makes for the page. The stubs go in
 `onBeforeLoad`, so they're in place before your app's code runs.
 
-## Emulate geolocation in Cypress tests
+## Emulate geolocation and location permissions
 
 To give your app a location in every browser, stub
 `navigator.geolocation.getCurrentPosition()` before the page loads. The stub
@@ -486,7 +485,7 @@ describe('Store finder', () => {
 
 If your app calls `watchPosition()` instead, stub that method the same way.
 
-In Chromium-based browsers, CDP emulates the location in the browser itself, so
+In the Chromium family, CDP emulates the location in the browser itself, so
 the real geolocation API answers every call your app makes. Grant the
 `geolocation` permission too. Without the grant, Chrome and Edge deny the
 location request:
@@ -518,8 +517,8 @@ describe('Store finder', { browser: { family: 'chromium' } }, () => {
 ## Emulate offline mode and dropped connections
 
 An app that works offline listens for the `offline` and `online` events, reads
-`navigator.onLine`, and handles requests that fail. In Chromium-based browsers,
-`Network.emulateNetworkConditions` takes the page offline for real: the browser
+`navigator.onLine`, and handles requests that fail. In the Chromium family,
+`Network.emulateNetworkConditions` takes the page offline in the browser itself: the browser
 fires the `offline` event, `navigator.onLine` turns `false`, and every request
 fails until you turn the network back on.
 
@@ -579,13 +578,13 @@ it('saves the comment until the connection returns', () => {
 })
 ```
 
-## Emulate slow networks and slower CPUs
+## Emulate slow network speeds and slower CPUs
 
 To slow down the responses your app depends on, in every browser, throttle or
 delay them with `cy.intercept()`. See
 [Throttle or delay all incoming responses](/api/commands/intercept#Throttle-or-delay-all-incoming-responses).
 
-In Chromium-based browsers, `Network.emulateNetworkConditions` slows every
+In the Chromium family, `Network.emulateNetworkConditions` slows every
 request the page makes, scripts and images included. Throughput is in bytes per
 second and latency in milliseconds.
 `Emulation.setCPUThrottlingRate` slows the page's JavaScript by the factor you
@@ -634,8 +633,6 @@ test what a user in another timezone sees at a given moment. See
 
 ## See also
 
-- [`cy.clock()`](/api/commands/clock)
-- [`cy.intercept()`](/api/commands/intercept)
 - [`cy.stub()`](/api/commands/stub)
-- [`cy.viewport()`](/api/commands/viewport)
 - [Launching browsers](/app/references/launching-browsers)
+- [Visual testing](/app/tooling/visual-testing)
