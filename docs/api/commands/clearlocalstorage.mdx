@@ -50,8 +50,7 @@ cy.clearLocalStorage(['authToken', 'refreshToken']) // Errors, pass a RegExp to 
 <Icon name="angle-right" /> **key _(String, RegExp)_**
 
 The key to clear from localStorage. A string clears the key with exactly that
-name. A RegExp clears every key it matches anywhere in the key's name. Any other
-type, such as a number or an array, throws an error.
+name. A RegExp clears every key it matches anywhere in the key's name.
 
 <Icon name="angle-right" /> **options _(Object)_**
 
@@ -94,7 +93,7 @@ cy.clearLocalStorage(/app-/)
 A RegExp matches anywhere in a key's name, so `/app-/` also clears a key such as
 `my-app-id`.
 
-#### Clear localStorage keys that start with `app-`
+#### Clear localStorage keys that start with a prefix
 
 Anchor the RegExp with `^` to clear only the keys that begin with a prefix.
 
@@ -114,10 +113,10 @@ cy.clearLocalStorage(/^(authToken|refreshToken)$/)
 
 ### Key and options
 
-#### Clear the key 'appName' without logging
+#### Clear a sensitive key without logging
 
 ```javascript
-cy.clearLocalStorage('appName', { log: false })
+cy.clearLocalStorage('authToken', { log: false })
 ```
 
 ### Common cy.clearLocalStorage() workflows
