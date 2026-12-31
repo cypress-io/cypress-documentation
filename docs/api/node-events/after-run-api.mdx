@@ -1,6 +1,6 @@
 ---
 title: 'after:run event'
-description: 'The after:run event fires once a Cypress run finishes and passes your handler the results of every spec in the run.'
+description: 'The after:run event fires when a cypress run command finishes its specs and passes your handler the results of those specs.'
 sidebar_label: 'after:run'
 ---
 
@@ -8,8 +8,9 @@ sidebar_label: 'after:run'
 
 # after:run
 
-The `after:run` event fires once, after Cypress finishes every spec in a run,
-and passes your handler the results of the whole run. Use the event to report totals,
+The `after:run` event fires once for each `cypress run` command, after the last
+spec that the command runs finishes, and passes your handler the results of
+those specs. Use the event to report totals,
 send the results to another service, or clean up anything your
 [`before:run`](/api/node-events/before-run-api) handler set up.
 
@@ -204,10 +205,23 @@ on('after:run', async () => {
 ### When after:run fires in cypress run
 
 The `after:run` event fires each time `cypress run` executes, after the last
-spec finishes. When you run specs in
-[parallel](/cloud/features/smart-orchestration/parallelization) on several
-machines, the event fires once on each machine, and `results` holds the specs
-that machine ran. To complete a recorded run from `after:run`, see the
+spec finishes. When a run is split across several machines, each machine's
+`cypress run` fires its own `after:run`, and `results` holds only the specs
+that machine ran. No single handler sees every spec in the split run:
+
+- With [parallel](/cloud/features/smart-orchestration/parallelization)
+  recording, each machine's `results` holds the specs Cypress Cloud assigned to
+  that machine.
+- With
+  [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+  each machine's `results` holds the specs in its shard.
+
+A `cypress run` with no specs to run doesn't fire `after:run`, such as a shard
+with no specs (the third of three shards over two specs) or a run that passes
+with
+[`--pass-with-no-tests`](/app/references/command-line#cypress-run-pass-with-no-tests).
+
+To complete a recorded parallel run from `after:run`, see the
 [`after:run` example](/cloud/features/smart-orchestration/parallelization#after-run-example)
 for the Run Completion API.
 
@@ -250,7 +264,7 @@ every test passed.
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine after every worker finishes, with every worker's results.                                                                                           |
+| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine after every worker finishes, with every worker's results. With `--shard`, fires once per shard with that shard's specs.                             |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
 | [13.0.0](/app/references/changelog#13-0-0) | Changed the properties and values of `results` to match the Module API results.                                                                                                              |
 | [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
