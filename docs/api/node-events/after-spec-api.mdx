@@ -11,7 +11,8 @@ sidebar_label: 'after:spec'
 Use the `after:spec` event to act on each spec's results as soon as the spec
 finishes: log them, save them to a file, or delete videos you don't need.
 Cypress fires the event after each spec's tests finish, and waits for your
-handler before it prints the spec's Results table and processes its video.
+handler before it prints the spec's Results table and processes the spec's
+artifacts, such as its video and screenshots.
 
 ## Syntax
 
@@ -45,23 +46,24 @@ Details of the spec file that finished.
 
 The spec's results. In `cypress open`, `results` is `undefined`.
 
-| Property        | Type     | Description                                                                                                                                         |
-| --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `error`         | `string` | The error that stopped the spec from running, such as a syntax error in the spec file, or `null`. A test that fails doesn't set it.                 |
-| `reporter`      | `string` | The name of the [reporter](/app/tooling/reporters), such as `spec`.                                                                                 |
-| `reporterStats` | `object` | The statistics the reporter collected. The reporter controls the properties.                                                                        |
-| `screenshots`   | `array`  | The spec's screenshots, each with `height`, `name`, `path`, `takenAt`, and `width`.                                                                 |
-| `spec`          | `object` | The same details as the `spec` argument.                                                                                                            |
-| `stats`         | `object` | The spec's totals: `duration` (in milliseconds), `endedAt`, `failures`, `passes`, `pending`, `skipped`, `startedAt`, `suites`, and `tests`.         |
-| `tests`         | `array`  | Each test, with `attempts` (the `state` of each attempt), `displayError`, `duration`, `state`, and `title` (an array of the suite and test titles). |
-| `video`         | `string` | The absolute path to the spec's video, or `null` when Cypress didn't record one.                                                                    |
+| Property        | Type     | Description                                                                                                                                                                                                                                                              |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `error`         | `string` | `null` when the spec ran. When the spec file couldn't run at all, such as when it has a syntax error, the message Cypress printed. `tests` is then empty. A failing test leaves `error` as `null`, so read `stats.failures` or each test's `state` to find failed tests. |
+| `reporter`      | `string` | The name of the [reporter](/app/tooling/reporters), such as `spec`.                                                                                                                                                                                                      |
+| `reporterStats` | `object` | The statistics the reporter collected. The reporter controls the properties.                                                                                                                                                                                             |
+| `screenshots`   | `array`  | The spec's screenshots, each with `height`, `name`, `path`, `takenAt`, and `width`.                                                                                                                                                                                      |
+| `spec`          | `object` | The same details as the `spec` argument.                                                                                                                                                                                                                                 |
+| `stats`         | `object` | The spec's totals: `duration` (in milliseconds), `endedAt`, `failures`, `passes`, `pending`, `skipped`, `startedAt`, `suites`, and `tests`.                                                                                                                              |
+| `tests`         | `array`  | Each test, with `attempts` (the `state` of each attempt), `displayError`, `duration`, `state`, and `title` (an array of the suite and test titles).                                                                                                                      |
+| `video`         | `string` | The absolute path to the spec's video, or `null` when Cypress didn't record one.                                                                                                                                                                                         |
 
 Check for `results` before you read it, such as `if (!results) return`.
 
 ### Return value
 
 Cypress waits for a promise the handler returns before it prints the spec's
-Results table, compresses or uploads the spec's video, and starts the next spec.
+Results table, compresses the spec's video, uploads the spec's artifacts in a
+recorded run, and starts the next spec.
 Cypress ignores the value the handler returns or resolves with.
 
 ## Examples
