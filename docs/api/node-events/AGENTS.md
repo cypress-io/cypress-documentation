@@ -44,8 +44,10 @@ the pages in `docs/api/node-events/`. Mirror
 - Keep the `experimentalInteractiveRunEvents` requirement in the `cypress open`
   note, not in an admonition above the signature, and link it as
   `/app/references/experiments#Configuration`.
-- Name the event in every `## Notes` heading (`### When after:run fires in
-cypress open`), so the heading stands on its own.
+- Name the event in every `## Notes` heading, in backticks
+  (``### When `after:run` fires in cypress open``), so the heading stands on
+  its own. The backticks keep the whole name in the anchor
+  (`#When-afterrun-fires-in-cypress-open`); a bare `after:run` drops `:run`.
 - Every example typechecks against `Cypress.PluginEvents` in strict mode.
   Narrow a union argument the way the type requires, such as
   `'runs' in results` for `after:run`.

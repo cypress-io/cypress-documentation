@@ -133,7 +133,7 @@ on('before:run', async () => {
 ### Stop the run when a required environment variable is missing
 
 A `before:run` handler that throws stops the run before any spec starts (see
-[Errors thrown in a before:run handler](#Errors-thrown-in-a-before-handler)).
+[Errors thrown in a before:run handler](#Errors-thrown-in-a-beforerun-handler)).
 Checking the environment up front reports the problem once, instead of in every
 spec that fails for the same reason.
 
@@ -231,11 +231,11 @@ on('before:run', (details) => {
 :::
 
 To start a server in `before:run` and stop it when the run ends, see
-[Stop a stub server that a before:run handler started](/api/node-events/after-run-api#Stop-a-stub-server-that-a-before-handler-started).
+[Stop a stub server that a before:run handler started](/api/node-events/after-run-api#Stop-a-stub-server-that-a-beforerun-handler-started).
 
 ## Notes
 
-### When before:run fires in cypress run
+### When `before:run` fires in cypress run
 
 The `before:run` event fires each time `cypress run` executes, after Cypress
 prints the Run Starting table and before the first spec starts. How many times
@@ -267,14 +267,14 @@ with `details.runUrl` before any spec starts, see the
 [`before:run` example](/cloud/features/smart-orchestration/parallelization#before-run-example),
 which passes `expectedGroupCount` so the call is safe from every machine.
 
-### When before:run fires in cypress open
+### When `before:run` fires in cypress open
 
 With the
 [`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
 flag enabled, `before:run` also fires in `cypress open` when you open a
 project.
 
-### Changes a before:run handler makes to details
+### Changes a `before:run` handler makes to details
 
 Cypress passes the handler a copy of the run's details and ignores the value the
 handler returns, so editing `details.specs` or `details.config` doesn't change
@@ -282,14 +282,14 @@ the run. To change configuration, return it from `setupNodeEvents` with the
 [Configuration API](/api/node-events/configuration-api). To choose which specs
 run, pass [`--spec`](/app/references/command-line#cypress-run-spec-lt-spec-gt).
 
-### Register more than one before:run handler
+### Register more than one `before:run` handler
 
 When you register `before:run` more than once,
 [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
 in registration order. Cypress waits for each handler, including a promise it
 returns, before it starts the next one.
 
-### Errors thrown in a before:run handler
+### Errors thrown in a `before:run` handler
 
 When a handler throws or returns a rejected promise, the handlers registered
 after it don't run, and Cypress prints the error:
