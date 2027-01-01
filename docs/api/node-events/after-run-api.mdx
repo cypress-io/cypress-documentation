@@ -71,7 +71,7 @@ the handler returns or resolves with.
 
 ## Examples
 
-### Log the pass count from the after:run results
+### Log the pass count from the `after:run` results
 
 Cypress prints the line in the terminal before the run summary.
 
@@ -144,7 +144,7 @@ on('after:run', (results) => {
 
 :::
 
-### Stop a stub server that a before:run handler started
+### Stop a stub server that a `before:run` handler started
 
 Start a resource in [`before:run`](/api/node-events/before-run-api), such as a
 stub API your specs call, and stop it in `after:run`. The `after:run`
@@ -177,7 +177,7 @@ on('after:run', async () => {
 
 ## Notes
 
-### When after:run fires in cypress run
+### When `after:run` fires in cypress run
 
 The `after:run` event fires each time `cypress run` executes, after the last
 spec finishes. How many times the event fires, and which specs `results`
@@ -208,21 +208,21 @@ To complete a recorded parallel run from `after:run`, see the
 [`after:run` example](/cloud/features/smart-orchestration/parallelization#after-run-example)
 for the Run Completion API.
 
-### When after:run fires in cypress open
+### When `after:run` fires in cypress open
 
 With the
 [`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
 flag enabled, `after:run` also fires in `cypress open` when you close the
 project.
 
-### Register more than one after:run handler
+### Register more than one `after:run` handler
 
 When you register `after:run` more than once,
 [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
 in registration order. Cypress waits for each handler, including a promise it
 returns, before it starts the next one.
 
-### Errors thrown in an after:run handler
+### Errors thrown in an `after:run` handler
 
 When a handler throws or returns a rejected promise, the handlers registered
 after it don't run, and Cypress prints the error:
