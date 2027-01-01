@@ -83,6 +83,35 @@ on('after:spec', (spec, results) => {
 
 :::
 
+### Print each failing test and its error when the spec finishes
+
+A spec that fails to load, such as one with a syntax error, sets
+`results.error` and runs no tests. A test that fails leaves `results.error` as
+`null`, sets the test's `state` to `failed`, and puts its error in
+`displayError`. Cypress prints these lines after the spec's tests and before
+its Results table.
+
+:::cypress-config-plugin-example
+
+```ts
+on('after:spec', (spec, results) => {
+  if (!results) return
+
+  if (results.error) {
+    console.log(`${spec.relative} didn't run:\n${results.error}`)
+    return
+  }
+
+  for (const test of results.tests) {
+    if (test.state === 'failed') {
+      console.log(`Failed: ${test.title.join(' > ')}\n${test.displayError}`)
+    }
+  }
+})
+```
+
+:::
+
 ### Keep videos only for specs with a failed test attempt
 
 With [`video`](/app/references/configuration#Videos) enabled, Cypress records
@@ -117,6 +146,33 @@ After you delete a spec's video, Cypress prints no `(Video)` section for the
 spec, and the spec's `video` in the
 [`after:run`](/api/node-events/after-run-api) results is `null`.
 
+### Delete the screenshots of specs with no failed tests
+
+Specs that call [`cy.screenshot()`](/api/commands/screenshot) save a screenshot
+on every run, whether the spec passes or fails. This handler deletes the
+screenshots of a spec with no failed tests. In a recorded run, Cypress skips
+uploading a screenshot that no longer exists. The deleted screenshots still
+appear in the spec's `screenshots` in the
+[`after:run`](/api/node-events/after-run-api) results.
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+```
+
+```ts
+on('after:spec', async (spec, results) => {
+  if (!results || results.stats.failures > 0) return
+
+  await Promise.all(
+    results.screenshots.map((screenshot) => fs.promises.rm(screenshot.path))
+  )
+})
+```
+
+:::
+
 ### Save each spec's results to its own file
 
 With one file per spec, specs that finish at the same time, such as with
@@ -142,6 +198,40 @@ on('after:spec', async (spec, results) => {
     path.join(resultsFolder, fileName),
     JSON.stringify(results.stats, null, 2)
   )
+})
+```
+
+:::
+
+### Send each spec's results to another service as it finishes
+
+Sending each spec's results as the spec finishes shows the run's progress while
+the run is still going, where [`after:run`](/api/node-events/after-run-api)
+sends everything at the end. The handler catches a failed request and logs a
+warning, since a throw in `after:spec` stops the whole run. With `--workers`,
+the service receives results in the order the specs finish.
+
+:::cypress-config-plugin-example
+
+```ts
+on('after:spec', async (spec, results) => {
+  if (!results) return
+
+  try {
+    const response = await fetch('https://app.cypress.io/api/spec-results', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ spec: spec.relative, stats: results.stats }),
+    })
+
+    if (!response.ok) {
+      console.warn(
+        `Sending results for ${spec.relative} failed with status ${response.status}.`
+      )
+    }
+  } catch (error) {
+    console.warn(`Sending results for ${spec.relative} failed: ${error}`)
+  }
 })
 ```
 
