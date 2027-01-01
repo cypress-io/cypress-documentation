@@ -511,8 +511,8 @@
     },
     "Argos": {
       "npm": "@argos-ci/cypress",
-      "version": "8.1.4",
-      "lastPublished": "2026-12-24T10:06:18.021Z",
+      "version": "8.1.5",
+      "lastPublished": "2026-12-31T19:41:26.807Z",
       "cypressVersion": ">=12 <17"
     },
     "Happo": {
@@ -523,8 +523,8 @@
     },
     "Percy": {
       "npm": "@percy/cypress",
-      "version": "3.1.10-beta.1",
-      "lastPublished": "2026-11-12T05:30:58.282Z",
+      "version": "3.1.10",
+      "lastPublished": "2026-12-31T06:16:48.136Z",
       "cypressVersion": ">=3"
     },
     "SmartBear VisualTest": {
@@ -552,8 +552,8 @@
     },
     "RenderCheck": {
       "npm": "@rendercheck/sdk",
-      "version": "0.9.3",
-      "lastPublished": "2026-12-29T01:37:16.717Z",
+      "version": "0.10.0",
+      "lastPublished": "2026-12-31T23:56:06.610Z",
       "cypressVersion": ">=12.0.0"
     },
     "Cypress Image Snapshot": {
@@ -576,8 +576,8 @@
     },
     "Visual Regression Diff": {
       "npm": "@pixsame/cypress-plugin-visual-regression-diff",
-      "version": "1.0.0",
-      "lastPublished": "2026-10-07T17:17:39.258Z",
+      "version": "2.0.0",
+      "lastPublished": "2026-12-30T14:11:37.876Z",
       "cypressVersion": ">=13.0.0"
     },
     "Wopee.io": {
