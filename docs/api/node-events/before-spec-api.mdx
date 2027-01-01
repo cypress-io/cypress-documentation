@@ -1,31 +1,25 @@
 ---
 title: 'before:spec event'
-description: 'The before:spec event fires before a spec file is run in Cypress.'
+description: 'The before:spec event fires before Cypress runs each spec file and passes your handler the details of that spec.'
 sidebar_label: 'before:spec'
 ---
 
 <ProductHeading product="app" />
 
-# Before Spec Event
+# before:spec
 
-The `before:spec` event fires before Cypress runs a spec file. When running cypress
-via `cypress open`, the event fires when the browser launches.
+Use the `before:spec` event to prepare for each spec before its tests start:
+log which spec is starting, or reset data that the spec relies on. Cypress
+fires the event as each spec starts, and waits for your handler before it loads
+the spec in the browser.
 
 ## Syntax
 
 <WarningSetupNodeEvents />
 
-:::caution
-
-⚠️ When running via `cypress open`, the `before:spec` event only fires if the
-[experimentalInteractiveRunEvents flag](/app/references/configuration#Experiments)
-is enabled.
-
-:::
-
 :::cypress-config-plugin-example
 
-```js
+```ts
 on('before:spec', (spec) => {
   /* ... */
 })
@@ -33,45 +27,142 @@ on('before:spec', (spec) => {
 
 :::
 
+### Arguments
+
 <Icon name="angle-right" /> **spec _(Object)_**
 
-Details of the spec file, including the following properties:
+Details of the spec file that is about to run.
 
-<SpecObjectProperties />
+| Property        | Type     | Description                                                                                 |
+| --------------- | -------- | ------------------------------------------------------------------------------------------- |
+| `absolute`      | `string` | The absolute path to the spec file.                                                         |
+| `baseName`      | `string` | The file name with its extensions, such as `login.cy.ts`.                                   |
+| `fileExtension` | `string` | The last extension of the file, such as `.ts`.                                              |
+| `fileName`      | `string` | The file name without its extensions, such as `login`.                                      |
+| `name`          | `string` | The file name with its extensions, such as `login.cy.ts`.                                   |
+| `relative`      | `string` | The path to the spec file, relative to the project root, such as `cypress/e2e/login.cy.ts`. |
+| `specType`      | `string` | `integration` for an end-to-end spec, or `component` for a component spec.                  |
 
-## Usage
+### Return value
 
-You can return a promise from the `before:spec` event handler and Cypress
-awaits it before proceeding to run the spec.
+Cypress waits for a promise the handler returns before it loads the spec in
+the browser. Cypress ignores the value the handler returns or resolves with.
 
-### Log the relative spec path to stdout before the spec is run
+## Examples
+
+### Log each spec's path before the spec starts
+
+Cypress prints the line after the spec's `Running:` header, before the spec's
+first test.
 
 :::cypress-config-plugin-example
 
 ```ts
 on('before:spec', (spec) => {
-  // spec will look something like this:
-  // {
-  //   name: 'login.cy.js',
-  //   relative: 'cypress/e2e/login.cy.js',
-  //   absolute: '/Users/janelane/app/cypress/e2e/login.cy.js',
-  // }
-  console.log('Running', spec.relative)
+  console.log(`Starting ${spec.relative}`)
 })
 ```
 
 :::
+
+### Reset test data through your app's API before each spec
+
+Resetting the data in `before:spec` starts every spec from the same state, even
+when an earlier spec changed it. To reset once for the whole run instead, use
+[`before:run`](/api/node-events/before-run-api#Reset-test-data-through-your-apps-API-before-the-run).
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:spec', async (spec) => {
+  const response = await fetch('https://app.cypress.io/api/test-data/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ spec: spec.relative }),
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Resetting test data for ${spec.relative} failed with status ${response.status}.`
+    )
+  }
+})
+```
+
+:::
+
+With `--workers`, specs run at the same time in separate Cypress processes, so
+a reset for one spec can change the data another spec is using. Passing
+`spec.relative`, as the example does, tells the endpoint which spec is
+starting, so the endpoint can reset only the data that spec uses.
+
+## Notes
+
+### When `before:spec` fires in cypress run
+
+The `before:spec` event fires once for each spec, after Cypress prints the
+spec's `Running:` header and before the spec loads in the browser. The event
+fires once per spec even when [`cy.visit()`](/api/commands/visit) navigates to
+another origin and the browser reloads the page.
+
+- With
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+  event fires in the worker that runs the spec. Each worker loads your plugin
+  separately, so a variable that one worker's handler sets isn't visible to the
+  other workers. See
+  [Support `cypress run --workers` in a Cypress plugin](/app/plugins/support-workers).
+- With [parallel](/cloud/features/smart-orchestration/parallelization)
+  recording, each machine fires `before:spec` for the specs Cypress Cloud
+  assigns it.
+- With
+  [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+  each machine fires `before:spec` for the specs in its shard.
+
+A `cypress run` that finds no specs fires no `before:spec`.
+
+### When `before:spec` fires in cypress open
+
+With the
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+flag enabled, `before:spec` also fires in `cypress open` each time a spec runs,
+including when the spec reruns after you change a file.
+
+### Register more than one `before:spec` handler
+
+When you register `before:spec` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Cypress waits for each handler, including a promise it
+returns, before it starts the next one.
+
+### Errors thrown in a `before:spec` handler
+
+When a handler throws or returns a rejected promise in `cypress run`, the
+handlers registered after it don't run, and Cypress prints the error:
+
+```text
+An error was thrown in your plugins file while executing the handler for the before:spec event.
+
+The error we received was:
+
+Error: <your error>
+```
+
+Cypress then exits with code `1`, without running that spec or any spec after
+it.
 
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
+| [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
+| [6.7.0](/app/references/changelog#6-7-0)   | Fires without the `experimentalRunEvents` flag, which was removed.                                                                                                                           |
+| [6.2.0](/app/references/changelog#6-2-0)   | Added the `before:spec` event, behind the `experimentalRunEvents` flag.                                                                                                                      |
 
 ## See also
 
-- [After Spec API](/api/node-events/after-spec-api)
-- [Before Run API](/api/node-events/before-run-api)
-- [After Run API](/api/node-events/after-run-api)
+- [`after:spec`](/api/node-events/after-spec-api)
+- [`before:run`](/api/node-events/before-run-api)
+- [`after:run`](/api/node-events/after-run-api)
 - [How to use Plugins](/app/plugins/plugins-guide)
 - [Node Events Overview](/api/node-events/overview)
