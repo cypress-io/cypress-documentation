@@ -586,6 +586,20 @@
           "link": "https://github.com/NoelDeMartin/cypress-solid",
           "keywords": ["solid", "solid-protocol", "solidproject", "commands"],
           "badge": "community"
+        },
+        {
+          "name": "@automatio-ai/cypress",
+          "description": "Check a public page as a signed-out visitor sees it: read its text or take its picture from outside the test browser, for share links, published pages and pages on another domain.",
+          "link": "https://github.com/automatio-co/automatio-cypress",
+          "keywords": [
+            "commands",
+            "signed out",
+            "public page",
+            "screenshot",
+            "cross-origin"
+          ],
+          "badge": "vendor",
+          "vendor": "Automatio"
         }
       ]
     },
