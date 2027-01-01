@@ -475,7 +475,7 @@ on('task', {
 When setup depends on a tool that isn't a Node module, such as a Docker
 container, a database CLI, or a cloud provider's command line tool, spawn it
 from the task with
-[`child_process.execFileSync()`](https://nodejs.org/api/child_process.html#child_processexecfilesynccommand-args-options).
+[`child_process.execFileSync()`](https://nodejs.org/api/child_process.html#child_processexecfilesyncfile-args-options).
 Passing the arguments as an array avoids the shell entirely, so quoting and
 `PATH` resolution behave the same way on every platform.
 
