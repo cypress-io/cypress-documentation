@@ -1,35 +1,22 @@
 ---
 title: 'after:run event'
-description: 'The after:run event fires after a run is finished in Cypress.'
+description: 'The after:run event fires when a cypress run command finishes its specs and passes your handler the results of those specs.'
 sidebar_label: 'after:run'
 ---
 
 <ProductHeading product="app" />
 
-# After Run Event
+# after:run
 
-The `after:run` event fires after a run is finished. When running cypress via
-`cypress open`, the event fires when closing a project.
-
-When running via `cypress run`, the event fires each time `cypress run`
-executes. As a result, if running your specs in
-[parallel](/cloud/features/smart-orchestration/parallelization), the event
-fires once for each machine on which `cypress run` is called.
-With [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
-the event fires once per machine, after every worker finishes, and `results`
-holds the specs from every worker on that machine.
+Use the `after:run` event to report a run's totals, send its results to another
+service, or clean up anything your
+[`before:run`](/api/node-events/before-run-api) handler set up. Cypress fires
+the event once at the end of each `cypress run`, with the results of the specs
+that command ran.
 
 ## Syntax
 
 <WarningSetupNodeEvents />
-
-:::caution
-
-⚠️ When running via `cypress open`, the `after:run` event only fires if the
-[experimentalInteractiveRunEvents flag](/app/references/configuration#Experiments)
-is enabled.
-
-:::
 
 :::cypress-config-plugin-example
 
@@ -41,70 +28,231 @@ on('after:run', (results) => {
 
 :::
 
+### Arguments
+
 <Icon name="angle-right" /> **results _(Object)_**
 
-Results of the run, including the total number of passes/failures/etc, the
-project config, and details about the browser and system. The `results` object is the same as the
-one resolved by the [Module API](/app/references/module-api#Results).
+In `cypress run`, the results of the run: the same object that
+[`cypress.run()`](/app/references/module-api#Results) resolves with in the
+Module API. In `cypress open`, `results` is `undefined`.
 
-Cypress provides results only when running via `cypress run`. When running via
-`cypress open`, the results are undefined.
+| Property         | Type     | Description                                                                                                                                               |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browserName`    | `string` | The name of the browser the run used, such as `chrome` or `firefox`.                                                                                      |
+| `browserPath`    | `string` | The path to the browser on disk.                                                                                                                          |
+| `browserVersion` | `string` | The full version of the browser.                                                                                                                          |
+| `config`         | `object` | The resolved [configuration](/app/references/configuration) of the run, without Cypress's internal keys.                                                  |
+| `cypressVersion` | `string` | The version of Cypress that ran the specs.                                                                                                                |
+| `endedTestsAt`   | `string` | When the last spec finished, as an ISO 8601 timestamp.                                                                                                    |
+| `osName`         | `string` | The operating system platform, such as `darwin`, `linux`, or `win32`.                                                                                     |
+| `osVersion`      | `string` | The operating system version.                                                                                                                             |
+| `runs`           | `array`  | One entry per spec, each the same object as the `results` argument of [`after:spec`](/api/node-events/after-spec-api), with `spec`, `stats`, and `tests`. |
+| `runUrl`         | `string` | _(Optional)_ The URL of the run in Cypress Cloud. Present only when you record the run.                                                                   |
+| `startedTestsAt` | `string` | When the first spec started, as an ISO 8601 timestamp.                                                                                                    |
+| `totalDuration`  | `number` | The duration of the run, in milliseconds.                                                                                                                 |
+| `totalFailed`    | `number` | The number of failed tests across every spec.                                                                                                             |
+| `totalPassed`    | `number` | The number of passed tests across every spec.                                                                                                             |
+| `totalPending`   | `number` | The number of pending tests across every spec.                                                                                                            |
+| `totalSkipped`   | `number` | The number of skipped tests across every spec.                                                                                                            |
+| `totalSuites`    | `number` | The number of suites across every spec.                                                                                                                   |
+| `totalTests`     | `number` | The number of tests across every spec.                                                                                                                    |
 
-## Usage
+Check for `runs` before you read these properties:
+`if (results && 'runs' in results)`. The published type for `results` also
+includes the [failed run result](/app/references/module-api#Handling-errors)
+that `cypress.run()` can resolve with, so TypeScript reports an error without
+the check.
 
-You can return a promise from the `after:run` event handler and Cypress
-awaits it before proceeding to run your specs.
+### Return value
 
-### Log the number of passed tests of a run
+Cypress waits for a promise the handler returns before it prints the run
+summary, writes the Module API results, and exits. Cypress ignores the value
+the handler returns or resolves with.
+
+## Examples
+
+### Log the pass count from the after:run results
+
+Cypress prints the line in the terminal before the run summary.
 
 :::cypress-config-plugin-example
 
 ```ts
 on('after:run', (results) => {
-  // results will look something like this when run via `cypress run`:
-  // {
-  //   totalDuration: 81,
-  //   totalSuites: 0,
-  //   totalTests: 1,
-  //   totalFailed: 0,
-  //   totalPassed: 1,
-  //   totalPending: 0,
-  //   totalSkipped: 0,
-  //   browserName: 'electron',
-  //   browserVersion: '59.0.3071.115',
-  //   osName: 'darwin',
-  //   osVersion: '16.7.0',
-  //   cypressVersion: '3.1.0',
-  //   config: {
-  //     projectId: '1qv3w7',
-  //     baseUrl: 'http://example.com',
-  //     viewportWidth: 1000,
-  //     viewportHeight: 660,
-  //     // ... more properties...
-  //   }
-  //   // ... more properties...
-  //   }
-  // }
-  if (results) {
-    // results will be undefined in interactive mode
-    console.log(results.totalPassed, 'out of', results.totalTests, 'passed')
-  }
+  if (!results || !('runs' in results)) return
+
+  console.log(`${results.totalPassed} of ${results.totalTests} tests passed`)
 })
 ```
 
 :::
 
+### Write the failing specs to a file after the run
+
+An `async` handler finishes writing the file before Cypress exits, so a later
+CI step can read it.
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import path from 'path'
+```
+
+```ts
+on('after:run', async (results) => {
+  if (!results || !('runs' in results)) return
+
+  const failingSpecs = results.runs
+    .filter((run) => run.stats.failures > 0)
+    .map((run) => run.spec.relative)
+
+  await fs.promises.writeFile(
+    path.join(config.projectRoot, 'failing-specs.json'),
+    JSON.stringify(failingSpecs, null, 2)
+  )
+})
+```
+
+:::
+
+### Print the slowest specs when the run finishes
+
+Sorting `results.runs` by duration shows which specs to split or rebalance
+across [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt)
+or [parallel](/cloud/features/smart-orchestration/parallelization) machines.
+
+:::cypress-config-plugin-example
+
+```ts
+on('after:run', (results) => {
+  if (!results || !('runs' in results)) return
+
+  const slowestSpecs = [...results.runs]
+    // stats.duration is optional in the published type
+    .sort((a, b) => (b.stats.duration ?? 0) - (a.stats.duration ?? 0))
+    .slice(0, 5)
+
+  console.table(
+    slowestSpecs.map((run) => ({
+      spec: run.spec.relative,
+      seconds: (run.stats.duration ?? 0) / 1000,
+    }))
+  )
+})
+```
+
+:::
+
+### Stop a stub server that a before:run handler started
+
+Start a resource in [`before:run`](/api/node-events/before-run-api), such as a
+stub API your specs call, and stop it in `after:run`. The `after:run`
+handler doesn't read `results`, so the server also stops in `cypress open` when
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+is enabled.
+
+:::cypress-config-plugin-example
+
+```ts
+import http from 'http'
+```
+
+```ts
+const stubApi = http.createServer((req, res) => {
+  res.setHeader('Content-Type', 'application/json')
+  res.end(JSON.stringify({ status: 'ok' }))
+})
+
+on('before:run', async () => {
+  await new Promise<void>((resolve) => stubApi.listen(4000, resolve))
+})
+
+on('after:run', async () => {
+  await new Promise((resolve) => stubApi.close(resolve))
+})
+```
+
+:::
+
+## Notes
+
+### When after:run fires in cypress run
+
+The `after:run` event fires each time `cypress run` executes, after the last
+spec finishes. How many times the event fires, and which specs `results`
+holds, depends on how you split the run:
+
+- With
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+  event fires once per machine, after every worker finishes, and
+  `results.runs` holds the specs from every worker on that machine. See
+  [Read the results of every spec in `after:run`](/app/plugins/support-workers#Read-the-results-of-every-spec-in-afterrun).
+- With [parallel](/cloud/features/smart-orchestration/parallelization)
+  recording, each machine fires its own `after:run`, and `results` holds the
+  specs Cypress Cloud assigned to that machine.
+- With
+  [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+  each machine fires its own `after:run`, and `results` holds the specs in its
+  shard.
+
+With parallel recording or `--shard`, no single handler sees every spec in the
+run.
+
+Cypress skips `after:run` when `cypress run` finds no specs, such as a shard
+that got no specs (the third of three shards over two specs) or a run
+that passes with
+[`--pass-with-no-tests`](/app/references/command-line#cypress-run-pass-with-no-tests).
+
+To complete a recorded parallel run from `after:run`, see the
+[`after:run` example](/cloud/features/smart-orchestration/parallelization#after-run-example)
+for the Run Completion API.
+
+### When after:run fires in cypress open
+
+With the
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+flag enabled, `after:run` also fires in `cypress open` when you close the
+project.
+
+### Register more than one after:run handler
+
+When you register `after:run` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Cypress waits for each handler, including a promise it
+returns, before it starts the next one.
+
+### Errors thrown in an after:run handler
+
+When a handler throws or returns a rejected promise, the handlers registered
+after it don't run, and Cypress prints the error:
+
+```text
+An error was thrown in your plugins file while executing the handler for the after:run event.
+
+The error we received was:
+
+Error: <your error>
+```
+
+Cypress then exits with code `1` without printing the run summary, even when
+every test passed.
+
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [16.7.0](/app/references/changelog)        | With `--workers`, fires once per machine after every worker finishes, with every worker's results.                                                                                           |
+| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine after every worker finishes, with every worker's results.                                                                                           |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
+| [13.0.0](/app/references/changelog#13-0-0) | Changed the properties and values of `results` to match the Module API results. See the [13.0 migration notes](/app/references/migration-guide#Module-API-afterrun-and-afterspec-changes).   |
+| [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
+| [6.7.0](/app/references/changelog#6-7-0)   | Fires without the `experimentalRunEvents` flag, which was removed.                                                                                                                           |
+| [6.2.0](/app/references/changelog#6-2-0)   | Added the `after:run` event, behind the `experimentalRunEvents` flag.                                                                                                                        |
 
 ## See also
 
-- [Before Run API](/api/node-events/before-run-api)
-- [Before Spec API](/api/node-events/before-spec-api)
-- [After Spec API](/api/node-events/after-spec-api)
+- [`before:run`](/api/node-events/before-run-api)
+- [`before:spec`](/api/node-events/before-spec-api)
+- [`after:spec`](/api/node-events/after-spec-api)
 - [How to use Plugins](/app/plugins/plugins-guide)
 - [Node Events Overview](/api/node-events/overview)
