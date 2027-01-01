@@ -27,15 +27,15 @@ the pages in `docs/api/node-events/`. Mirror
 
 ## Event page skeleton
 
-| Section            | Contents                                                                                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `## Syntax`        | `<WarningSetupNodeEvents />`, then the `on()` signature in one `ts` block inside `:::cypress-config-plugin-example`                                                   |
-| `### Arguments`    | one `<Icon name="angle-right" /> **name _(Object)_**` entry per handler argument, with an alphabetized property table or partial                                      |
-| `### Return value` | whether Cypress awaits a returned promise, and whether it uses or ignores the value. Takes the place of `<HeaderYields />`                                            |
-| `## Examples`      | `###` headings that name a task, each with one `:::cypress-config-plugin-example`: an imports block if needed, then the handler                                       |
-| `## Notes`         | `###` sections for `cypress run` (listing `--workers`, parallel, `--shard`, and runs with no specs), `cypress open`, more than one handler, and a handler that throws |
-| `## History`       | version table, newest first, from the release that added the event                                                                                                    |
-| `## See also`      | the sibling events, then related guides                                                                                                                               |
+| Section            | Contents                                                                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `## Syntax`        | `<WarningSetupNodeEvents />`, then the `on()` signature in one `ts` block inside `:::cypress-config-plugin-example`                                                                                         |
+| `### Arguments`    | one `<Icon name="angle-right" /> **name _(Object)_**` entry per handler argument, with an alphabetized property table or partial                                                                            |
+| `### Return value` | whether Cypress awaits a returned promise, and whether it uses or ignores the value. Takes the place of `<HeaderYields />`                                                                                  |
+| `## Examples`      | `###` headings that name a task, each with one `:::cypress-config-plugin-example`: an imports block if needed, then the handler                                                                             |
+| `## Notes`         | `###` sections for when the event fires (for a run or spec event, `cypress run` with `--workers`, parallel, `--shard`, and no specs, then `cypress open`), more than one handler, and a handler that throws |
+| `## History`       | version table, newest first, from the release that added the event                                                                                                                                          |
+| `## See also`      | the sibling events, then related guides                                                                                                                                                                     |
 
 - Document each argument's shape in a property table from the published type
   in `cli/types/`, confirmed in a real run. Never as a commented-out object
@@ -66,8 +66,8 @@ re-fetches a branch such as `develop`, resets the sparse paths, so run the
 - `packages/server/lib/modes/pass-with-no-tests.ts`: a run with no specs, such
   as an empty shard, which fires no run events
 - `packages/server/lib/project-base.ts`: `after:run` in `cypress open`
-- `packages/server/lib/plugins/child/combine_handlers.ts`: what happens when
-  an event is registered more than once
+- `packages/server/lib/plugins/`: `child/combine_handlers.ts` for several
+  handlers, and `merge_plugin_results.ts` for the returned properties kept
 - `packages/server/lib/plugins/run_events.ts` and the
   `PLUGINS_RUN_EVENT_ERROR` message in `packages/errors/src/errors.ts`: what a
   handler that throws prints

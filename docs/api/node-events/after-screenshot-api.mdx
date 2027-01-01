@@ -1,20 +1,18 @@
 ---
 title: 'after:screenshot event'
-description: 'The after:screenshot event fires after a screenshot is taken in Cypress.'
+description: 'The after:screenshot event fires after Cypress saves each screenshot and passes your handler the details of the image.'
 sidebar_label: 'after:screenshot'
 ---
 
 <ProductHeading product="app" />
 
-# After Screenshot Event
+# after:screenshot
 
-After a screenshot is taken, you can get details about the screenshot via the
-`after:screenshot` node event. Cypress calls this event when it takes a screenshot
-with [`cy.screenshot()`](/api/commands/screenshot) or as a result of a test
-failure. Cypress calls the event after it writes the screenshot image to disk.
-
-Your handler records those details, manipulates the image as needed, and returns
-the updated details about the image.
+Use the `after:screenshot` event to work with each screenshot once Cypress
+saves it: log it, move or rename the file, or resize the image, and return the
+changes so Cypress reports the image correctly. Cypress fires the event after it
+writes each screenshot to disk, from [`cy.screenshot()`](/api/commands/screenshot)
+and from the screenshot it takes when a test fails.
 
 ## Syntax
 
@@ -22,7 +20,7 @@ the updated details about the image.
 
 :::cypress-config-plugin-example
 
-```js
+```ts
 on('after:screenshot', (details) => {
   /* ... */
 })
@@ -30,97 +28,141 @@ on('after:screenshot', (details) => {
 
 :::
 
-<Icon name="angle-right" /> **details _(object)_**
+### Arguments
 
-An object describing the screenshot that was taken, with the following
-properties:
+<Icon name="angle-right" /> **details _(Object)_**
 
-| Property           | Type      | Description                                                                                                                                                                             |
-| ------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blackout`         | `array`   | The `blackout` argument passed in via [cy.screenshot()](/api/commands/screenshot#Arguments)                                                                                             |
-| `dimensions`       | `object`  | The width and height of the image in pixels (example: `{ width: 100, height: 50 }`)                                                                                                     |
-| `duration`         | `number`  | Duration taking and saving the screenshot (in milliseconds).                                                                                                                            |
-| `multipart`        | `boolean` | Whether the screenshot was stitched together from multiple screenshot images.                                                                                                           |
-| `name`             | `string`  | _(Optional)_ The `fileName` argument passed in via [cy.screenshot()](/api/commands/screenshot#Arguments)                                                                                |
-| `path`             | `string`  | The absolute path to the image.                                                                                                                                                         |
-| `pixelRatio`       | `number`  | _(Optional)_ The ratio of screenshot pixels to the browser's displayed pixels.                                                                                                          |
-| `scaled`           | `boolean` | Whether the application under test was scaled to fit into the browser viewport. May be `scale` argument passed in via [cy.screenshot()](/api/commands/screenshot#Arguments)             |
-| `size`             | `number`  | The size of the image file (in bytes).                                                                                                                                                  |
-| `specName`         | `string`  | The name of the specfile where the screenshot was taken.                                                                                                                                |
-| `takenAt`          | `string`  | The date and time the screenshot was taken. ISO 8601 format in UTC (example: `'2020-03-09T07:30:37.686Z'`)                                                                              |
-| `testAttemptIndex` | `number`  | The index of the test attempt that took the screenshot, starting at `0`. With [test retries](/app/guides/test-retries), each retry increases the index by one.                          |
-| `testFailure`      | `boolean` | _(Optional)_ `true` when Cypress took the screenshot automatically because a test failed. Cypress leaves it out for screenshots taken with [cy.screenshot()](/api/commands/screenshot). |
+Details of the screenshot Cypress saved.
 
-## Usage
+| Property           | Type      | Description                                                                                                                                                                |
+| ------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blackout`         | `array`   | The selectors passed to the `blackout` option of [`cy.screenshot()`](/api/commands/screenshot#Arguments).                                                                  |
+| `dimensions`       | `object`  | The width and height of the image in pixels, such as `{ width: 1000, height: 660 }`.                                                                                       |
+| `duration`         | `number`  | How long Cypress took to take and save the screenshot, in milliseconds.                                                                                                    |
+| `multipart`        | `boolean` | Whether Cypress stitched the screenshot together from several captures.                                                                                                    |
+| `name`             | `string`  | _(Optional)_ The `fileName` passed to [`cy.screenshot()`](/api/commands/screenshot#Arguments). Cypress leaves it out when the call passes no name.                         |
+| `path`             | `string`  | The absolute path to the image.                                                                                                                                            |
+| `pixelRatio`       | `number`  | _(Optional)_ The ratio of screenshot pixels to the browser's displayed pixels.                                                                                             |
+| `scaled`           | `boolean` | Whether Cypress scaled the application under test to fit the browser viewport, such as with the `scale` option of [`cy.screenshot()`](/api/commands/screenshot#Arguments). |
+| `size`             | `number`  | The size of the image file, in bytes.                                                                                                                                      |
+| `specName`         | `string`  | The spec's path below the folder that holds your specs, such as `admin/settings.cy.ts` for `cypress/e2e/admin/settings.cy.ts`.                                             |
+| `takenAt`          | `string`  | When Cypress took the screenshot, in ISO 8601 format and UTC, such as `'2026-03-09T07:30:37.686Z'`.                                                                        |
+| `testAttemptIndex` | `number`  | The index of the test attempt that took the screenshot, starting at `0`. With [test retries](/app/guides/test-retries), each retry increases the index by one.             |
+| `testFailure`      | `boolean` | _(Optional)_ `true` when Cypress took the screenshot because a test failed. Cypress leaves it out for screenshots taken with `cy.screenshot()`.                            |
 
-### Modify screenshot details
+### Return value
 
-Using [setupNodeEvents](/app/plugins/plugins-guide#Using-a-plugin) you can
-tap into the `after:screenshot` event.
+Return an object, or a promise that resolves to one, to update the
+screenshot's details. Cypress reads only these properties from it, and ignores
+the rest of the object and any value that isn't an object:
 
-If you change the `path`, `size`, or `dimensions` of the image, you need to
-update the new values so that the test results report the details correctly.
-_Cypress ignores any other properties besides `path`, `size`, and
-`dimensions`._
+- `dimensions`: the image's new width and height in pixels, such as
+  `{ width: 500, height: 330 }`
+- `path`: the image's new absolute path
+- `size`: the image file's new size, in bytes
 
-You can return an object or a promise that resolves to an object from the
-callback function. _Any type of returned value other than an object is
-ignored._ The object can contain the following properties:
+Cypress waits for a returned promise before the screenshot command, or the
+failing test, continues. Cypress then merges the properties into the
+screenshot's details and uses the merged details everywhere after that: the
+`onAfterScreenshot` callback of `cy.screenshot()` and
+[`Cypress.Screenshot.defaults()`](/api/cypress-api/screenshot-api), the
+`(Screenshots)` list that `cypress run` prints, and the spec's `screenshots` in
+the [`after:spec`](/api/node-events/after-spec-api) results. When the handler
+moves, renames, or resizes the image, return the values it changed so the
+details match the file.
 
-- **path**: The absolute path to the current location of the image
-- **size**: The size of the current image file (in bytes)
-- **dimensions**: The width and height of the current image in pixels (as an
-  object with the shape `{ width: 100, height: 50 }`)
+## Examples
 
-Cypress merges the properties into the screenshot details and passes them to the
-`onAfterScreenshot` callback (if defined with
-[Cypress.Screenshot.defaults()](/api/cypress-api/screenshot-api) and/or
-[cy.screenshot()](/api/commands/screenshot)).
+### Log each screenshot's path and size after Cypress saves it
 
-#### Modify screenshot path
+:::cypress-config-plugin-example
 
-If you move the location of the screenshot image, specify the new
-`path` of the image.
+```ts
+on('after:screenshot', (details) => {
+  console.log(`Saved ${details.path} (${details.size} bytes)`)
+})
+```
+
+:::
+
+### Move failure screenshots into their own folder
+
+`testFailure` is `true` for the screenshot Cypress takes when a test fails.
+This handler moves those screenshots into `failure-screenshots`, one folder per
+spec, and returns the new `path`, so the run's output and results point to the
+moved file. For every other screenshot, the handler returns an empty object,
+which changes nothing.
 
 :::cypress-config-plugin-example
 
 ```ts
 import fs from 'fs'
+import path from 'path'
 ```
 
 ```ts
-on('after:screenshot', (details) => {
-  console.log(details) // print all details to terminal
+on('after:screenshot', async (details) => {
+  if (!details.testFailure) return {}
 
-  const newPath = '/new/path/to/screenshot.png'
+  const newPath = path.join(
+    config.projectRoot,
+    'failure-screenshots',
+    details.specName,
+    path.basename(details.path)
+  )
 
-  return new Promise((resolve, reject) => {
-    // fs.rename moves the file to the existing directory 'new/path/to'
-    // and renames the image to 'screenshot.png'
-    fs.rename(details.path, newPath, (err) => {
-      if (err) return reject(err)
+  await fs.promises.mkdir(path.dirname(newPath), { recursive: true })
+  await fs.promises.rename(details.path, newPath)
 
-      // because we renamed and moved the image, resolve with the new path
-      // so it is accurate in the test results
-      resolve({ path: newPath })
-    })
-  })
+  return { path: newPath }
 })
 ```
 
 :::
+
+## Notes
+
+### When `after:screenshot` fires
+
+The `after:screenshot` event fires once for each screenshot Cypress saves:
+
+- Each [`cy.screenshot()`](/api/commands/screenshot) call, in `cypress run` and
+  `cypress open`.
+- The screenshot `cypress run` takes when a test fails, with
+  [`screenshotOnRunFailure`](/app/references/configuration#Screenshots)
+  enabled. With test retries, each failed attempt gets its own screenshot.
+
+A screenshot that Cypress stitches together from several captures fires the
+event once, after Cypress saves the stitched image. With
+[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+event fires in the worker that runs the spec.
+
+### Register more than one `after:screenshot` handler
+
+When you register `after:screenshot` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Each handler receives the details with the earlier
+handlers' changes already merged in, so a handler after one that moved the
+image sees the new `path`.
+
+### Errors thrown in an `after:screenshot` handler
+
+When a handler throws or returns a rejected promise, the handlers registered
+after it don't run, and the test that took the screenshot fails with the error.
+The image stays on disk, but Cypress leaves the screenshot out of the spec's
+results. The run continues with the next test.
 
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, each receiving the result of the one before it, instead of only the last one. |
+| [3.0.2](/app/references/changelog#3-0-2)   | Added the `after:screenshot` event.                                                                                                                                                                                                          |
 
 ## See also
 
-- [cy.screenshot()](/api/commands/screenshot)
-- [Cypress Cloud](/cloud/get-started/introduction)
+- [`cy.screenshot()`](/api/commands/screenshot)
+- [`Cypress.Screenshot`](/api/cypress-api/screenshot-api)
+- [`after:spec`](/api/node-events/after-spec-api)
 - [Screenshots and Videos](/app/guides/screenshots-and-videos)
-- [Visual Testing](/app/tooling/visual-testing)
-- [How to use Plugins](/app/plugins/plugins-guide)
 - [Node Events Overview](/api/node-events/overview)
