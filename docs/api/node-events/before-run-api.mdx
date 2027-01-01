@@ -1,34 +1,21 @@
 ---
 title: 'before:run event'
-description: 'The before:run event fires before a run starts in Cypress.'
+description: 'The before:run event fires before a cypress run command starts its first spec and passes your handler details of the run, such as the browser and specs.'
 sidebar_label: 'before:run'
 ---
 
 <ProductHeading product="app" />
 
-# Before Run Event
+# before:run
 
-The `before:run` event fires before a run starts. When running cypress via
-`cypress open`, the event fires when opening a project.
-
-The event fires each time `cypress run` executes. As a result, if running
-your specs in [parallel](/cloud/features/smart-orchestration/parallelization), the
-event fires once for each machine that runs the tests. With
-[`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
-event fires once per machine, not once per worker, and no worker starts a spec
-until every `before:run` handler finishes.
+Use the `before:run` event to prepare for a run before any spec starts: clear
+old reports, check that the environment is ready, or log which browser and
+specs the run uses. Cypress fires the event once at the start of each
+`cypress run`, and waits for your handler before it starts the first spec.
 
 ## Syntax
 
 <WarningSetupNodeEvents />
-
-:::caution
-
-⚠️ When running via `cypress open`, the `before:run` event only fires if the
-[experimentalInteractiveRunEvents flag](/app/references/experiments#Configuration)
-is enabled.
-
-:::
 
 :::cypress-config-plugin-example
 
@@ -40,105 +27,177 @@ on('before:run', (details) => {
 
 :::
 
+### Arguments
+
 <Icon name="angle-right" /> **details _(Object)_**
 
-Details of the run, including the project config, system information, and the
-version of Cypress. The object includes more details when you run via `cypress run`.
+Details of the run. In `cypress open`, `details` holds only `config`,
+`cypressVersion`, and `system`.
 
-## Usage
+| Property                  | Type                   | Description                                                                                                                                                                                                                            |
+| ------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autoCancelAfterFailures` | `number` or `false`    | _(Optional)_ The value of [`--auto-cancel-after-failures`](/app/references/command-line#auto-cancel-after-runs). Present only when you record the run with it.                                                                         |
+| `browser`                 | `object`               | _(Optional)_ The browser the run uses, with the same properties as the `browser` argument of [`before:browser:launch`](/api/node-events/browser-launch-api). Present only in `cypress run`.                                            |
+| `config`                  | `object`               | The resolved [configuration](/app/references/configuration) of the run, including Cypress's internal keys.                                                                                                                             |
+| `cypressVersion`          | `string`               | The version of Cypress running the specs.                                                                                                                                                                                              |
+| `group`                   | `string`               | _(Optional)_ The value of [`--group`](/app/references/command-line#cypress-run-group-lt-name-gt). Present only when you record the run with it.                                                                                        |
+| `parallel`                | `boolean`              | _(Optional)_ Whether the run uses [`--parallel`](/app/references/command-line#cypress-run-parallel). Present only in `cypress run`.                                                                                                    |
+| `runUrl`                  | `string`               | _(Optional)_ The URL of the run in Cypress Cloud. Present only when you record the run.                                                                                                                                                |
+| `specPattern`             | `string` or `string[]` | _(Optional)_ The pattern the run found specs with, relative to the project root: the value of [`--spec`](/app/references/command-line#cypress-run-spec-lt-spec-gt), or the `specPattern` configuration. Present only in `cypress run`. |
+| `specs`                   | `array`                | _(Optional)_ The specs this `cypress run` runs, each with `absolute`, `name`, `relative`, and other details of the spec file. Present only in `cypress run`.                                                                           |
+| `system`                  | `object`               | The operating system, with `osName` (such as `darwin`, `linux`, or `win32`) and `osVersion`.                                                                                                                                           |
+| `tag`                     | `string`               | _(Optional)_ The value of [`--tag`](/app/references/command-line#cypress-run-tag-lt-tag-gt). Present only when you record the run with it.                                                                                             |
 
-You can return a promise from the `before:run` event handler and Cypress
-awaits it before proceeding to run your specs.
+Check for an optional property before you read it, such as
+`if (!details.specs || !details.browser) return`.
 
-### Log the browser and the number of specs to run
+### Return value
+
+Cypress waits for a promise the handler returns before it starts the first
+spec. Cypress ignores the value the handler returns or resolves with.
+
+## Examples
+
+### Log the browser and spec count before the run starts
+
+Cypress prints the line after the Run Starting table and before the first spec.
 
 :::cypress-config-plugin-example
 
 ```ts
 on('before:run', (details) => {
-  // details will look something like this when run via `cypress run`:
-  // {
-  //   config: {
-  //     projectId: '12345',
-  //     baseUrl: 'http://example.com/',
-  //     viewportWidth: 1000,
-  //     viewportHeight: 660,
-  //     // ...more properties...
-  //   },
-  //   browser: {
-  //     name: 'electron',
-  //     version: '59.0.3071.115',
-  //     // ...more properties...
-  //   },
-  //   system: {
-  //     osName: 'darwin',
-  //     osVersion: '16.7.0',
-  //   }
-  //   cypressVersion: '6.1.0',
-  //   specs: [
-  //     {
-  //       name: 'login_cy.js',
-  //       relative: 'cypress/e2e/login_cy.js',
-  //       absolute: '/Users/janelane/app/cypress/e2e/login_cy.js',
-  //     },
-  //     // ... more specs
-  //   ],
-  //   specPattern: [
-  //     '**/*.cy.{js,jsx,ts,tsx}'
-  //   ],
-  //   If using Cypress Cloud:
-  //   parallel: false,
-  //   group: 'group-1',
-  //   runUrl: 'https://cloud.cypress.io/projects/pjmj9a/runs/22'
-  //   tag: 'tag-1'
-  // }
-  // details will look something like this when run via `cypress open`:
-  // {
-  //   config: {
-  //     projectId: '12345',
-  //     baseUrl: 'http://example.com/',
-  //     viewportWidth: 1000,
-  //     viewportHeight: 660,
-  //     // ...more properties...
-  //   },
-  //   system: {
-  //     osName: 'darwin',
-  //     osVersion: '16.7.0',
-  //   }
-  //   cypressVersion: '7.0.0'
-  // }
-  if (details.specs && details.browser) {
-    // details.specs and details.browser will be undefined in interactive mode
-    console.log(
-      'Running',
-      details.specs.length,
-      'specs in',
-      details.browser.name
-    )
+  if (!details.specs || !details.browser) return
+
+  console.log(
+    `Running ${details.specs.length} specs in ${details.browser.name}`
+  )
+})
+```
+
+:::
+
+### Clear the reports folder before the first spec starts
+
+An `async` handler finishes deleting the folder before the first spec starts,
+so a reporter that writes to the folder starts from an empty one.
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import path from 'path'
+```
+
+```ts
+on('before:run', async () => {
+  await fs.promises.rm(path.join(config.projectRoot, 'reports'), {
+    recursive: true,
+    force: true,
+  })
+})
+```
+
+:::
+
+### Stop the run when a required environment variable is missing
+
+A `before:run` handler that throws stops the run before any spec starts (see
+[Errors thrown in a before:run handler](#Errors-thrown-in-a-before-handler)).
+Checking the environment up front reports the problem once, instead of in every
+spec that fails for the same reason.
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:run', () => {
+  if (!process.env.API_URL) {
+    throw new Error('Set API_URL before you run the specs.')
   }
 })
 ```
 
 :::
 
-### Manage the Run Completion Delay
+To start a server in `before:run` and stop it when the run ends, see
+[Stop a stub server that a before:run handler started](/api/node-events/after-run-api#Stop-a-stub-server-that-a-before-handler-started).
 
-When the recording begins, `details.runUrl` lets you call the
+## Notes
+
+### When before:run fires in cypress run
+
+The `before:run` event fires each time `cypress run` executes, after Cypress
+prints the Run Starting table and before the first spec starts. How many times
+the event fires, and which specs `details.specs` holds, depends on how you
+split the run:
+
+- With
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+  event fires once per machine, in the process you started, and no worker
+  starts a spec until every `before:run` handler finishes. `details.specs`
+  holds every spec on that machine.
+- With [parallel](/cloud/features/smart-orchestration/parallelization)
+  recording, each machine fires its own `before:run` before Cypress Cloud
+  assigns it any specs, so `details.specs` holds every spec the machine found,
+  not only the specs it runs.
+- With
+  [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+  each machine fires its own `before:run`, and `details.specs` holds the specs
+  in its shard.
+
+Cypress skips `before:run` when `cypress run` finds no specs, such as a shard
+that got no specs (the third of three shards over two specs) or a run that
+passes with
+[`--pass-with-no-tests`](/app/references/command-line#cypress-run-pass-with-no-tests).
+
+To call the
 [Run Completion API](/cloud/features/smart-orchestration/parallelization#Run-Completion-API)
-before any spec starts. Pass `expectedGroupCount` so the call is safe from every machine. See the
-[`before:run` example](/cloud/features/smart-orchestration/parallelization#before-run-example).
+with `details.runUrl` before any spec starts, see the
+[`before:run` example](/cloud/features/smart-orchestration/parallelization#before-run-example),
+which passes `expectedGroupCount` so the call is safe from every machine.
+
+### When before:run fires in cypress open
+
+With the
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+flag enabled, `before:run` also fires in `cypress open` when you open a
+project.
+
+### Register more than one before:run handler
+
+When you register `before:run` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Cypress waits for each handler, including a promise it
+returns, before it starts the next one.
+
+### Errors thrown in a before:run handler
+
+When a handler throws or returns a rejected promise, the handlers registered
+after it don't run, and Cypress prints the error:
+
+```text
+An error was thrown in your plugins file while executing the handler for the before:run event.
+
+The error we received was:
+
+Error: <your error>
+```
+
+Cypress then exits with code `1` without running any spec.
 
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [16.7.0](/app/references/changelog)        | With `--workers`, fires once per machine before any worker starts a spec.                                                                                                                    |
+| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine before any worker starts a spec.                                                                                                                    |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
+| [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
+| [6.7.0](/app/references/changelog#6-7-0)   | Fires without the `experimentalRunEvents` flag, which was removed.                                                                                                                           |
+| [6.2.0](/app/references/changelog#6-2-0)   | Added the `before:run` event, behind the `experimentalRunEvents` flag.                                                                                                                       |
 
 ## See also
 
-- [After Run API](/api/node-events/after-run-api)
-- [Before Spec API](/api/node-events/before-spec-api)
-- [After Spec API](/api/node-events/after-spec-api)
+- [`after:run`](/api/node-events/after-run-api)
+- [`before:spec`](/api/node-events/before-spec-api)
+- [`after:spec`](/api/node-events/after-spec-api)
 - [How to use Plugins](/app/plugins/plugins-guide)
 - [Node Events Overview](/api/node-events/overview)
