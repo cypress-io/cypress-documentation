@@ -100,6 +100,7 @@ You install Cypress using one of the following supported package managers:
 | [Yarn (Modern aka berry)](https://yarnpkg.com/)  | >=4.x     | [Install Yarn Modern](https://yarnpkg.com/getting-started/install)               |
 | [pnpm](https://pnpm.io/)                         | >=8.x     | [Install pnpm](https://pnpm.io/installation)                                     |
 | [Bun](https://bun.sh/)                           | >=1.2.22  | [Install Bun](https://bun.sh/docs/installation)                                  |
+| [vlt](https://www.vlt.io/)                       | >=1.10.0  | [Install vlt](https://docs.vlt.io/client)                                        |
 
 Cypress uses a `postinstall` script to download the Cypress binary into the [binary cache](/app/references/advanced-installation#Binary-cache).
 As a security hardening measure, package managers increasingly block dependency lifecycle scripts such as `postinstall` by default.
@@ -209,6 +210,22 @@ Or add `cypress` to `trustedDependencies` in `package.json` manually:
 ```
 
 Refer to [Advanced Installation](/app/references/advanced-installation#Troubleshoot-installation) for additional Bun installation options.
+
+#### vlt configuration
+
+vlt runs no dependency lifecycle scripts unless its [`allow-scripts`](https://docs.vlt.io/client/commands/build#allow-scripts) query selects the package.
+To allow Cypress to run its `postinstall` script, pass `--allow-scripts` when you install Cypress.
+vlt saves the query to `vlt.json`, so later installs run the script too:
+
+```shell
+vlt install --save-dev cypress --allow-scripts="#cypress"
+```
+
+Alternatively, if you'd rather not allow the script, install the Cypress binary explicitly after install completes:
+
+```shell
+vlx cypress install
+```
 
 ### Browsers
 

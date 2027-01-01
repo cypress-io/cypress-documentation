@@ -155,6 +155,7 @@ If you need to share debug output collected in a file, consider first compressin
     {label: 'Yarn', value: 'yarn'},
     {label: 'pnpm', value: 'pnpm'},
     {label: 'Bun', value: 'bun'},
+    {label: 'vlt', value: 'vlt'},
   ]}>
   <TabItem value="npm">
 
@@ -181,6 +182,13 @@ DEBUG=cypress:* pnpm cypress run
 
 ```shell
 DEBUG=cypress:* bunx cypress run
+```
+
+  </TabItem>
+  <TabItem value="vlt">
+
+```shell
+DEBUG=cypress:* vlx cypress run
 ```
 
   </TabItem>

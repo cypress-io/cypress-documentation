@@ -98,6 +98,8 @@ lockfile already pins, without changing any declared version.
 - `package-lock.json` — add with `npm install -D cypress`, plain install
   `npm ci`
 - `bun.lockb` — add with `bun add -d cypress`, plain install `bun install`
+- `vlt-lock.json` — add with
+  `vlt install -D cypress --allow-scripts="#cypress"`, plain install `vlt ci`
 - No lockfile — add with `npm install -D cypress`; there is nothing to honour
 
 Using the wrong manager writes a second lockfile alongside the first, which can

@@ -7,12 +7,12 @@ interface PackageManagerTabsProps {
   /**
    * A package (or space-separated packages) to install as a dependency, e.g.
    * `cypress` or `cypress@13.5.0`. Rendered as `npm install` / `yarn add` /
-   * `pnpm add` / `bun add`. Mutually exclusive with `run` and `exec`.
+   * `pnpm add` / `bun add` / `vlt install`. Mutually exclusive with `run` and `exec`.
    */
   install?: string
   /**
    * A command provided by an installed dependency, e.g. `cypress open`.
-   * Rendered as `npx` / `yarn` / `pnpm` / `bunx`. Multiple alternative
+   * Rendered as `npx` / `yarn` / `pnpm` / `bunx` / `vlx`. Multiple alternative
    * commands can be provided on separate lines. Mutually exclusive with
    * `install` and `exec`.
    */
@@ -20,7 +20,7 @@ interface PackageManagerTabsProps {
   /**
    * A one-off command to download and run without installing, e.g.
    * `create-react-app my-app`. Rendered as `npx` / `yarn dlx` / `pnpm dlx` /
-   * `bunx`. Mutually exclusive with `install` and `run`.
+   * `bunx` / `vlx`. Mutually exclusive with `install` and `run`.
    */
   exec?: string
   /**
@@ -92,6 +92,18 @@ const managers = [
     run: 'bunx',
     exec: 'bunx',
   },
+  {
+    value: 'vlt',
+    label: 'vlt',
+    install: (pkg: string, dev: boolean, global: boolean) =>
+      global
+        ? `vlt install --global ${pkg}`
+        : `vlt install ${dev ? '--save-dev ' : ''}${pkg}`,
+    run: 'vlx',
+    exec: 'vlx',
+    // vlx reads flags as its own unless they come after `--`.
+    args: (line: string) => line.replace(/(^|\s)(-\S)/, '$1-- $2'),
+  },
 ]
 
 const toLines = (value: string): string[] =>
@@ -103,7 +115,7 @@ const toLines = (value: string): string[] =>
 
 /**
  * Renders a command across the supported package managers (npm, Yarn, pnpm,
- * and Bun) as a synced tab group, so a single source command stays DRY.
+ * Bun, and vlt) as a synced tab group, so a single source command stays DRY.
  * Provide exactly one of:
  *
  * - `install` — add a dependency: `<PackageManagerTabs install="cypress" dev />`
@@ -154,7 +166,10 @@ const PackageManagerTabs: React.FC<PackageManagerTabsProps> = ({
       {visibleManagers.map((manager) => {
         const commands = install
           ? [manager.install(lines.join(' '), dev, global)]
-          : lines.map((line) => `${run ? manager.run : manager.exec} ${line}`)
+          : lines.map(
+              (line) =>
+                `${run ? manager.run : manager.exec} ${manager.args?.(line) ?? line}`
+            )
 
         return (
           <TabItem

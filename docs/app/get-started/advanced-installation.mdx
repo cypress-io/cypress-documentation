@@ -214,6 +214,7 @@ see exactly where the download or unzip step breaks.
     {label: 'Yarn', value: 'yarn'},
     {label: 'pnpm', value: 'pnpm'},
     {label: 'Bun', value: 'bun'},
+    {label: 'vlt', value: 'vlt'},
   ]}>
   <TabItem value="npm">
 
@@ -247,6 +248,14 @@ DEBUG=cypress:cli* bunx cypress install
 ```
 
   </TabItem>
+  <TabItem value="vlt">
+
+```shell
+CYPRESS_INSTALL_BINARY=0 vlt install --save-dev cypress
+DEBUG=cypress:cli* vlx cypress install
+```
+
+  </TabItem>
 </Tabs>
 
 To set environment variables `CYPRESS_INSTALL_BINARY` and `DEBUG` in Windows CMD or PowerShell terminals, refer to examples in [Print DEBUG Logs](/app/references/troubleshooting#Print-DEBUG-logs).
@@ -260,6 +269,7 @@ In Continuous Integration (CI) use the following commands to display debug logs 
     {label: 'Yarn', value: 'yarn'},
     {label: 'pnpm', value: 'pnpm'},
     {label: 'Bun', value: 'bun'},
+    {label: 'vlt', value: 'vlt'},
   ]}>
   <TabItem value="npm">
 
@@ -289,6 +299,14 @@ DEBUG=cypress:cli* pnpm cypress install
 ```shell
 bun install --frozen-lockfile --ignore-scripts
 DEBUG=cypress:cli* bunx cypress install
+```
+
+  </TabItem>
+  <TabItem value="vlt">
+
+```shell
+vlt ci
+DEBUG=cypress:cli* vlx cypress install
 ```
 
   </TabItem>
@@ -979,6 +997,7 @@ To uninstall Cypress from a project, use the same package manager you used to [i
     {label: 'Yarn', value: 'yarn'},
     {label: 'pnpm', value: 'pnpm'},
     {label: 'Bun', value: 'bun'},
+    {label: 'vlt', value: 'vlt'},
   ]}>
   <TabItem value="npm">
 
@@ -1005,6 +1024,13 @@ pnpm remove cypress
 
 ```shell
 bun remove cypress
+```
+
+  </TabItem>
+  <TabItem value="vlt">
+
+```shell
+vlt uninstall cypress
 ```
 
   </TabItem>
