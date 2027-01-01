@@ -21,20 +21,21 @@ the pages in `docs/api/node-events/`. Mirror
 - `description`: one sentence on when the event fires and what the handler
   receives.
 - The H1 is the event name a reader passes to `on()`: `# after:run`.
-- The lead is one or two sentences under the H1: when the event fires, and
-  what a handler uses it for. Mode-by-mode detail belongs in `## Notes`.
+- The lead is one or two sentences under the H1: first what a handler uses the
+  event for, then when Cypress fires it. Mode-by-mode detail belongs in
+  `## Notes`.
 
 ## Event page skeleton
 
-| Section            | Contents                                                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `## Syntax`        | `<WarningSetupNodeEvents />`, then the `on()` signature in one `ts` block inside `:::cypress-config-plugin-example`              |
-| `### Arguments`    | one `<Icon name="angle-right" /> **name _(Object)_**` entry per handler argument, with an alphabetized property table or partial |
-| `### Return value` | whether Cypress awaits a returned promise, and whether it uses or ignores the value. Takes the place of `<HeaderYields />`       |
-| `## Examples`      | `###` headings that name a task, each with one runnable `ts` block                                                               |
-| `## Notes`         | `###` sections for `cypress run`, `cypress open`, `--parallel` and `--workers`, more than one handler, and a handler that throws |
-| `## History`       | version table, newest first, from the release that added the event                                                               |
-| `## See also`      | the sibling events, then related guides                                                                                          |
+| Section            | Contents                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `## Syntax`        | `<WarningSetupNodeEvents />`, then the `on()` signature in one `ts` block inside `:::cypress-config-plugin-example`                                                   |
+| `### Arguments`    | one `<Icon name="angle-right" /> **name _(Object)_**` entry per handler argument, with an alphabetized property table or partial                                      |
+| `### Return value` | whether Cypress awaits a returned promise, and whether it uses or ignores the value. Takes the place of `<HeaderYields />`                                            |
+| `## Examples`      | `###` headings that name a task, each with one `:::cypress-config-plugin-example`: an imports block if needed, then the handler                                       |
+| `## Notes`         | `###` sections for `cypress run` (listing `--workers`, parallel, `--shard`, and runs with no specs), `cypress open`, more than one handler, and a handler that throws |
+| `## History`       | version table, newest first, from the release that added the event                                                                                                    |
+| `## See also`      | the sibling events, then related guides                                                                                                                               |
 
 - Document each argument's shape in a property table from the published type
   in `cli/types/`, confirmed in a real run. Never as a commented-out object
@@ -51,12 +52,17 @@ cypress open`), so the heading stands on its own.
 
 ## Source for event behavior
 
-`npm run api:source` leaves out `packages/server/`. Add what you need with
-`git -C .cypress-source sparse-checkout add 'packages/server/lib/**'`, or
-read it on GitHub at the same tag:
+`npm run api:source` leaves out `packages/server/` and `packages/errors/`. Add
+them with
+`git -C .cypress-source sparse-checkout add 'packages/server/lib/**' 'packages/errors/src/**'`,
+or read them on GitHub at the same tag. A sync that moves to a new ref, or
+re-fetches a branch such as `develop`, resets the sparse paths, so run the
+`add` again after one.
 
 - `packages/server/lib/modes/run.ts`: when each run event fires in
   `cypress run`, with or without `--workers`
+- `packages/server/lib/modes/pass-with-no-tests.ts`: a run with no specs, such
+  as an empty shard, which fires no run events
 - `packages/server/lib/project-base.ts`: `after:run` in `cypress open`
 - `packages/server/lib/plugins/child/combine_handlers.ts`: what happens when
   an event is registered more than once

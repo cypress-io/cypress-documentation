@@ -41,7 +41,7 @@ Module API. In `cypress open`, `results` is `undefined`.
 | `browserName`    | `string` | The name of the browser the run used, such as `electron` or `chrome`.                                                                                     |
 | `browserPath`    | `string` | The path to the browser on disk.                                                                                                                          |
 | `browserVersion` | `string` | The full version of the browser.                                                                                                                          |
-| `config`         | `object` | The resolved [configuration](/app/references/configuration) of the run.                                                                                   |
+| `config`         | `object` | The resolved [configuration](/app/references/configuration) of the run, without Cypress's internal keys.                                                  |
 | `cypressVersion` | `string` | The version of Cypress that ran the specs.                                                                                                                |
 | `endedTestsAt`   | `string` | When the last spec finished, as an ISO 8601 timestamp.                                                                                                    |
 | `osName`         | `string` | The operating system platform, such as `darwin`, `linux`, or `win32`.                                                                                     |
@@ -199,8 +199,8 @@ holds, depends on how you split the run:
 With parallel recording or `--shard`, no single handler sees every spec in the
 run.
 
-Cypress skips `after:run` when a `cypress run` has no specs to run, such as a
-shard that got no specs (the third of three shards over two specs) or a run
+Cypress skips `after:run` when `cypress run` finds no specs, such as a shard
+that got no specs (the third of three shards over two specs) or a run
 that passes with
 [`--pass-with-no-tests`](/app/references/command-line#cypress-run-pass-with-no-tests).
 
@@ -242,7 +242,7 @@ every test passed.
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine after every worker finishes, with every worker's results. With `--shard`, fires once per shard with that shard's specs.                             |
+| [16.7.0](/app/references/changelog#16-7-0) | With `--workers`, fires once per machine after every worker finishes, with every worker's results.                                                                                           |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
 | [13.0.0](/app/references/changelog#13-0-0) | Changed the properties and values of `results` to match the Module API results. See the [13.0 migration notes](/app/references/migration-guide#Module-API-afterrun-and-afterspec-changes).   |
 | [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
