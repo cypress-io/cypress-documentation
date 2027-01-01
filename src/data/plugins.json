@@ -787,6 +787,15 @@
           "keywords": ["accessibility", "a11y", "ibm", "equal-access", "wcag"],
           "badge": "community",
           "author": "IBM"
+        },
+        {
+          "name": "TestMu AI Accessibility",
+          "description": "WCAG accessibility scans for Cypress tests run on the TestMu AI (formerly LambdaTest) cloud through lambdatest-cypress-cli.",
+          "link": "https://www.testmuai.com/support/docs/cypress-v10-accessibility-test/",
+          "npm": "lambdatest-cypress-cli",
+          "keywords": ["accessibility", "a11y", "wcag", "cloud"],
+          "badge": "vendor",
+          "vendor": "TestMu AI"
         }
       ]
     },
