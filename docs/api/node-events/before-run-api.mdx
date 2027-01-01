@@ -76,6 +76,37 @@ on('before:run', (details) => {
 
 :::
 
+### Save the run's details to a file for a later CI step
+
+A file with the browser, the Cypress version, and the spec list shows a later CI
+step, or anyone investigating a failure, exactly what the run used.
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import path from 'path'
+```
+
+```ts
+on('before:run', async (details) => {
+  if (!details.specs || !details.browser) return
+
+  const runDetails = {
+    browser: `${details.browser.name} ${details.browser.version}`,
+    cypressVersion: details.cypressVersion,
+    specs: details.specs.map((spec) => spec.relative),
+  }
+
+  await fs.promises.writeFile(
+    path.join(config.projectRoot, 'run-details.json'),
+    JSON.stringify(runDetails, null, 2)
+  )
+})
+```
+
+:::
+
 ### Clear the reports folder before the first spec starts
 
 An `async` handler finishes deleting the folder before the first spec starts,
@@ -112,6 +143,87 @@ spec that fails for the same reason.
 on('before:run', () => {
   if (!process.env.API_URL) {
     throw new Error('Set API_URL before you run the specs.')
+  }
+})
+```
+
+:::
+
+### Wait for a service your app depends on before the run
+
+Cypress checks that `baseUrl` responds before the run starts. A separate
+service that your app calls, such as a backend API, gets no such check. Poll the
+service's health endpoint in `before:run`, so the first spec starts only once
+the service is ready, and the run stops with one clear error if the service
+never responds.
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:run', async () => {
+  const healthUrl = `${process.env.API_URL}/health`
+
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    try {
+      const response = await fetch(healthUrl)
+
+      if (response.ok) return
+    } catch {
+      // The service isn't accepting connections yet.
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+
+  throw new Error(`${healthUrl} didn't respond within 30 seconds.`)
+})
+```
+
+:::
+
+### Reset test data through your app's API before the run
+
+Resetting the data once in `before:run` puts every spec on the same starting
+state, without a `before()` hook in each spec file. With parallel recording or
+`--shard`, each machine runs its own `before:run`, so the reset runs once per
+machine. Make sure the endpoint is safe to call more than once.
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:run', async () => {
+  const response = await fetch('https://app.cypress.io/api/test-data/reset', {
+    method: 'POST',
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Resetting test data failed with status ${response.status}.`
+    )
+  }
+})
+```
+
+:::
+
+### Warn when Cypress is older than your plugin supports
+
+A plugin that registers `before:run` reads `details.cypressVersion` and warns
+the user once, at the start of the run, instead of failing later in a way that
+is harder to trace.
+
+:::cypress-config-plugin-example
+
+```ts
+const minimumMajorVersion = 15
+
+on('before:run', (details) => {
+  const majorVersion = Number(details.cypressVersion.split('.')[0])
+
+  if (majorVersion < minimumMajorVersion) {
+    console.warn(
+      `This plugin supports Cypress ${minimumMajorVersion} and later. This run uses Cypress ${details.cypressVersion}.`
+    )
   }
 })
 ```
@@ -161,6 +273,14 @@ With the
 [`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
 flag enabled, `before:run` also fires in `cypress open` when you open a
 project.
+
+### Changes a before:run handler makes to details
+
+Cypress passes the handler a copy of the run's details and ignores the value the
+handler returns, so editing `details.specs` or `details.config` doesn't change
+the run. To change configuration, return it from `setupNodeEvents` with the
+[Configuration API](/api/node-events/configuration-api). To choose which specs
+run, pass [`--spec`](/app/references/command-line#cypress-run-spec-lt-spec-gt).
 
 ### Register more than one before:run handler
 
