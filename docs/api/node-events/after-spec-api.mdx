@@ -205,40 +205,6 @@ on('after:spec', async (spec, results) => {
 
 :::
 
-### Send each spec's results to another service as it finishes
-
-Sending each spec's results as the spec finishes shows the run's progress while
-the run is still going, where [`after:run`](/api/node-events/after-run-api)
-sends everything at the end. The handler catches a failed request and logs a
-warning, since a throw in `after:spec` stops the whole run. With `--workers`,
-the service receives results in the order the specs finish.
-
-:::cypress-config-plugin-example
-
-```ts
-on('after:spec', async (spec, results) => {
-  if (!results) return
-
-  try {
-    const response = await fetch('https://app.cypress.io/api/spec-results', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ spec: spec.relative, stats: results.stats }),
-    })
-
-    if (!response.ok) {
-      console.warn(
-        `Sending results for ${spec.relative} failed with status ${response.status}.`
-      )
-    }
-  } catch (error) {
-    console.warn(`Sending results for ${spec.relative} failed: ${error}`)
-  }
-})
-```
-
-:::
-
 To read every spec's results in one place at the end of the run, use
 [`after:run`](/api/node-events/after-run-api) instead.
 
