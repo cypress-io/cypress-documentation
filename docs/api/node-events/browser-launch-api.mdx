@@ -187,6 +187,72 @@ on('before:browser:launch', (browser, launchOptions) => {
 
 :::
 
+### Grant browser permissions before the tests run
+
+A permission prompt, such as "Allow this site to see your location?", is
+browser UI that a test can't click. This handler grants the clipboard,
+geolocation, and notification permissions in the browser profile before Chrome,
+Chromium, or Edge starts, so `navigator.permissions.query()` reports `granted`
+and the app never shows the prompt. A value of `1` allows a permission, and `2`
+blocks it:
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:browser:launch', (browser, launchOptions) => {
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
+    const profile = launchOptions.preferences.default.profile ?? {}
+
+    launchOptions.preferences.default.profile = {
+      ...profile,
+      default_content_setting_values: {
+        ...profile.default_content_setting_values,
+        clipboard: 1,
+        geolocation: 1,
+        notifications: 1,
+      },
+    }
+  }
+
+  return launchOptions
+})
+```
+
+:::
+
+The handler copies the profile's existing settings into the new objects, so
+the preferences Cypress and the profile already set stay in place. Granting the
+geolocation permission doesn't choose a location. To test a specific position,
+stub `navigator.geolocation.getCurrentPosition()` in the test with
+[`cy.stub()`](/api/commands/stub).
+
+### Treat an HTTP development host as a secure context
+
+Browsers offer some APIs, such as `crypto.subtle` and service workers, only in a
+secure context: a page served over HTTPS or from `localhost`. When your app
+runs on plain HTTP at another hostname, such as `http://app.cypress.io:3000`,
+`window.isSecureContext` is `false` and those APIs are missing. This handler
+tells Chrome, Chromium, and Edge to treat that origin as secure:
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:browser:launch', (browser, launchOptions) => {
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
+    launchOptions.args.push(
+      '--unsafely-treat-insecure-origin-as-secure=http://app.cypress.io:3000'
+    )
+  }
+
+  return launchOptions
+})
+```
+
+:::
+
+List each origin with its scheme and port, and separate several origins with
+commas.
+
 ### Set screen size when running headless
 
 A headless browser has no physical display, and Cypress launches it with a
@@ -245,6 +311,49 @@ on('before:browser:launch', (browser, launchOptions) => {
 ```
 
 :::
+
+### Expose `gc()` to free memory between tests
+
+A long run can fill the browser's memory until the browser's renderer process
+crashes, and Cypress reports that the Renderer process just crashed. Starting
+the browser
+with `--js-flags=--expose-gc` adds a `gc()` function to `window`, which runs
+garbage collection when the test calls it:
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:browser:launch', (browser, launchOptions) => {
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
+    launchOptions.args.push('--js-flags=--expose-gc')
+  }
+
+  return launchOptions
+})
+```
+
+:::
+
+Then call `gc()` before each test in the
+[support file](/app/core-concepts/writing-and-organizing-tests#Support-file).
+With [test isolation](/app/core-concepts/test-isolation) on, the default,
+Cypress clears the previous test's page first, so garbage collection frees the
+memory that page used. The check for the browser matches the handler, since only
+those browsers get the function:
+
+```ts title="cypress/support/e2e.ts"
+beforeEach(() => {
+  if (
+    Cypress.browser.family === 'chromium' &&
+    Cypress.browser.name !== 'electron'
+  ) {
+    cy.window().invoke('gc')
+  }
+})
+```
+
+Garbage collection frees only memory nothing refers to anymore. A run that
+still crashes with `gc()` in place may need fewer tests per spec.
 
 ### Use fake video for webcam testing
 
