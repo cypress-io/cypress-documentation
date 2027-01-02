@@ -65,7 +65,9 @@ re-fetches a branch such as `develop`, resets the sparse paths, so run the
   `cypress run`, with or without `--workers`
 - `packages/server/lib/modes/pass-with-no-tests.ts`: a run with no specs, such
   as an empty shard, which fires no run events
-- `packages/server/lib/project-base.ts`: `after:run` in `cypress open`
+- `packages/server/lib/project-base.ts`: the run events in `cypress open`
+- `packages/server/lib/socket-base.ts` and `open_project.ts`: when
+  `before:spec` fires, and `after:spec` in `cypress open`
 - `packages/server/lib/plugins/child/combine_handlers.ts`: what happens when
   an event is registered more than once
 - `packages/server/lib/plugins/run_events.ts` and the

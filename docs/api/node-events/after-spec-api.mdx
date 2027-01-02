@@ -1,31 +1,26 @@
 ---
 title: 'after:spec event'
-description: 'The after:spec event fires after a spec file is run in Cypress.'
+description: 'The after:spec event fires after Cypress runs each spec file and passes your handler the spec and its results.'
 sidebar_label: 'after:spec'
 ---
 
 <ProductHeading product="app" />
 
-# After Spec Event
+# after:spec
 
-The `after:spec` event fires after Cypress runs a spec file. When running cypress via
-`cypress open`, the event fires when the browser closes.
+Use the `after:spec` event to act on each spec's results as soon as the spec
+finishes: log them, save them to a file, or delete videos you don't need.
+Cypress fires the event after each spec's tests finish, and waits for your
+handler before it prints the spec's Results table and processes the spec's
+artifacts, such as its video and screenshots.
 
 ## Syntax
 
 <WarningSetupNodeEvents />
 
-:::caution
-
-⚠️ When running via `cypress open`, the `after:spec` event only fires if the
-[experimentalInteractiveRunEvents flag](/app/references/configuration#Experiments)
-is enabled.
-
-:::
-
 :::cypress-config-plugin-example
 
-```js
+```ts
 on('after:spec', (spec, results) => {
   /* ... */
 })
@@ -33,79 +28,99 @@ on('after:spec', (spec, results) => {
 
 :::
 
+### Arguments
+
 <Icon name="angle-right" /> **spec _(Object)_**
 
-Details of the spec file, including the following properties:
+Details of the spec file that finished.
 
-<SpecObjectProperties />
+| Property        | Type     | Description                                                                                 |
+| --------------- | -------- | ------------------------------------------------------------------------------------------- |
+| `absolute`      | `string` | The absolute path to the spec file.                                                         |
+| `fileExtension` | `string` | The last extension of the file, such as `.ts`.                                              |
+| `fileName`      | `string` | The file name without its extensions, such as `login`.                                      |
+| `name`          | `string` | The file name with its extensions, such as `login.cy.ts`.                                   |
+| `relative`      | `string` | The path to the spec file, relative to the project root, such as `cypress/e2e/login.cy.ts`. |
 
 <Icon name="angle-right" /> **results _(Object)_**
 
-Details of the spec file's results, including numbers of passes/failures/etc and
-details on the tests themselves.
+The spec's results. In `cypress open`, `results` is `undefined`.
 
-Cypress only provides results when running via `cypress run`. When running via
-`cypress open`, the results are undefined.
+| Property        | Type     | Description                                                                                                                                                                                                                                                              |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `error`         | `string` | `null` when the spec ran. When the spec file couldn't run at all, such as when it has a syntax error, the message Cypress printed. `tests` is then empty. A failing test leaves `error` as `null`, so read `stats.failures` or each test's `state` to find failed tests. |
+| `reporter`      | `string` | The name of the [reporter](/app/tooling/reporters), such as `spec`.                                                                                                                                                                                                      |
+| `reporterStats` | `object` | The statistics the reporter collected. The reporter controls the properties.                                                                                                                                                                                             |
+| `screenshots`   | `array`  | The spec's screenshots, each with `height`, `name`, `path`, `takenAt`, and `width`.                                                                                                                                                                                      |
+| `spec`          | `object` | The same details as the `spec` argument.                                                                                                                                                                                                                                 |
+| `stats`         | `object` | The spec's totals: `duration` (in milliseconds), `endedAt`, `failures`, `passes`, `pending`, `skipped`, `startedAt`, `suites`, and `tests`.                                                                                                                              |
+| `tests`         | `array`  | Each test, with `attempts` (the `state` of each attempt), `displayError`, `duration`, `state`, and `title` (an array of the suite and test titles).                                                                                                                      |
+| `video`         | `string` | The absolute path to the spec's video, or `null` when Cypress didn't record one.                                                                                                                                                                                         |
 
-## Usage
+Check for `results` before you read it, such as `if (!results) return`.
 
-You can return a promise from the `after:spec` event handler and Cypress
-awaits it before proceeding with processing the spec's video or moving on to
-further specs if there are any.
+### Return value
 
-### Log the relative spec path to stdout after the spec is run
+Cypress waits for a promise the handler returns before it prints the spec's
+Results table, compresses the spec's video, uploads the spec's artifacts in a
+recorded run, and starts the next spec.
+Cypress ignores the value the handler returns or resolves with.
+
+## Examples
+
+### Log each spec's pass and fail counts when the spec finishes
+
+Cypress prints the line after the spec's tests and before its Results table.
 
 :::cypress-config-plugin-example
 
-```javascript
+```ts
 on('after:spec', (spec, results) => {
-  // spec will look something like this:
-  // {
-  //   name: 'login.cy.js',
-  //   relative: 'cypress/e2e/login.cy.js',
-  //   absolute: '/Users/janelane/my-app/cypress/e2e/login.cy.js',
-  // }
-  // results will look something like this:
-  // {
-  //   stats: {
-  //     suites: 0,
-  //     tests: 1,
-  //     passes: 1,
-  //     pending: 0,
-  //     skipped: 0,
-  //     failures: 0,
-  //     // ...more properties
-  //   }
-  //   reporter: 'spec',
-  //   tests: [
-  //     {
-  //       title: ['login', 'logs user in'],
-  //       state: 'passed',
-  //       // ...more properties...
-  //     }
-  //   ],
-  //   error: null,
-  //   video: '/Users/janelane/my-app/cypress/videos/login.cy.js.mp4',
-  //   screenshots: [],
-  //   // ...more properties...
-  // }
-  console.log('Finished running', spec.relative)
+  if (!results) return
+
+  const { passes, failures } = results.stats
+  console.log(`${spec.relative}: ${passes} passed, ${failures} failed`)
 })
 ```
 
 :::
 
-## Examples
+### Print each failing test and its error when the spec finishes
 
-### Delete the recorded video if the spec passed
+A spec that fails to load, such as one with a syntax error, sets
+`results.error` and runs no tests. A test that fails leaves `results.error` as
+`null`, sets the test's `state` to `failed`, and puts its error in
+`displayError`. Cypress prints these lines after the spec's tests and before
+its Results table.
 
-You can delete the recorded video for a spec when certain conditions are met.
-Cypress fires `after:spec` before processing the video, so deleting the video
-skips uploading it when recording to Cypress Cloud, and skips compressing it
-when `videoCompression` is enabled.
+:::cypress-config-plugin-example
 
-The example below shows how to delete the recorded video for specs with no
-failing tests.
+```ts
+on('after:spec', (spec, results) => {
+  if (!results) return
+
+  if (results.error) {
+    console.log(`${spec.relative} didn't run:\n${results.error}`)
+    return
+  }
+
+  for (const test of results.tests) {
+    if (test.state === 'failed') {
+      console.log(`Failed: ${test.title.join(' > ')}\n${test.displayError}`)
+    }
+  }
+})
+```
+
+:::
+
+### Keep videos only for specs with a failed test attempt
+
+With [`video`](/app/references/configuration#Videos) enabled, Cypress records
+every spec. Deleting the video in `after:spec` skips compressing it and, in a
+recorded run, uploading it to Cypress Cloud. This handler keeps the video of a
+spec with any failed attempt, including a test that passed on a
+[retry](/app/guides/test-retries), and deletes the rest.
 
 :::cypress-config-plugin-example
 
@@ -114,29 +129,33 @@ import fs from 'fs'
 ```
 
 ```ts
-on(
-  'after:spec',
-  (spec: Cypress.Spec, results: CypressCommandLine.RunResult) => {
-    // Do we have failures?
-    if (results && results.video && results.stats.failures === 0) {
-      // delete the video if the spec passed
-      fs.unlinkSync(results.video)
-    }
+on('after:spec', async (spec, results) => {
+  if (!results?.video) return
+
+  const hadFailedAttempt = results.tests.some((test) =>
+    test.attempts.some((attempt) => attempt.state === 'failed')
+  )
+
+  if (!hadFailedAttempt) {
+    await fs.promises.rm(results.video)
   }
-)
+})
 ```
 
 :::
 
-### Delete the recorded video if no tests retried
+After you delete a spec's video, Cypress prints no `(Video)` section for the
+spec, and the spec's `video` in the
+[`after:run`](/api/node-events/after-run-api) results is `null`.
 
-You can delete the recorded video for a spec when certain conditions are met.
-Cypress fires `after:spec` before processing the video, so deleting the video
-skips uploading it when recording to Cypress Cloud, and skips compressing it
-when `videoCompression` is enabled.
+### Delete the screenshots of specs with no failed tests
 
-The example below shows how to delete the recorded video for specs that had no
-retry attempts when using Cypress [test retries](/app/guides/test-retries).
+Specs that call [`cy.screenshot()`](/api/commands/screenshot) save a screenshot
+on every run, whether the spec passes or fails. This handler deletes the
+screenshots of a spec with no failed tests. In a recorded run, Cypress skips
+uploading a screenshot that no longer exists. The deleted screenshots still
+appear in the spec's `screenshots` in the
+[`after:run`](/api/node-events/after-run-api) results.
 
 :::cypress-config-plugin-example
 
@@ -145,35 +164,116 @@ import fs from 'fs'
 ```
 
 ```ts
-on(
-  'after:spec',
-  (spec: Cypress.Spec, results: CypressCommandLine.RunResult) => {
-    if (results && results.video) {
-      // Do we have failures for any retry attempts?
-      const failures = results.tests.some((test) =>
-        test.attempts.some((attempt) => attempt.state === 'failed')
-      )
-      if (!failures) {
-        // delete the video if the spec passed and no tests retried
-        fs.unlinkSync(results.video)
-      }
-    }
-  }
-)
+on('after:spec', async (spec, results) => {
+  if (!results || results.stats.failures > 0) return
+
+  await Promise.all(
+    results.screenshots.map((screenshot) => fs.promises.rm(screenshot.path))
+  )
+})
 ```
 
 :::
+
+### Save each spec's results to its own file
+
+With one file per spec, specs that finish at the same time, such as with
+`--workers`, never write to the same file, and a later CI step can merge the
+files.
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import path from 'path'
+```
+
+```ts
+on('after:spec', async (spec, results) => {
+  if (!results) return
+
+  const resultsFolder = path.join(config.projectRoot, 'spec-results')
+  const fileName = `${spec.relative.replace(/[\\/]/g, '__')}.json`
+
+  await fs.promises.mkdir(resultsFolder, { recursive: true })
+  await fs.promises.writeFile(
+    path.join(resultsFolder, fileName),
+    JSON.stringify(results.stats, null, 2)
+  )
+})
+```
+
+:::
+
+To read every spec's results in one place at the end of the run, use
+[`after:run`](/api/node-events/after-run-api) instead.
+
+## Notes
+
+### When `after:spec` fires in cypress run
+
+The `after:spec` event fires once for each spec, after the spec's tests finish
+and before Cypress prints the spec's Results table.
+
+- With
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt), the
+  event fires in the worker that ran the spec. Each worker loads your plugin
+  separately, so results that one worker's handler collects aren't visible to
+  the other workers. To read every spec's results, see
+  [Read the results of every spec in `after:run`](/app/plugins/support-workers#Read-the-results-of-every-spec-in-afterrun).
+- With [parallel](/cloud/features/smart-orchestration/parallelization)
+  recording, each machine fires `after:spec` for the specs Cypress Cloud
+  assigns it.
+- With
+  [`--shard`](/app/references/command-line#cypress-run-shard-lt-index-gt-lt-total-gt),
+  each machine fires `after:spec` for the specs in its shard.
+
+A `cypress run` that finds no specs fires no `after:spec`.
+
+### When `after:spec` fires in cypress open
+
+With the
+[`experimentalInteractiveRunEvents`](/app/references/experiments#Configuration)
+flag enabled, `after:spec` also fires in `cypress open` when the browser
+closes.
+
+### Register more than one `after:spec` handler
+
+When you register `after:spec` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Cypress waits for each handler, including a promise it
+returns, before it starts the next one.
+
+### Errors thrown in an `after:spec` handler
+
+When a handler throws or returns a rejected promise in `cypress run`, the
+handlers registered after it don't run, and Cypress prints the error:
+
+```text
+An error was thrown in your plugins file while executing the handler for the after:spec event.
+
+The error we received was:
+
+Error: <your error>
+```
+
+Cypress then exits with code `1`, without printing the spec's Results table or
+running any spec after it.
 
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register the event more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, instead of only the last one. |
+| [13.0.0](/app/references/changelog#13-0-0) | Changed the properties of `results`. See the [migration guide](/app/references/migration-guide#Module-API-afterrun-and-afterspec-changes).                                                   |
+| [7.1.0](/app/references/changelog#7-1-0)   | Fires in `cypress open` when `experimentalInteractiveRunEvents` is enabled.                                                                                                                  |
+| [6.7.0](/app/references/changelog#6-7-0)   | Fires without the `experimentalRunEvents` flag, which was removed.                                                                                                                           |
+| [6.2.0](/app/references/changelog#6-2-0)   | Added the `after:spec` event, behind the `experimentalRunEvents` flag.                                                                                                                       |
 
 ## See also
 
-- [Before Spec API](/api/node-events/before-spec-api)
-- [Before Run API](/api/node-events/before-run-api)
-- [After Run API](/api/node-events/after-run-api)
+- [`before:spec`](/api/node-events/before-spec-api)
+- [`after:run`](/api/node-events/after-run-api)
+- [`before:run`](/api/node-events/before-run-api)
 - [How to use Plugins](/app/plugins/plugins-guide)
 - [Node Events Overview](/api/node-events/overview)
