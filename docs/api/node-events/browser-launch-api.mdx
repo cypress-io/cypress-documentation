@@ -1,17 +1,17 @@
 ---
 title: 'before:browser:launch event'
-description: 'The before:browser:launch event gives you the opportunity to modify the browser preferences, install extensions, add and remove command-line arguments, and modify other options before Cypress launches a browser.'
+description: 'The before:browser:launch event fires before Cypress launches a browser and passes your handler the browser and the launch options to change.'
 sidebar_label: 'before:browser:launch'
 ---
 
 <ProductHeading product="app" />
 
-# Browser Launch Event
+# before:browser:launch
 
-Before Cypress launches a browser, it gives you the opportunity to modify the
-browser preferences, install extensions, add and remove command-line arguments,
-and modify other options from the
-[setupNodeEvents](/app/plugins/plugins-guide#Using-a-plugin) function.
+Use the `before:browser:launch` event to change how Cypress launches a browser:
+add command-line arguments, set browser preferences, load extensions, or pass
+environment variables to the browser. Cypress fires the event each time it
+launches a browser, before the browser starts.
 
 ## Syntax
 
@@ -20,95 +20,95 @@ and modify other options from the
 :::cypress-config-plugin-example
 
 ```ts
-on('before:browser:launch', (browser = {}, launchOptions) => {
+on('before:browser:launch', (browser, launchOptions) => {
   /* ... */
 })
 ```
 
 :::
 
-<Icon name="angle-right" /> **browser _(object)_**
+### Arguments
 
-An object describing the browser being launched, with the following properties:
+<Icon name="angle-right" /> **browser _(Object)_**
 
-| Property       | Type      | Description                                                                                 |
-| -------------- | --------- | ------------------------------------------------------------------------------------------- |
-| `name`         | `string`  | Machine-friendly name, like `chrome`, `edge`, `firefox`, or `electron`.                     |
-| `family`       | `string`  | Rendering engine being used. `chromium` or `firefox`.                                       |
-| `channel`      | `string`  | Release channel of the browser, such as `stable`, `dev`, or `canary`.                       |
-| `displayName`  | `string`  | Human-readable display name for the browser.                                                |
-| `version`      | `string`  | Full version.                                                                               |
-| `path`         | `string`  | Path to the browser on disk. Blank for Electron.                                            |
-| `info`         | `string`  | _(Optional)_ Extra information about the browser (used for display in the browser selector) |
-| `majorVersion` | `number`  | The major version number of the browser.                                                    |
-| `isHeadless`   | `boolean` | Whether the browser is running headlessly.                                                  |
-| `isHeaded`     | `boolean` | Whether the browser displays headed.                                                        |
+The browser Cypress is about to launch:
 
-<Icon name="angle-right" /> **launchOptions _(object)_**
+| Property       | Type                 | Description                                                                                                      |
+| -------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `channel`      | `string`             | The release channel, such as `stable`, `beta`, `dev`, or `canary`.                                               |
+| `displayName`  | `string`             | The name Cypress shows for the browser, such as `Chrome`.                                                        |
+| `family`       | `string`             | The browser engine: `chromium`, `firefox`, or `webkit`. Chrome, Chromium, Edge, and Electron are all `chromium`. |
+| `info`         | `string`             | _(Optional)_ Extra information Cypress shows in the browser list, such as where it found a custom browser.       |
+| `isHeaded`     | `boolean`            | Whether the browser runs with a visible window.                                                                  |
+| `isHeadless`   | `boolean`            | Whether the browser runs headless.                                                                               |
+| `majorVersion` | `number` or `string` | The major version, such as `147`.                                                                                |
+| `name`         | `string`             | The machine-friendly name, such as `chrome`, `chromium`, `chrome-for-testing`, `edge`, `firefox`, or `electron`. |
+| `path`         | `string`             | The path to the browser's executable. Empty for Electron.                                                        |
+| `version`      | `string`             | The full version, such as `147.0.7727.55`.                                                                       |
 
-Options you can modify to control how Cypress launches the browser, with the
-following properties:
+<Icon name="angle-right" /> **launchOptions _(Object)_**
 
-| Property      | Type       | Description                                                                                                                                                                                                                                            |
-| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preferences` | `object`   | An object describing browser preferences. Differs between browsers. See [Change browser preferences](#Change-browser-preferences) for details.                                                                                                         |
-| `args`        | `string[]` | An array of strings that Cypress passes as command-line args when it launches the browser. Has no effect on Electron, and Cypress prints a warning when it's set. See [Modify browser launch arguments](#Modify-browser-launch-arguments) for details. |
-| `extensions`  | `string[]` | An array of paths to folders containing unpacked WebExtensions for Cypress to load before the browser starts. See [Add browser extensions](#Add-browser-extensions) for details.                                                                       |
-| `env`         | `object`   | An object of system environment variables to pass to the launched browser. Has no effect on Electron, and Cypress prints a warning when it's set. See [Configure browser environment](#Configure-browser-environment) for details.                     |
+The options Cypress launches the browser with, starting with the values Cypress
+sets itself:
 
-## Usage
+| Property      | Type       | Description                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args`        | `string[]` | The command-line arguments Cypress passes to the browser, such as `--window-size=1280,720`. See the [Chromium](https://peter.sh/experiments/chromium-command-line-switches/) and [Firefox](https://developer.mozilla.org/docs/Mozilla/Command_Line_Options) lists.                                                                                                                              |
+| `env`         | `object`   | Environment variables to set for the browser process. A variable already set in the environment Cypress runs in keeps that value.                                                                                                                                                                                                                                                               |
+| `extensions`  | `string[]` | Absolute paths to folders that hold unpacked WebExtensions for the browser to load.                                                                                                                                                                                                                                                                                                             |
+| `preferences` | `object`   | The browser's preferences. In Chrome, Chromium, and Edge, the object holds `default`, `defaultSecure`, and `localState`, the profile's Preferences, Secure Preferences, and Local State files ([preference names](https://source.chromium.org/chromium/chromium/src/+/main:chrome/common/pref_names.h)). In Firefox, the object maps preference names, as `about:config` lists them, to values. |
 
-Using the [setupNodeEvents](/app/plugins/plugins-guide#Using-a-plugin)
-function you can tap into the `before:browser:launch` event and modify how
-Cypress launches the browser (e.g. modify arguments, user preferences, and
-extensions).
+See
+[Browser support for `before:browser:launch` options](#Browser-support-for-beforebrowserlaunch-options)
+for how WebKit and Electron use these options.
 
-This event yields you the `browser` object, which gives you information
-about the browser, and the `launchOptions` object, which controls how
-Cypress launches the browser.
+### Return value
 
-The returned `launchOptions` object becomes the new launch options for the
-browser.
+Return `launchOptions`, or a promise that resolves to it, to apply your
+changes. The handler receives a copy of `launchOptions`, so a change the handler
+makes without returning the object has no effect. Cypress waits for a returned
+promise before it launches the browser.
 
-Cypress fires `before:browser:launch` each time it launches a browser, not
-before each spec or test. In `cypress run`, each spec after the first opens in a
-new tab of the same browser, so the event fires once for the run. Electron is
-the exception: Cypress opens a new Electron browser window for each spec, and
-fires the event each time.
+Cypress applies each property of the returned object that has a value:
 
-### Modify browser launch arguments
+- `preferences` and `env`: Cypress adds the returned keys to the current ones.
+- `args` and `extensions`: the returned array replaces the current one.
 
-Here are args available for the currently supported browsers:
+Add to `launchOptions.args` rather than returning a new array. The array holds
+the arguments Cypress needs, such as the remote debugging port, and a browser
+launched without them never connects to Cypress.
 
-- [Chromium-based browsers](https://peter.sh/experiments/chromium-command-line-switches/)
-- [Firefox](https://developer.mozilla.org/docs/Mozilla/Command_Line_Options)
+A returned property other than these four stops the run with an error:
 
-#### Open devtools by default
+```text
+The launchOptions object returned by your plugin's before:browser:launch handler contained unexpected properties:
+
+ - foo
+
+launchOptions may only contain the properties:
+
+ - preferences
+ - extensions
+ - args
+ - env
+```
+
+## Examples
+
+### Open DevTools when the browser launches
 
 :::cypress-config-plugin-example
 
 ```ts
-on('before:browser:launch', (browser = {}, launchOptions) => {
-  // `args` is an array of all the arguments that will
-  // be passed to browsers when it launches
-  console.log(launchOptions.args) // print all current args
-
+on('before:browser:launch', (browser, launchOptions) => {
   if (browser.family === 'chromium' && browser.name !== 'electron') {
-    // auto open devtools
     launchOptions.args.push('--auto-open-devtools-for-tabs')
   }
 
   if (browser.family === 'firefox') {
-    // auto open devtools
     launchOptions.args.push('-devtools')
   }
 
-  if (browser.name === 'electron') {
-    // auto open devtools
-    launchOptions.preferences.devTools = true
-  }
-
-  // whatever you return here becomes the launchOptions
   return launchOptions
 })
 ```
@@ -117,18 +117,40 @@ on('before:browser:launch', (browser = {}, launchOptions) => {
 
 ### Add browser extensions
 
-**Limitations:**
+Keep each unpacked extension in your project, and build the path from
+`config.projectRoot` so the browser gets an absolute path on every operating
+system. Extensions load only in a headed browser: see
+[Browser support for `before:browser:launch` options](#Browser-support-for-beforebrowserlaunch-options).
 
-- Headless Chrome does not support loading extensions.
-- Chrome-branded browsers (e.g., standard Chrome) version 137 and above no longer support extension loading via this API, due to the removal of the `--load-extension` flag by Chrome. We recommend using [Chrome for Testing](/app/references/launching-browsers#Chrome-Browsers) or Chromium instead. See Cypress Docker image examples for [Chrome for Testing](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chrome-for-testing) and [Chromium](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chromium).
-- Electron currently supports only Chrome DevTools extensions.
+:::cypress-config-plugin-example
+
+```ts
+import path from 'path'
+```
+
+```ts
+on('before:browser:launch', (browser, launchOptions) => {
+  launchOptions.extensions.push(
+    path.join(config.projectRoot, 'extensions', 'my-extension')
+  )
+
+  return launchOptions
+})
+```
+
+:::
+
+### Set the browser's time zone with an environment variable
+
+The browser reads the `TZ` environment variable for the time zone that `Date`
+and `Intl` report. This handler runs the browser in Tokyo time, whatever time
+zone the machine uses:
 
 :::cypress-config-plugin-example
 
 ```ts
 on('before:browser:launch', (browser, launchOptions) => {
-  // supply the absolute path to an unpacked extension's folder
-  launchOptions.extensions.push('Users/jane/path/to/extension')
+  launchOptions.env.TZ = 'Asia/Tokyo'
 
   return launchOptions
 })
@@ -136,156 +158,54 @@ on('before:browser:launch', (browser, launchOptions) => {
 
 :::
 
-### Configure browser environment
-
-:::caution
-
-<Icon name="exclamation-triangle" /> This option is not supported when targeting
-Electron.
-
-:::
-
-:::cypress-config-plugin-example
-
-```js
-on('before:browser:launch', (browser, launchOptions) => {
-  launchOptions.env.CUSTOM_ENV_VALUE = '1'
-
-  return launchOptions
-})
-```
-
-:::
+A `TZ` already set in the environment Cypress runs in, such as in a CI job,
+takes the place of the handler's value.
 
 ### Change browser preferences
 
-Here are preferences available for the currently supported browsers:
-
-- [Chromium-based browsers](https://src.chromium.org/viewvc/chrome/trunk/src/chrome/common/pref_names.cc?view=markup)
-- [Electron](https://github.com/electron/electron/blob/master/docs/api/browser-window.md#new-browserwindowoptions)
-- Firefox: visit `about:config` URL within your Firefox browser to see all
-  available preferences
-
-:::info
-
-If you want to ignore Chrome preferences altogether, you can set `IGNORE_CHROME_PREFERENCES` as a system environment variable when running Cypress.
-
-:::
-
-:::cypress-config-plugin-example
-
-```js
-on('before:browser:launch', (browser, launchOptions) => {
-  if (browser.family === 'chromium' && browser.name !== 'electron') {
-    // in Chromium, preferences can exist in Local State, Preferences, or Secure Preferences
-    // via launchOptions.preferences, these can be acccssed as `localState`, `default`, and `secureDefault`
-
-    // for example, to set `somePreference: true` in Preferences:
-    launchOptions.preferences.default['preference'] = true
-
-    return launchOptions
-  }
-
-  if (browser.family === 'firefox') {
-    // launchOptions.preferences is a map of preference names to values
-    launchOptions.preferences['some.preference'] = true
-
-    return launchOptions
-  }
-
-  if (browser.name === 'electron') {
-    // launchOptions.preferences is a `BrowserWindow` `options` object
-    launchOptions.preferences.darkTheme = true
-
-    return launchOptions
-  }
-})
-```
-
-:::
-
-### Modify Electron app switches
-
-The Cypress Launchpad is an Electron application, and you can customize its
-behavior (and the behavior of the bundled-in Electron browser) using command
-line switches. The supported switches depend on the Electron version, see
-[Electron documentation](https://www.electronjs.org/docs/api/command-line-switches).
-
-You can pass Electron-specific launch arguments using the
-`ELECTRON_EXTRA_LAUNCH_ARGS` system environment variable. For example, to disable HTTP
-browser cache and ignore certificate errors, you can set the environment
-variables before running Cypress like below:
-
-#### Linux/OSX
-
-```shell
-export ELECTRON_EXTRA_LAUNCH_ARGS=--disable-http-cache --lang=es
-```
-
-#### Windows
-
-```shell
-set ELECTRON_EXTRA_LAUNCH_ARGS=--disable-http-cache --lang=es
-```
-
-Cypress already sets some the Electron command line switches internally. See
-file
-[packages/server/lib/environment.js](https://github.com/cypress-io/cypress/blob/develop/packages/server/lib/environment.js).
-There is no way to see all currently set switches after Electron's launch.
-
-### See all Chrome browser switches
-
-If you are running Cypress tests using a Chromium-based browser, you can see ALL
-currently set command line switches and the browser version information by
-opening a new tab and typing `chrome://version` url.
-
-<DocsImage src="/img/api/chrome-switches.png" alt="See all Chrome switches" />
-
-## Examples
-
-### Set screen size when running headless
-
-When a browser runs headless, there is no physical display. You can override the
-default screen size of 1280x720 when running headless as shown below. The screen size
-affects the size of screenshots and videos taken during the run.
-
-:::caution
-
-This setting changes the display size of the screen and does not affect the
-`viewportWidth` and `viewportHeight` set in the
-[Cypress configuration](/app/references/configuration). The `viewportWidth`
-and `viewportHeight` only affect the size of the application under test
-displayed inside the Cypress Test Runner. Read the blog post
-[Generate High-Resolution Videos and Screenshots](https://www.cypress.io/blog/2021/03/01/generate-high-resolution-videos-and-screenshots/?utm_source=docs.cypress.io&utm_medium=browser-launch-api)
-for details.
-
-:::
+This handler sets the browser's preferred languages, which the app under test
+reads from `navigator.languages`. Chrome,
+Chromium, and Edge keep the preference in the profile's Preferences file, which
+`launchOptions.preferences.default` holds. Firefox takes the preference's name
+from `about:config`:
 
 :::cypress-config-plugin-example
 
 ```ts
 on('before:browser:launch', (browser, launchOptions) => {
-  if (browser.name === 'chrome' && browser.isHeadless) {
-    // fullPage screenshot size is 1400x1200 on non-retina screens
-    // and 2800x2400 on retina screens
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
+    launchOptions.preferences.default.intl = { accept_languages: 'es,en' }
+  }
+
+  if (browser.family === 'firefox') {
+    launchOptions.preferences['intl.accept_languages'] = 'es,en'
+  }
+
+  return launchOptions
+})
+```
+
+:::
+
+### Set screen size when running headless
+
+A headless browser has no physical display, and Cypress launches it with a
+1280x720 window. The window size sets the size of the run's videos, and of
+screenshots that capture the whole Cypress App window
+(`capture: 'runner'`). This handler makes the window 1400x1200:
+
+:::cypress-config-plugin-example
+
+```ts
+on('before:browser:launch', (browser, launchOptions) => {
+  if (!browser.isHeadless) return launchOptions
+
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
     launchOptions.args.push('--window-size=1400,1200')
-
-    // force screen to be non-retina (1400x1200 size)
     launchOptions.args.push('--force-device-scale-factor=1')
-
-    // force screen to be retina (2800x2400 size)
-    // launchOptions.args.push('--force-device-scale-factor=2')
   }
 
-  if (browser.name === 'electron' && browser.isHeadless) {
-    // fullPage screenshot size is 1400x1200
-    launchOptions.preferences.width = 1400
-    launchOptions.preferences.height = 1200
-  }
-
-  if (browser.name === 'firefox' && browser.isHeadless) {
-    // menubars take up height on the screen
-    // so fullPage screenshot size is 1400x1126
+  if (browser.family === 'firefox') {
     launchOptions.args.push('--width=1400')
     launchOptions.args.push('--height=1200')
   }
@@ -296,42 +216,29 @@ on('before:browser:launch', (browser, launchOptions) => {
 
 :::
 
+`--force-device-scale-factor=1` keeps one screenshot pixel for each CSS pixel.
+The window size doesn't change
+[`viewportWidth` and `viewportHeight`](/app/references/configuration#Viewport),
+the size of the application under test inside the Cypress App, or the width of
+a `fullPage` screenshot, which follows the viewport. Read
+[Generate High-Resolution Videos and Screenshots](https://www.cypress.io/blog/2021/03/01/generate-high-resolution-videos-and-screenshots/?utm_source=docs.cypress.io&utm_medium=browser-launch-api)
+for more.
+
 ### Override the device pixel ratio
+
+This handler makes Chrome, Chromium, and Edge report a `devicePixelRatio` of 2,
+like a high-density display, so the app under test loads its high-resolution
+images:
 
 :::cypress-config-plugin-example
 
 ```ts
 on('before:browser:launch', (browser, launchOptions) => {
-  if (browser.name === 'chrome' && browser.isHeadless) {
-    // force screen to behave like retina
-    // when running Chrome headless browsers
-    // (2560x1440 in size by default)
+  if (browser.family === 'chromium' && browser.name !== 'electron') {
     launchOptions.args.push('--force-device-scale-factor=2')
   }
 
   return launchOptions
-})
-```
-
-:::
-
-### Start fullscreen
-
-:::cypress-config-plugin-example
-
-```js
-on('before:browser:launch', (browser = {}, launchOptions) => {
-  if (browser.family === 'chromium' && browser.name !== 'electron') {
-    launchOptions.args.push('--start-fullscreen')
-
-    return launchOptions
-  }
-
-  if (browser.name === 'electron') {
-    launchOptions.preferences.fullscreen = true
-
-    return launchOptions
-  }
 })
 ```
 
@@ -385,7 +292,7 @@ To give each test a different camera video, such as a valid and an expired QR
 code, overwrite the file the `--use-file-for-fake-video-capture` switch points
 to instead of changing the switch. The browser reads the switch once, when it
 starts, and Cypress fires `before:browser:launch` only when it launches a
-browser (see [Usage](#Usage)), so a new argument per test or per spec has no
+browser (see [When `before:browser:launch` fires](#When-beforebrowserlaunch-fires)), so a new argument per test or per spec has no
 effect. The browser does read the video file again each time the app calls
 `getUserMedia()`.
 
@@ -518,37 +425,34 @@ Keep these details in mind:
   `<canvas>` and return the canvas's `captureStream()`, which Chrome and
   Firefox both support.
 
-### Support unique file download mime types
+### Add a file download MIME type in Firefox
 
-Cypress supports a myriad of mime types when testing file downloads, but in case
-you have a unique one, you can add support for it.
+Firefox saves a download without a prompt only for the MIME types its
+`browser.helperApps.neverAsk.saveToDisk` preference lists. Cypress sets the
+common types. For a type your app serves that isn't in the list, add it to the
+preference:
 
 :::cypress-config-plugin-example
 
 ```ts
-on('before:browser:launch', (browser, options) => {
-  // only Firefox requires all mime types to be listed
+on('before:browser:launch', (browser, launchOptions) => {
   if (browser.family === 'firefox') {
-    const existingMimeTypes =
-      options.preferences['browser.helperApps.neverAsk.saveToDisk']
-    const myMimeType = 'my/mimetype'
+    const mimeTypes =
+      launchOptions.preferences['browser.helperApps.neverAsk.saveToDisk']
 
-    // prevents the browser download prompt
-    options.preferences['browser.helperApps.neverAsk.saveToDisk'] =
-      `${existingMimeTypes},${myMimeType}`
-
-    return options
+    launchOptions.preferences['browser.helperApps.neverAsk.saveToDisk'] =
+      `${mimeTypes},application/x-my-type`
   }
+
+  return launchOptions
 })
 ```
 
 :::
 
-:::info
-
-[Check out our example recipe showing how to download and validate CSV and Excel files.](/app/references/recipes#Testing-the-DOM)
-
-:::
+The
+[download recipe](/app/references/recipes#Testing-the-DOM)
+shows how to download and check CSV and Excel files.
 
 ### Download PDFs instead of opening them in Chrome
 
@@ -587,30 +491,113 @@ The preference applies to Chrome, Chromium, and Edge. Electron doesn't save
 these PDFs to the `downloadsFolder` either, so run specs that check a PDF
 download in one of those browsers.
 
-### Set a Firefox flag
+## Notes
 
-If we need to set a particular Firefox flag, like `browser.send_pings` we can do
-it via preferences
+### When `before:browser:launch` fires
 
-:::cypress-config-plugin-example
+Cypress fires `before:browser:launch` each time it launches a browser, not
+before each spec or test:
 
-```ts
-on('before:browser:launch', (browser = {}, launchOptions) => {
-  if (browser.family === 'firefox') {
-    launchOptions.preferences['browser.send_pings'] = true
-  }
+- In `cypress run`, the event fires once, when Cypress launches the browser for
+  the first spec. Each later spec opens in a new tab of the same browser. If
+  the browser crashes, Cypress launches the browser again for the next spec, and
+  the event fires again.
+- With
+  [`--workers`](/app/references/command-line#cypress-run-workers-lt-n-gt),
+  each worker launches its own browser, so the event fires once in each worker.
+- In `cypress open`, the event fires each time Cypress launches a browser, such
+  as when you choose a browser to run your specs in.
+- Electron opens each spec in a new browser window, so with Electron the event
+  fires before each spec.
 
-  return launchOptions
-})
-```
+### Browser support for `before:browser:launch` options
 
-:::
+Each browser applies `launchOptions` in its own way:
+
+- **Chrome, Chromium, and Edge:** Chromium honors only the last
+  `--disable-features`, `--host-resolver-rules`, or `--load-extension`
+  argument, so Cypress merges the values you add with its own. Extensions
+  load only in a headed browser. Google Chrome 137 and later doesn't load extensions
+  at all, and Cypress prints a warning: use
+  [Chrome for Testing](/app/references/launching-browsers#Chrome-Browsers) or
+  Chromium instead, such as in the Cypress Docker images for
+  [Chrome for Testing](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chrome-for-testing)
+  and
+  [Chromium](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chromium).
+  To list the arguments a running browser launched with, open
+  `chrome://version` in a new tab.
+- **Firefox:** Cypress applies `args`, `env`, `extensions`, and
+  `preferences`.
+- **WebKit:** Cypress passes `args` and `preferences` to Playwright, which
+  launches WebKit, and `preferences` holds Playwright's launch options. WebKit
+  doesn't load extensions, and Cypress prints a warning when `extensions` lists
+  one.
+- **Electron:** Electron is
+  [deprecated as a test browser](/app/references/migration-guide#Electron-browser-deprecated).
+  `preferences` holds the
+  [`BrowserWindow` options](https://www.electronjs.org/docs/latest/api/browser-window#new-browserwindowoptions)
+  Cypress opens the window with, such as `width` and `height`. Electron doesn't
+  apply `args` or `env`, and Cypress prints a warning when either has a value:
+
+  ```text
+  Warning: The following browser launch options were provided but are not supported by electron
+
+   - env
+   - args
+  ```
+
+  To pass
+  [Electron command-line switches](https://www.electronjs.org/docs/latest/api/command-line-switches),
+  set the `ELECTRON_EXTRA_LAUNCH_ARGS` environment variable before you run
+  Cypress. The switches apply to the Cypress App and to the Electron browser:
+
+  ```shell
+  export ELECTRON_EXTRA_LAUNCH_ARGS="--disable-http-cache --lang=es"
+  ```
+
+  On Windows, in Command Prompt:
+
+  ```shell
+  set ELECTRON_EXTRA_LAUNCH_ARGS=--disable-http-cache --lang=es
+  ```
+
+When an app under test encrypts the Chrome profile, a relaunched browser can't
+read the profile's preferences. Set the `IGNORE_CHROME_PREFERENCES` environment
+variable before you run Cypress, and Cypress skips reading and writing them.
+Preferences that a handler returns then have no effect.
+
+### Register more than one `before:browser:launch` handler
+
+When you register `before:browser:launch` more than once,
+[every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once)
+in registration order. Each handler receives the launch options the handler
+before it returned, with the same merge rules as the
+[return value](#Return-value). A handler that returns nothing passes the launch
+options on unchanged.
+
+### Errors thrown in a `before:browser:launch` handler
+
+When a handler throws or returns a rejected promise, the handlers registered
+after it don't run, and Cypress doesn't launch the browser. In `cypress run`,
+Cypress prints the error and exits with code `1` before any test runs, and the
+remaining specs don't run.
 
 ## History
 
 | Version                                    | Changes                                                                                                                                                                                                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [16.3.0](/app/references/changelog#16-3-0) | When you register `before:browser:launch` more than once, [every handler runs](/api/node-events/overview#Register-the-same-Node-event-more-than-once) in registration order, each receiving the launch options the one before it returned, instead of only the last one. |
+| [14.0.0](/app/references/changelog#14-0-0) | Removed the array of arguments as the second argument, deprecated since 4.0.0.                                                                                                                                                                                           |
+| [10.9.0](/app/references/changelog#10-9-0) | Added `env` to `launchOptions`.                                                                                                                                                                                                                                          |
+| [10.0.0](/app/references/changelog#10-0-0) | In `cypress run`, the event fires once for the run instead of before each spec.                                                                                                                                                                                          |
 | [4.0.0](/app/references/changelog#4-0-0)   | New `options` object replaces old `args` as second argument to `before:browser:launch`                                                                                                                                                                                   |
 | [4.0.0](/app/references/changelog#4-0-0)   | All Chromium-based browsers, including Electron, have `chromium` set as their `family` property.                                                                                                                                                                         |
 | [4.0.0](/app/references/changelog#4-0-0)   | Added `channel` property to browser.                                                                                                                                                                                                                                     |
+| [1.3.0](/app/references/changelog#1-3-0)   | Added the `before:browser:launch` event.                                                                                                                                                                                                                                 |
+
+## See also
+
+- [`after:screenshot`](/api/node-events/after-screenshot-api)
+- [`before:run`](/api/node-events/before-run-api)
+- [Launching Browsers](/app/references/launching-browsers)
+- [Node Events Overview](/api/node-events/overview)
