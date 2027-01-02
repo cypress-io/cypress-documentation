@@ -599,7 +599,7 @@ export default function PluginsList() {
               id="plugins-search"
               type="search"
               ref={searchRef}
-              className={s.search}
+              className={clsx(s.search, 'fs-mask')}
               placeholder="Name, package, or keyword"
               value={query}
               onChange={(e) => applyQuery(e.target.value)}

@@ -51,6 +51,26 @@ describe('Fullstory page properties', () => {
     )
   })
 
+  it("sends the current page's properties again when the consent gate restarts capture", () => {
+    cy.get('@FS').should('have.been.calledOnce')
+    cy.window().then((win) =>
+      win.dispatchEvent(new win.CustomEvent('fullstory:restarted'))
+    )
+    cy.get('@FS').should('have.been.calledTwice')
+    cy.get('@FS')
+      .its('secondCall.args')
+      .should(
+        'deep.equal',
+        pageCall({
+          pageName: 'API: cy.blur()',
+          section: 'api',
+          docTitle: 'cy.blur()',
+          pageType: 'docs',
+          product: 'app',
+        })
+      )
+  })
+
   it('sends the new page after a sidebar link, not the previous one', () => {
     cy.get('@FS').should('have.been.calledOnce')
     cy.get(

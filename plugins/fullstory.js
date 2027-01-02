@@ -10,12 +10,19 @@
 const FULLSTORY_HOST = 'fullstory.com'
 const FULLSTORY_SCRIPT = 'edge.fullstory.com/s/fs.js'
 const FULLSTORY_NAMESPACE = 'FS'
+// Dispatched on window when the consent gate restarts capture. Keep in step
+// with RESTART_EVENT in fullstory-client.js.
+const RESTART_EVENT = 'fullstory:restarted'
 
 // Capture follows the visitor's Osano Analytics choice, including a change
 // mid-session: Osano's own script blocking only takes effect on the next page
 // load, so without this, fs.js keeps recording after a visitor declines. When
 // osano.js is blocked (by an ad blocker, for example) there's no consent to
 // read, so capture never starts.
+//
+// Cypress Cloud sets a cy_impersonating cookie (cy_impersonating_<env> outside
+// production) on the shared .cypress.io domain while staff impersonate a
+// customer, and nothing is captured while it's present.
 const consentGate = `
 (function () {
   var fs = window[${JSON.stringify(FULLSTORY_NAMESPACE)}];
@@ -26,14 +33,24 @@ const consentGate = `
   var cm = window.Osano && window.Osano.cm;
   if (!cm || !cm.addEventListener || !cm.getConsent) return;
   var state = 'waiting';
+  function impersonating() {
+    var cookie = (window.document && window.document.cookie) || '';
+    return /(?:^|;\\s*)cy_impersonating[^=;]*=/.test(cookie);
+  }
   function apply(consent) {
-    var granted = !!consent && consent.ANALYTICS === 'ACCEPT';
+    var granted =
+      !!consent && consent.ANALYTICS === 'ACCEPT' && !impersonating();
     if (granted && state === 'waiting') {
       fs('start');
       state = 'capturing';
     } else if (granted && state === 'stopped') {
       fs('restart');
       state = 'capturing';
+      // A restart begins a new session without the page properties sent on
+      // load. fullstory-client.js listens and sends them again.
+      if (window.dispatchEvent && window.CustomEvent) {
+        window.dispatchEvent(new window.CustomEvent(${JSON.stringify(RESTART_EVENT)}));
+      }
     } else if (!granted && state === 'capturing') {
       fs('shutdown');
       state = 'stopped';
@@ -41,6 +58,16 @@ const consentGate = `
   }
   cm.addEventListener('osano-cm-consent-saved', apply);
   apply(cm.getConsent());
+  // Impersonation starts in Cloud, in another tab, so it never fires an Osano
+  // event here. Rechecking when this tab is shown or focused again shuts
+  // capture down as soon as the staff member comes back to it.
+  function recheck() {
+    apply(cm.getConsent());
+  }
+  if (window.document && window.document.addEventListener) {
+    window.document.addEventListener('visibilitychange', recheck);
+  }
+  if (window.addEventListener) window.addEventListener('focus', recheck);
 })();
 `
 

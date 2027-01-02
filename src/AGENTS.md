@@ -61,6 +61,8 @@ These are **swizzled** copies of Docusaurus components, ejected from
   against upstream before assuming a file is ours alone.
 - Keep each one close to the original. Swizzled files are for the smallest
   change that achieves the goal, not a place to refactor.
+- `Root.tsx` unmasks the app for Fullstory: see
+  [Fullstory consent and privacy](../AGENTS_REFERENCE.md#fullstory-consent-and-privacy).
 
 `utils/markdown-url.ts` is deliberately shared by `components/markdown-actions`
 and `theme/DocItem/Layout`, so the `.md` route and the `<link rel="alternate">`
