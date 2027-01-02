@@ -192,7 +192,9 @@ on('before:browser:launch', (browser, launchOptions) => {
 A headless browser has no physical display, and Cypress launches it with a
 1280x720 window. The window size sets the size of the run's videos, and of
 screenshots that capture the whole Cypress App window
-(`capture: 'runner'`). This handler makes the window 1400x1200:
+(`capture: 'runner'`). To change the size of those videos and screenshots, set
+the window size in `before:browser:launch`. This handler makes the window
+1400x1200 in headless Chrome, Chromium, Edge, and Firefox:
 
 :::cypress-config-plugin-example
 
@@ -512,59 +514,63 @@ before each spec or test:
 
 ### Browser support for `before:browser:launch` options
 
-Each browser applies `launchOptions` in its own way:
+Each browser applies `launchOptions` in its own way.
 
-- **Chrome, Chromium, and Edge:** Chromium honors only the last
-  `--disable-features`, `--host-resolver-rules`, or `--load-extension`
-  argument, so Cypress merges the values you add with its own. Extensions
-  load only in a headed browser. Google Chrome 137 and later doesn't load extensions
-  at all, and Cypress prints a warning: use
-  [Chrome for Testing](/app/references/launching-browsers#Chrome-Browsers) or
-  Chromium instead, such as in the Cypress Docker images for
-  [Chrome for Testing](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chrome-for-testing)
-  and
-  [Chromium](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chromium).
-  To list the arguments a running browser launched with, open
-  `chrome://version` in a new tab.
-- **Firefox:** Cypress applies `args`, `env`, `extensions`, and
-  `preferences`.
-- **WebKit:** Cypress passes `args` and `preferences` to Playwright, which
-  launches WebKit, and `preferences` holds Playwright's launch options. WebKit
-  doesn't load extensions, and Cypress prints a warning when `extensions` lists
-  one.
-- **Electron:** Electron is
-  [deprecated as a test browser](/app/references/migration-guide#Electron-browser-deprecated).
-  `preferences` holds the
-  [`BrowserWindow` options](https://www.electronjs.org/docs/latest/api/browser-window#new-browserwindowoptions)
-  Cypress opens the window with, such as `width` and `height`. Electron doesn't
-  apply `args` or `env`, and Cypress prints a warning when either has a value:
+#### Chrome, Chromium, and Edge
 
-  ```text
-  Warning: The following browser launch options were provided but are not supported by electron
+Chromium honors only the last `--disable-features`, `--host-resolver-rules`,
+or `--load-extension` argument, so Cypress merges the values you add with its
+own.
 
-   - env
-   - args
-  ```
+Extensions load only in a headed browser. Google Chrome 137 and later doesn't
+load extensions at all, and Cypress prints a warning. Use
+[Chrome for Testing](/app/references/launching-browsers#Chrome-Browsers) or
+Chromium instead, such as in the Cypress Docker images for
+[Chrome for Testing](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chrome-for-testing)
+and
+[Chromium](https://github.com/cypress-io/cypress-docker-images/tree/master/examples/chromium).
 
-  To pass
-  [Electron command-line switches](https://www.electronjs.org/docs/latest/api/command-line-switches),
-  set the `ELECTRON_EXTRA_LAUNCH_ARGS` environment variable before you run
-  Cypress. The switches apply to the Cypress App and to the Electron browser:
-
-  ```shell
-  export ELECTRON_EXTRA_LAUNCH_ARGS="--disable-http-cache --lang=es"
-  ```
-
-  On Windows, in Command Prompt:
-
-  ```shell
-  set ELECTRON_EXTRA_LAUNCH_ARGS=--disable-http-cache --lang=es
-  ```
+To list the arguments a running browser launched with, open `chrome://version`
+in a new tab.
 
 When an app under test encrypts the Chrome profile, a relaunched browser can't
 read the profile's preferences. Set the `IGNORE_CHROME_PREFERENCES` environment
 variable before you run Cypress, and Cypress skips reading and writing them.
 Preferences that a handler returns then have no effect.
+
+#### Firefox
+
+Cypress applies `args`, `env`, `extensions`, and `preferences`.
+
+#### WebKit
+
+Cypress passes `args` and `preferences` to Playwright, which launches WebKit,
+and `preferences` holds Playwright's launch options. WebKit doesn't load
+extensions, and Cypress prints a warning when `extensions` lists one.
+
+#### Electron
+
+Electron is
+[deprecated as a test browser](/app/references/migration-guide#Electron-browser-deprecated).
+`preferences` holds the
+[`BrowserWindow` options](https://www.electronjs.org/docs/latest/api/browser-window#new-browserwindowoptions)
+Cypress opens the window with, such as `width` and `height`. Electron doesn't
+apply `args` or `env`, and Cypress prints a warning when either has a value.
+
+To pass
+[Electron command-line switches](https://www.electronjs.org/docs/latest/api/command-line-switches),
+set the `ELECTRON_EXTRA_LAUNCH_ARGS` environment variable before you run
+Cypress. The switches apply to the Cypress App and to the Electron browser:
+
+```shell
+export ELECTRON_EXTRA_LAUNCH_ARGS="--disable-http-cache --lang=es"
+```
+
+On Windows, in Command Prompt:
+
+```shell
+set ELECTRON_EXTRA_LAUNCH_ARGS=--disable-http-cache --lang=es
+```
 
 ### Register more than one `before:browser:launch` handler
 
