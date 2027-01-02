@@ -120,6 +120,45 @@ on('after:screenshot', async (details) => {
 
 :::
 
+### Resize each screenshot and return its new size and dimensions
+
+Smaller screenshots take less space in CI artifacts and Cypress Cloud. This
+handler scales each screenshot down to at most 800 pixels wide with
+[sharp](https://sharp.pixelplumbing.com/), an image library, and leaves a
+narrower screenshot at its size. The handler returns the new `size` and
+`dimensions`, so the run's output and results match the resized file. Install
+sharp first:
+
+<PackageManagerTabs install="sharp" dev />
+
+:::cypress-config-plugin-example
+
+```ts
+import fs from 'fs'
+import sharp from 'sharp'
+```
+
+```ts
+on('after:screenshot', async (details) => {
+  const { data, info } = await sharp(details.path)
+    .resize({ width: 800, withoutEnlargement: true })
+    .toBuffer({ resolveWithObject: true })
+
+  await fs.promises.writeFile(details.path, data)
+
+  return {
+    size: info.size,
+    dimensions: {
+      ...details.dimensions,
+      width: info.width,
+      height: info.height,
+    },
+  }
+})
+```
+
+:::
+
 ## Notes
 
 ### When `after:screenshot` fires
